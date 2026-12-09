@@ -1,11 +1,7 @@
+import type { Need, QuestionItem, Suspect, SuspectNote, TimelineItem } from '../types';
 import type { SpotId } from './data';
 
-export type Need = { spot?: SpotId; said?: [string, string] };
-
-export type TimelineItem = { at: string; text: string; needs: Need };
-export type QuestionItem = { text: string; needs: Need };
-export type SuspectNote = { text: string; needs: Need };
-export type Suspect = { id: string; name: string; role: string; notes: SuspectNote[] };
+export type { Need, QuestionItem, Suspect, SuspectNote, TimelineItem };
 
 export const EVIDENCE_GROUPS: { label: string; spots: SpotId[] }[] = [
     { label: 'المدخل', spots: ['door', 'lock', 'window'] },
