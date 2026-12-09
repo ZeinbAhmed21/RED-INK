@@ -185,15 +185,16 @@ export function RoomScreen() {
     // The place changes once, and only once, on the first time she walks in after the case's
     // own proof is in hand. It is checked as she arrives, so it never lands in the middle of
     // a note.
+    const heard = Object.keys(save.asked).reduce((n, k) => n + (save.asked[k] || []).length, 0);
+    const looked = c.setPiece.needs.every((n) => needMet(n, save));
     useEffect(() => {
         if (!storeReady || save.gap) return;
-        const heard = Object.keys(save.asked).reduce((n, k) => n + (save.asked[k] || []).length, 0);
-        const looked = c.setPiece.needs.every((n) => needMet(n, save));
         if (!looked || heard < c.setPiece.answers) return;
         patch({ gap: true });
         play('gap');
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        // the save and the case both arrive a beat after the screen does when she reloads or
+        // comes in by link, so this looks again whenever the proof changes, not only on mount
+    }, [storeReady, save.gap, looked, heard]);
 
     // The visit count is bumped where she walks in, on the case page and on the front page,
     // so looking at her notes and coming back never counts as a new visit.
