@@ -15,6 +15,7 @@ export type EngineHandle = {
     setStage: (n: number) => void;
     setInk: (words: string[]) => void;
     setMirrorGap: (on: boolean) => void;
+    setDim: (on: boolean) => void;
     inspect: (id: string) => void;
     leave: () => void;
     fps: () => number;
@@ -177,6 +178,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // When the glass stops agreeing with the room, the reflection pass drops the props
     // the case marked as hidden there. Off until the case asks for it.
     let mirrorGap = false;
+    // A room that has lost its light. Off until the case asks for it.
+    let dimmed = false;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
@@ -306,16 +309,20 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniformMatrix4fv(L.view, false, v);
         gl.uniform3fv(L.cam, camPos);
         gl.uniform4fv(L.clip, clip);
+        const lampK = dimmed ? 0.4 : 1;
+        const ambK = dimmed ? 0.42 : 1;
+        const fillK = dimmed ? 0.5 : 1;
+        const winK = dimmed ? 0.6 : 1;
         gl.uniform3fv(L.lampPos, room.lamp.pos);
         gl.uniform3fv(L.lampDir, norm(room.lamp.dir));
-        gl.uniform3f(L.lampColor, 2.6, 2.2, 1.6);
-        gl.uniform1f(L.lampRange, 10.5);
+        gl.uniform3f(L.lampColor, 2.6 * lampK, 2.2 * lampK, 1.6 * lampK);
+        gl.uniform1f(L.lampRange, dimmed ? 8.4 : 10.5);
         gl.uniform3fv(L.fillPos, room.fill.pos);
-        gl.uniform3fv(L.fillColor, room.fill.color);
+        gl.uniform3fv(L.fillColor, mulS(room.fill.color, fillK));
         gl.uniform1f(L.fillRange, room.fill.range);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
-        gl.uniform3f(L.winColor, 0.7, 0.82, 1.05);
-        gl.uniform3f(L.amb, 0.82, 0.84, 0.9);
+        gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
+        gl.uniform3f(L.amb, 0.82 * ambK, 0.84 * ambK, 0.9 * ambK);
         gl.uniform3f(L.fog, 0.07, 0.075, 0.085);
 
         const drawPart = (part: Part, mesh: Mesh | null, model: Mat4) => {
@@ -825,6 +832,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         setMirrorGap(on: boolean) {
             if (mirrorGap === on) return;
             mirrorGap = on;
+            dirty = true;
+        },
+        setDim(on: boolean) {
+            if (dimmed === on) return;
+            dimmed = on;
             dirty = true;
         },
         inspect(id: string) {
