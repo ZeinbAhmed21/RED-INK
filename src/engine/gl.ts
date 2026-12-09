@@ -208,6 +208,9 @@ uniform sampler2D uTex;
 uniform vec3 uTint;
 uniform vec3 uCam;
 uniform vec3 uLampPos;
+uniform vec3 uFillPos;
+uniform vec3 uFillColor;
+uniform float uFillRange;
 uniform vec3 uLampDir;
 uniform vec3 uLampColor;
 uniform float uLampRange;
@@ -234,6 +237,13 @@ void main() {
   float cone = smoothstep(0.28, 1.0, dot(-L, normalize(uLampDir)));
   float ndl = max(dot(N, L), 0.0);
   vec3 lit = uLampColor * att * cone * ndl;
+
+  vec3 Fd = uFillPos - vWorld;
+  float fd = length(Fd);
+  vec3 FL = Fd / max(fd, 0.001);
+  float fatt = clamp(1.0 - fd / uFillRange, 0.0, 1.0);
+  fatt *= fatt;
+  lit += uFillColor * fatt * max(dot(N, FL), 0.0);
 
   float win = max(dot(N, normalize(uWinDir)), 0.0);
   lit += uWinColor * win;
