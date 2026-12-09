@@ -713,7 +713,13 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (Math.abs(d[1]) > 0.15) {
             const t = (0.02 - o[1]) / d[1];
             if (t > 0) {
-                const p: Vec3 = [o[0] + d[0] * t, EYE_H, o[2] + d[2] * t];
+                const fx = o[0] + d[0] * t;
+                const fz = o[2] + d[2] * t;
+                // a tap whose ray meets the floor past the floor she may walk on was a tap on a
+                // wall or on something beyond the room. Walking to the nearest allowed point
+                // leaves her nose to the plaster with nothing else in frame, so this does nothing.
+                if (fx < BOUND.x0 || fx > BOUND.x1 || fz < BOUND.z0 || fz > BOUND.z1) return;
+                const p: Vec3 = [fx, EYE_H, fz];
                 collide(p);
                 walkTo = p;
                 pendingPick = null;
