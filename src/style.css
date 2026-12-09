@@ -120,18 +120,27 @@ body { background: var(--ds-page); }
     pointer-events: none;
 }
 
-.ri-whisper {
+/* The two lines at the top of the stage. They were both pinned to the same top edge,
+   one from each side, so a long hint and the room's own line ended up drawn on top of
+   each other. They are rows now: each line gets its own row and wraps inside it. */
+.ri-topline {
     position: absolute;
-    inset-inline-start: 12px;
+    inset-inline: 12px;
     top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    pointer-events: none;
+}
+.ri-whisper {
     margin: 0;
-    max-width: 62%;
+    max-width: 88%;
     color: rgba(233, 229, 223, 0.82);
     font-size: calc(12px * var(--ri-scale));
     line-height: 1.6;
-    pointer-events: none;
 }
-.ri-whisper-hint { inset-inline-start: auto; inset-inline-end: 12px; text-align: end; max-width: 46%; }
+.ri-whisper-hint { align-self: flex-end; text-align: end; }
 
 .ri-sheet {
     position: absolute;
