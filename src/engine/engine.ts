@@ -602,6 +602,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // ---- input ----
     let dragging = false;
     let dragStart = { x: 0, y: 0, t: 0 };
+    let downPt = { x: 0, y: 0 };
     let lastPtr = { x: 0, y: 0 };
     let moved = 0;
 
@@ -611,6 +612,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         moved = 0;
         dragStart = { x: e.clientX, y: e.clientY, t: performance.now() };
         lastPtr = { x: e.clientX, y: e.clientY };
+        downPt = { x: e.clientX, y: e.clientY };
         // A pointer id that is not live any more throws here, and an uncaught throw in this
         // handler is what put the host's error banner over the room on every press. Capture
         // is a convenience, never a requirement: the drag and the tap work without it.
@@ -662,7 +664,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         releaseCapture(e);
         dirty = true;
         const dt = performance.now() - dragStart.t;
-        if (moved < 12 && dt < 700) handleTap(e.clientX, e.clientY);
+        // A tap has to be a tap: a little movement, a short press, and an up point close to
+        // the down point. Some input tools send a down and an up at two places with no move
+        // in between, and that is a drag, not a tap, however few events it used.
+        const travel = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
+        if (moved < 12 && travel < 12 && dt < 700) handleTap(e.clientX, e.clientY);
     }
 
     function rayFrom(clientX: number, clientY: number): { o: Vec3; d: Vec3 } {
