@@ -187,11 +187,13 @@ export function buildRoom(): Room {
                 at: [-0.32, 0, -0.06],
                 from: 2,
                 to: [-0.32, -0.0024, -0.06],
+                hideInMirror: true,
             },
             // the head, in skin
             {
                 part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] },
                 at: [-0.32, 0, -0.06],
+                hideInMirror: true,
             },
             // the drawer, pulled out later in the case
             {
