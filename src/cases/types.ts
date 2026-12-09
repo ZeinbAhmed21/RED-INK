@@ -35,4 +35,3 @@ export type Case = {
 };
 
 export type { Question, Spot, SpotId, Witness };
-
