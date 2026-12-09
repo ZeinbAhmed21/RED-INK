@@ -44,6 +44,7 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 
 export function Title() {
     const { save } = useGame();
+    const [canSave] = useState(() => storageAvailable());
     const started = save.seen.length > 0 || save.visits > 0 || save.closed;
     return (
         <FileCard lang="ar" dir="rtl">
@@ -59,8 +60,9 @@ export function Title() {
                         وتتكلمي، وبعدين تقعدي تفكري.
                     </p>
                     <p className="ri-body">
-                        اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي
-                        ما هو لو قفلتي الصفحة وفتحتيها تاني.
+                        {canSave
+                            ? 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
+                            : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
                     <div className="ri-actions ri-actions-wide">
                         <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => { startAmbient(); play('click'); }}>
@@ -728,7 +730,7 @@ export function Settings() {
                     <p className="ri-body">
                         {canSave
                             ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                            : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه عايش في الصفحة دي بس: بيروح لو عملتي تحديث أو قفلتي الصفحة. على التليفون اللعبة بتفتح من ملف، وبتتحفظ على الجهاز عادي.'}
+                            : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
                     <div className="ri-actions">
                         <button
