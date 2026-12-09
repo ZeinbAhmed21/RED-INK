@@ -190,7 +190,12 @@ export function RoomView(props: Props) {
                     />
                 </div>
 
-                <p className="ri-whisper">{whisper}</p>
+                <div className="ri-topline">
+                    <p className="ri-whisper">{whisper}</p>
+                    {note ? null : (
+                        <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
+                    )}
+                </div>
 
                 {note ? (
                     <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
@@ -225,11 +230,8 @@ export function RoomView(props: Props) {
                             ارجعي للأوضة
                         </button>
                     </div>
-                ) : (
-                    <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
-                )}
+                ) : null}
             </div>
         </div>
     );
 }
-
