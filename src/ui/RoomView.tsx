@@ -12,6 +12,7 @@ type Props = {
     ink: string[];
     visits: number;
     found: number;
+    gap: boolean;
     sound: boolean;
     onSeen: (id: SpotId) => void;
     onFps?: (n: number) => void;
@@ -97,6 +98,13 @@ export function RoomView(props: Props) {
     useEffect(() => {
         setMuted(!props.sound);
     }, [props.sound]);
+
+    // The change is drawn, never said: the light is lower and the glass has stopped
+    // showing the man at the desk. Nothing here writes a word on the screen.
+    useEffect(() => {
+        engineRef.current?.setMirrorGap(props.gap);
+        engineRef.current?.setDim(props.gap);
+    }, [props.gap]);
 
     // keyboard walking, for a desktop browser
     useEffect(() => {
