@@ -28,6 +28,8 @@ export type Prop = {
     at: Vec3;
     from?: number;
     to?: Vec3;
+    /** left out of the mirror's reflection, so the glass can show a room without it */
+    hideInMirror?: boolean;
 };
 
 /** A rectangle on the floor, in the room's own metres. */
