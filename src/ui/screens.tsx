@@ -1,16 +1,14 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
 import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
 import { Link } from './router';
-import { EVIDENCE, PEOPLE, RED_LINES, SPOTS, WITNESSES } from '../cases/case-01/data';
+import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from '../cases/case-01/data';
 import type { SpotId } from '../cases/case-01/data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE } from '../cases/case-01/journal';
 import { CASES } from '../cases';
 import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
-
-const NAME = 'فتحي عبد العال';
-const WORDS = RED_LINES.map((l) => l.text);
+import { storageAvailable } from '../save';
 
 const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
 const witnessById = (id: string) => WITNESSES.filter((w) => w.id === id)[0];
@@ -26,7 +24,7 @@ export function useReady() {
 
 export function inkFor(closed: boolean, wrongs: number): string[] {
     const words = WORDS.slice(0, Math.min(wrongs, WORDS.length));
-    return closed ? [NAME].concat(words) : [''].concat(words);
+    return closed ? [VICTIM].concat(words) : [''].concat(words);
 }
 
 function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; title: string }) {
@@ -127,7 +125,7 @@ export function Briefing() {
                         items={[
                             { label: 'المكان', value: 'عمارة في حيّ العتبة، شقة في الدور التاني' },
                             { label: 'الوقت', value: 'ليلة ١٢ نوفمبر، الجثة اتلقت قبل نص الليل' },
-                            { label: 'الضحية', value: 'فتحي عبد العال، ٦٣ سنة، عايش لوحده' },
+                            { label: 'الضحية', value: VICTIM + '، ٦٣ سنة، عايش لوحده' },
                             { label: 'الحاجة الغريبة', value: 'الباب مقفول من جوه، والشبابيك كلها عليها شبك سليم' },
                         ]}
                     />
@@ -155,6 +153,10 @@ export function Briefing() {
     );
 }
 
+// The frame counter is a measurement, not something the player needs. It is off unless the
+// page is opened with ?fps=1, and when it is off the engine is not even asked for numbers.
+const showFps = typeof location === 'undefined' ? false : /[?&]fps=1(?:&|$)/.test(location.search);
+
 export function RoomScreen() {
     const { save, patch, seenSpot, ready: storeReady } = useGame();
     const { done, ready } = useReady();
@@ -178,7 +180,7 @@ export function RoomScreen() {
                     visits={save.visits}
                     sound={save.sound}
                     onSeen={(id: SpotId) => seenSpot(id)}
-                    onFps={setFps}
+                    onFps={showFps ? setFps : undefined}
                 />
                 <div className="ri-bar">
                     <div className="ri-count">
@@ -200,21 +202,26 @@ export function RoomScreen() {
                             <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
                                 خلاص، هقعد أفكر
                             </Link>
+                        ) : save.seen.length < SPOTS.length ? (
+                            <span className="ri-progress-hint">لسه فيه حاجات في الأوضة ما بصيتيش عليها.</span>
                         ) : (
-                            <span className="ri-progress-hint">لسه فيه حاجات ناقصة</span>
+                            <span className="ri-progress-hint">الأوضة خلصت. اللي فاضل الشهود، ودفتر القضية.</span>
                         )}
                     </div>
                 </div>
-                <p className="ri-hint ri-fps">
-                    {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''} {fps ? `· ${Math.round(fps)} إطار في الثانية` : ''}
-                </p>
+                {save.visits > 1 || (showFps && fps) ? (
+                    <p className="ri-hint ri-fps">
+                        {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''}
+                        {showFps && fps ? ` · ${Math.round(fps)} إطار في الثانية` : ''}
+                    </p>
+                ) : null}
             </div>
         </FileCard>
     );
 }
 
 export function People() {
-    const { save } = useGame();
+    const { save, patch } = useGame();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
@@ -237,7 +244,7 @@ export function People() {
                                     <span className="ri-person-name">{w.name}</span>
                                     <span className="ri-person-role">{w.role}</span>
                                     <span className="ri-person-count">
-                                        {n >= 3 ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
+                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
                                     </span>
                                 </Link>
                             );
@@ -478,10 +485,32 @@ export function Accuse() {
 
     if (save.closed) return <Closed />;
 
+    // the flat does not close on a guess: the two things that place him have to be heard first
+    if (BEFORE_ACCUSE.filter((n) => !needMet(n, save)).length) {
+        return (
+            <FileCard lang="ar" dir="rtl">
+                <div className="ri-ar">
+                    <Bar back="/case/1/room" title="الاستنتاج" />
+                    <Group label="الخطوة الأولى" heading>
+                        <p className="ri-question">لسه مش وقته.</p>
+                        <p className="ri-body">
+                            في العمارة ناس لسه ما سألتيهمش كل اللي عندهم. ارجعي، وكمّلي كلامك معاهم، وبعدين ارجعي هنا.
+                        </p>
+                        <div className="ri-actions">
+                            <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                                ارجعي للناس
+                            </Link>
+                        </div>
+                    </Group>
+                </div>
+            </FileCard>
+        );
+    }
+
     const wrong = (text: string) => {
         play('wrong');
         setRebut(text);
-        patch({ wrongs: Math.min(save.wrongs + 1, 6) });
+        patch((prev) => ({ wrongs: Math.min(prev.wrongs + 1, 6) }));
     };
 
     return (
@@ -491,7 +520,7 @@ export function Accuse() {
                 <Group label={save.step === 1 ? 'الخطوة الأولى' : 'الخطوة التانية'} heading>
                     {save.step === 1 ? (
                         <div>
-                            <p className="ri-question">مين قفل باب الشقة من بره وقتل فتحي عبد العال؟</p>
+                            <p className="ri-question">{'مين قفل باب الشقة من بره وقتل ' + VICTIM + '؟'}</p>
                             <div className="ri-options">
                                 {PEOPLE.map((p) => (
                                     <button
@@ -506,7 +535,7 @@ export function Accuse() {
                                                 play('click');
                                                 return;
                                             }
-                                            patch({ triedPeople: save.triedPeople.concat([p.id]) });
+                                            patch((prev) => ({ triedPeople: prev.triedPeople.concat([p.id]) }));
                                             wrong(p.rebut);
                                         }}
                                     >
@@ -532,7 +561,7 @@ export function Accuse() {
                                                 play('close');
                                                 return;
                                             }
-                                            patch({ triedEv: save.triedEv.concat([e.id]) });
+                                            patch((prev) => ({ triedEv: prev.triedEv.concat([e.id]) }));
                                             wrong(e.rebut);
                                         }}
                                     >
@@ -594,7 +623,7 @@ export function Closed() {
                 <Group label="الحبر الأحمر" heading>
                     <p className="ri-body">
                         الاسم اسمه. بس الخط مش خطه. ده خط عزت، وبالظبط زي ما بيكتب توقيع حد بيزوّره: ببطء، وبإيد
-                        مستنية، وبكل حرف في مكانه. راجل قعد سنين يكتب «فتحي عبد العال» على ورق مش بتاعه. آخر مرة كتبه،
+                        مستنية، وبكل حرف في مكانه. راجل قعد سنين يكتب «{VICTIM}» على ورق مش بتاعه. آخر مرة كتبه،
                         كتبه على مرايته.
                     </p>
                     <p className="ri-question">
@@ -618,7 +647,10 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, patch, reset, ready } = useGame();
+    const { save, patch, reset } = useGame();
+    // asked once, of this browser: `ready` only says the save has been read, not that
+    // the browser will keep one
+    const [canSave] = useState(() => storageAvailable());
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
@@ -652,9 +684,9 @@ export function Settings() {
                 </Group>
                 <Group label="الحفظ" heading>
                     <p className="ri-body">
-                        {ready
+                        {canSave
                             ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                            : 'المتصفح ده مش بيسمح بالحفظ. اللعبة شغالة، بس لو قفلتي الصفحة هتبدأي من الأول.'}
+                            : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه عايش في الصفحة دي بس: بيروح لو عملتي تحديث أو قفلتي الصفحة. على التليفون اللعبة بتفتح من ملف، وبتتحفظ على الجهاز عادي.'}
                     </p>
                     <div className="ri-actions">
                         <button
@@ -680,4 +712,3 @@ export function Settings() {
         </FileCard>
     );
 }
-
