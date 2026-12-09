@@ -2,7 +2,7 @@
 // If storage is refused (private mode, or a host that blocks it) it falls back to
 // sessionStorage, then to the tab itself, so the game still picks up where it was left.
 
-import { useEffect, useState } from '../vendor/react';
+import { useEffect, useRef, useState } from '../vendor/react';
 
 const memory: Record<string, unknown> = {};
 
@@ -96,18 +96,27 @@ export function clearSave(key: string): void {
 export function useStoredSave<T extends object>(key: string, initial: T) {
     const [value, setValue] = useState<T>(initial);
     const [ready, setReady] = useState(false);
+    // the value as it stands, so two updates in the same tap build on each other
+    // instead of the second one starting again from the state of the last render
+    const latest = useRef<T>(initial);
 
     useEffect(() => {
         const stored = readSave<T>(key);
-        if (stored && typeof stored === 'object') setValue({ ...initial, ...stored });
+        if (stored && typeof stored === 'object') {
+            const merged = { ...initial, ...stored };
+            latest.current = merged;
+            setValue(merged);
+        }
         setReady(true);
         // the key never changes at runtime
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
 
-    const set = (next: T) => {
-        setValue(next);
-        writeSave(key, next);
+    const set = (next: T | ((prev: T) => T)) => {
+        const v = typeof next === 'function' ? (next as (prev: T) => T)(latest.current) : next;
+        latest.current = v;
+        setValue(v);
+        writeSave(key, v);
     };
 
     return [value, set, ready] as const;

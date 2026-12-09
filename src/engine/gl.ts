@@ -85,7 +85,8 @@ export function addCylinder(g: Geom, cx: number, cz: number, y0: number, y1: num
         g.pos.push(cx + c0 * r, y1, cz + s0 * r);
         g.nrm.push(n0[0], 0, n0[2], n1[0], 0, n1[2], n1[0], 0, n1[2], n0[0], 0, n0[2]);
         g.uv.push(u0, 0, u1, 0, u1, h / tile, u0, h / tile);
-        g.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+        // wound the way the outward normal points: the renderer culls back faces
+        g.idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
     }
     // caps
     const top = g.pos.length / 3;
@@ -98,7 +99,7 @@ export function addCylinder(g: Geom, cx: number, cz: number, y0: number, y1: num
         g.nrm.push(0, 1, 0);
         g.uv.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
     }
-    for (let i = 0; i < segs; i++) g.idx.push(top, top + 1 + i, top + 2 + i);
+    for (let i = 0; i < segs; i++) g.idx.push(top, top + 2 + i, top + 1 + i);
 }
 
 export function addSphere(g: Geom, c: Vec3, r: number, segs = 10, rings = 7) {
@@ -121,12 +122,12 @@ export function addSphere(g: Geom, c: Vec3, r: number, segs = 10, rings = 7) {
         for (let x = 0; x < segs; x++) {
             const a = base + y * (segs + 1) + x;
             const b = a + segs + 1;
-            g.idx.push(a, b, a + 1, a + 1, b, b + 1);
+            g.idx.push(a, a + 1, b, a + 1, b + 1, b);
         }
     }
 }
 
-export type Mesh = { vao: WebGLVertexArrayObject; count: number };
+export type Mesh = { vao: WebGLVertexArrayObject; count: number; bufs: WebGLBuffer[] };
 
 export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
     if (!g.idx.length) return null;
@@ -134,8 +135,13 @@ export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
     if (!vao) return null;
     gl.bindVertexArray(vao);
 
+    // the buffers are kept with the vao so a room can be thrown away without
+    // leaking them: deleting a vao does not delete the buffers bound into it
+    const bufs: WebGLBuffer[] = [];
     const buf = (data: number[], loc: number, size: number) => {
         const vbo = gl.createBuffer();
+        if (!vbo) return;
+        bufs.push(vbo);
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(loc);
@@ -146,10 +152,12 @@ export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
     buf(g.uv, 2, 2);
 
     const ibo = gl.createBuffer();
+    if (!ibo) return null;
+    bufs.push(ibo);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.idx), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, count: g.idx.length };
+    return { vao, count: g.idx.length, bufs };
 }
 
 export function compile(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string): WebGLProgram | null {
@@ -219,8 +227,12 @@ uniform vec3 uWinColor;
 uniform vec3 uAmb;
 uniform vec3 uFog;
 uniform float uShine;
+// everything behind this plane is dropped: the mirror pass uses it so the wall the
+// mirror hangs on cannot stand between the reflected eye and the room
+uniform vec4 uClip;
 out vec4 frag;
 void main() {
+  if (dot(vWorld, uClip.xyz) < uClip.w) discard;
   vec3 base = texture(uTex, vUv).rgb * uTint;
   vec3 N = normalize(vNrm);
   vec3 toCam = uCam - vWorld;

@@ -30,6 +30,9 @@ export type Prop = {
     to?: Vec3;
 };
 
+/** A rectangle on the floor, in the room's own metres. */
+export type Footprint = { x0: number; z0: number; x1: number; z1: number };
+
 /** What the engine needs to draw a place. Nothing here names a case or a character. */
 export type Room = {
     parts: Part[];
@@ -39,5 +42,9 @@ export type Room = {
     mirror: { geom: Geom; plane: Vec3; normal: Vec3 };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
+    /** the floor the player may walk on, and the pieces of furniture they cannot walk through */
+    walk: { bounds: Footprint; obstacles: Footprint[] };
+    /** where the player stands when the room opens: [x, z], and which way they face */
+    spawn: { at: [number, number]; yaw: number; pitch: number };
     fill: { pos: Vec3; color: Vec3; range: number };
 };
