@@ -194,6 +194,7 @@ export function buildRoom(): Room {
                 part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] },
                 at: [-0.32, 0, -0.06],
                 hideInMirror: true,
+                faceCamera: true,
             },
             // the drawer, pulled out later in the case
             {
