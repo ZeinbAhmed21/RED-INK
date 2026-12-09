@@ -231,7 +231,9 @@ export function buildRoom(): Room {
         walk: {
             bounds: { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 },
             obstacles: [
-                { x0: -1.08, z0: 0.18, x1: 0.48, z1: 1.02 }, // desk
+                // the desk keeps her a stride back, not against it: the drawer face and the
+                // desk edge have to stay inside the frame when she walks up and taps
+                { x0: -1.08, z0: -0.85, x1: 0.48, z1: 1.02 }, // desk
                 { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 }, // chair
                 { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 }, // wardrobe
                 { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 }, // dresser
