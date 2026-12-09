@@ -1,6 +1,7 @@
 // The case registry. One line per case; the engine and the shell only ever read from here.
 
 import { caseOne } from './case-01';
+import { caseTwo } from './case-02';
 import type { Case, CaseMeta } from './types';
 
 export const CASES: CaseMeta[] = [
@@ -14,7 +15,7 @@ export const CASES: CaseMeta[] = [
     { n: 8, title: 'الشاهدة العمياء', open: false },
 ];
 
-const BUILT: Record<number, Case> = { 1: caseOne };
+const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo };
 
 export function getCase(n: number): Case | null {
     return BUILT[n] || null;
