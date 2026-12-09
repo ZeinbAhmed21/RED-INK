@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useMemo } from '../vendor/react';
 import { useStoredSave } from '../save';
 
 export type TextSize = 'sm' | 'md' | 'lg';

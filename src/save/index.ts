@@ -1,14 +1,20 @@
 // The save file: one JSON object in localStorage.
-// If storage is not available (private mode, or a viewer that blocks it) it falls
-// back to memory, so the game keeps working and simply does not survive a reload.
+// If storage is refused (private mode, or a host that blocks it) it falls back to
+// sessionStorage, then to the tab itself, so the game still picks up where it was left.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from '../vendor/react';
 
 const memory: Record<string, unknown> = {};
 
-function storage(): Storage | null {
+// Some hosts hand the page an origin that refuses storage altogether (the file viewer's
+// frame and its asset host both do). Then the save lives in the tab itself: window.name
+// survives a reload of the same tab, so the game still picks up where it was left.
+const NAME_PREFIX = 'redink.save:';
+
+function usable(get: () => Storage | null): Storage | null {
     try {
-        const s = window.localStorage;
+        const s = get();
+        if (!s) return null;
         const probe = '__redink_probe__';
         s.setItem(probe, '1');
         s.removeItem(probe);
@@ -18,40 +24,59 @@ function storage(): Storage | null {
     }
 }
 
+function store(): Storage | null {
+    return usable(() => window.localStorage) || usable(() => window.sessionStorage);
+}
+
 export function storageAvailable(): boolean {
-    return storage() !== null;
+    return store() !== null;
 }
 
 export function readSave<T>(key: string): T | null {
-    const s = storage();
-    if (!s) {
-        const v = memory[key];
-        return v === undefined ? null : (v as T);
-    }
-    const raw = s.getItem(key);
-    if (!raw) return null;
-    try {
-        return JSON.parse(raw) as T;
-    } catch (e) {
+    const s = store();
+    if (s) {
+        const raw = s.getItem(key);
+        if (raw) {
+            try {
+                return JSON.parse(raw) as T;
+            } catch (e) {
+                return null;
+            }
+        }
         return null;
     }
+    const named = window.name || '';
+    if (named.indexOf(NAME_PREFIX) === 0) {
+        try {
+            return JSON.parse(named.slice(NAME_PREFIX.length)) as T;
+        } catch (e) {
+            return null;
+        }
+    }
+    const v = memory[key];
+    return v === undefined ? null : (v as T);
 }
 
 export function writeSave<T>(key: string, value: T): void {
-    const s = storage();
-    if (!s) {
-        memory[key] = value;
-        return;
+    const s = store();
+    if (s) {
+        try {
+            s.setItem(key, JSON.stringify(value));
+            return;
+        } catch (e) {
+            /* fall through to the tab */
+        }
     }
+    memory[key] = value;
     try {
-        s.setItem(key, JSON.stringify(value));
+        window.name = NAME_PREFIX + JSON.stringify(value);
     } catch (e) {
-        memory[key] = value;
+        /* nothing else to do */
     }
 }
 
 export function clearSave(key: string): void {
-    const s = storage();
+    const s = store();
     if (s) {
         try {
             s.removeItem(key);
@@ -60,6 +85,11 @@ export function clearSave(key: string): void {
         }
     }
     delete memory[key];
+    try {
+        window.name = '';
+    } catch (e) {
+        /* nothing to do */
+    }
 }
 
 /** The save, loaded once on mount and written on every change. */
