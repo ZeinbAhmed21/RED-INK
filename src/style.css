@@ -605,3 +605,85 @@ body { background: var(--ds-page); }
     border-color: #2a2420;
 }
 .ri-frame.is-shut .ri-frame-st { color: #8a5a4f; }
+
+/* ---------- the game's hand: buttons, press, and the way a screen arrives ---------- */
+
+/* every screen comes in the way a page is put down, instead of cutting */
+@keyframes ri-page-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.ri-file { animation: ri-page-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* a real button inside the game, not an underlined word */
+.ri-file .file-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--ds-hairline);
+    background: #1d1917;
+    color: var(--ds-ink);
+    font-size: calc(15px * var(--ri-scale));
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    transition: transform 90ms ease, background 140ms ease, border-color 140ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.ri-file .file-button[data-variant="primary"] {
+    border-color: #a3231b;
+    background: linear-gradient(180deg, #8f1d18 0%, #6c1511 100%);
+    color: #f7efe6;
+    box-shadow: 0 6px 18px rgba(120, 20, 16, 0.26);
+}
+.ri-file .file-button[data-variant="secondary"] {
+    border-color: #3a332d;
+    background: linear-gradient(180deg, #221d1a 0%, #1a1614 100%);
+}
+.ri-file .file-button[data-variant="ghost"] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ds-ink-2);
+    font-weight: 500;
+}
+.ri-file .file-button:active {
+    transform: translateY(1px) scale(0.995);
+    filter: brightness(0.92);
+}
+
+.ri-actions { display: grid; gap: 10px; margin: 0 0 16px; }
+.ri-actions-wide { grid-template-columns: 1fr; }
+
+/* the top bar reads as a chip you can hit, not a word */
+.ri-back {
+    padding: 0 12px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 999px;
+    background: #1a1614;
+    transition: transform 90ms ease, background 140ms ease;
+}
+.ri-back:active { transform: translateY(1px); background: #221d1a; }
+
+/* the case file's own facts read like a form filled in by hand */
+.ri-facts { border-inline-start: 2px solid rgba(163, 35, 27, 0.55); padding-inline-start: 12px; }
+
+/* people are doors too */
+.ri-person { transition: transform 90ms ease, border-color 140ms ease, background 140ms ease; }
+.ri-person:active { transform: translateY(1px); border-color: rgba(163, 35, 27, 0.5); }
+
+/* the case rows and the sheet answer the finger */
+.ri-case, .ri-frame { transition: transform 90ms ease, border-color 140ms ease, background 140ms ease; -webkit-tap-highlight-color: transparent; }
+.ri-case:active, .ri-frame:active { transform: translateY(1px); }
+.ri-case:not(.is-locked):active { border-color: rgba(163, 35, 27, 0.55); }
+.ri-go { transition: transform 90ms ease, filter 140ms ease; -webkit-tap-highlight-color: transparent; }
+.ri-go:active { transform: translateY(1px) scale(0.995); }
+
+/* the ink arrives, it does not fade in as a colour change */
+@keyframes ri-ink-in {
+    0% { opacity: 0; filter: blur(6px); transform: scale(0.9); }
+    60% { opacity: 1; filter: blur(1px); transform: scale(1.02); }
+    100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
