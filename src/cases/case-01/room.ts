@@ -1,0 +1,232 @@
+import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
+import type { Geom } from '../../engine/gl';
+import type { Vec3 } from '../../engine/math';
+import type { Room } from '../../engine/room';
+
+const woodTile = 0.55;
+const plasterTile = 1.4;
+
+export function buildRoom(): Room {
+    const plaster = emptyGeom();
+    const floor = emptyGeom();
+    const wood = emptyGeom();
+    const brass = emptyGeom();
+    const fabric = emptyGeom();
+    const metal = emptyGeom();
+    const paper = emptyGeom();
+    const night = emptyGeom();
+
+    const W = 2.2; // half width x
+    const D = 2.4; // half depth z
+    const H = 2.6;
+
+    // shell
+    addBox(plaster, [-W - 0.12, 0, -D - 0.12], [W + 0.12, H, -D], plasterTile);
+    addBox(plaster, [-W - 0.12, 0, D], [W + 0.12, H, D + 0.12], plasterTile);
+    addBox(plaster, [-W - 0.12, 0, -D], [-W, H, D], plasterTile);
+    addBox(plaster, [W, 0, -D], [W + 0.12, H, D], plasterTile);
+    addBox(plaster, [-W, H, -D], [W, H + 0.1, D], plasterTile);
+    addBox(floor, [-W, -0.06, -D], [W, 0, D], 1.1);
+
+    // skirting
+    addBox(wood, [-W, 0, -D], [W, 0.11, -D + 0.03], woodTile);
+    addBox(wood, [-W, 0, D - 0.03], [W, 0.11, D], woodTile);
+    addBox(wood, [-W, 0, -D], [-W + 0.03, 0.11, D], woodTile);
+    addBox(wood, [W - 0.03, 0, -D], [W, 0.11, D], woodTile);
+
+    // ---- door wall (north, z = -D) ----
+    const doorX0 = -1.95;
+    const doorX1 = -1.0;
+    addBox(wood, [doorX0 - 0.07, 0, -D], [doorX0, 2.16, -D + 0.07], woodTile); // jamb
+    addBox(wood, [doorX1, 0, -D], [doorX1 + 0.07, 2.16, -D + 0.07], woodTile);
+    addBox(wood, [doorX0 - 0.07, 2.08, -D], [doorX1 + 0.07, 2.16, -D + 0.07], woodTile);
+    addBox(wood, [doorX0, 0.01, -D + 0.005], [doorX1, 2.07, -D + 0.055], 0.62); // the leaf
+    // panels
+    addBox(wood, [doorX0 + 0.13, 1.25, -D + 0.05], [doorX1 - 0.13, 1.9, -D + 0.062], 0.3);
+    addBox(wood, [doorX0 + 0.13, 0.3, -D + 0.05], [doorX1 - 0.13, 1.1, -D + 0.062], 0.3);
+    // lock, handle side at doorX1
+    addBox(brass, [doorX1 - 0.14, 1.0, -D + 0.05], [doorX1 - 0.06, 1.16, -D + 0.1], 0.12);
+    addBox(brass, [doorX1 - 0.1, 0.99, -D + 0.1], [doorX1 - 0.08, 1.02, -D + 0.17], 0.1);
+
+    // coat rack + coat
+    addBox(wood, [-0.66, 0, -D + 0.05], [-0.58, 1.95, -D + 0.13], 0.4);
+    addBox(wood, [-0.78, 1.86, -D + 0.06], [-0.46, 1.94, -D + 0.12], 0.4);
+    addBox(fabric, [-0.84, 0.92, -D + 0.02], [-0.4, 1.84, -D + 0.3], 0.5);
+
+    // photo frame
+    addBox(wood, [0.16, 1.48, -D + 0.01], [0.62, 1.84, -D + 0.05], 0.3);
+    addBox(paper, [0.2, 1.52, -D + 0.05], [0.58, 1.8, -D + 0.056], 0.42);
+
+    // ---- east wall (x = W): window + wardrobe ----
+    const winZ0 = -1.7;
+    const winZ1 = -0.7;
+    const winY0 = 0.95;
+    const winY1 = 2.05;
+    addBox(night, [W - 0.02, winY0, winZ0], [W - 0.005, winY1, winZ1], 1.4);
+    addBox(wood, [W - 0.09, winY0 - 0.08, winZ0 - 0.08], [W, winY1 + 0.08, winZ0], 0.4);
+    addBox(wood, [W - 0.09, winY0 - 0.08, winZ1], [W, winY1 + 0.08, winZ1 + 0.08], 0.4);
+    addBox(wood, [W - 0.09, winY1, winZ0], [W, winY1 + 0.08, winZ1], 0.4);
+    addBox(wood, [W - 0.09, winY0 - 0.09, winZ0], [W, winY0, winZ1], 0.4);
+    addBox(wood, [W - 0.12, winY0 - 0.14, winZ0 - 0.12], [W, winY0 - 0.08, winZ1 + 0.12], 0.5); // sill
+    for (let i = 0; i < 5; i++) {
+        const z = winZ0 + ((winZ1 - winZ0) * (i + 0.5)) / 5;
+        addBox(metal, [W - 0.06, winY0, z - 0.012], [W - 0.03, winY1, z + 0.012], 0.3);
+    }
+    addBox(metal, [W - 0.06, winY0 + 0.5, winZ0], [W - 0.03, winY0 + 0.53, winZ1], 0.3);
+
+    addBox(wood, [W - 0.46, 0, 0.5], [W - 0.02, 2.05, 1.78], woodTile); // wardrobe
+    addBox(metal, [W - 0.5, 1.0, 0.98], [W - 0.46, 1.06, 1.06], 0.2);
+    addBox(metal, [W - 0.5, 1.0, 1.2], [W - 0.46, 1.06, 1.28], 0.2);
+
+    // ---- south wall (z = D): shelf, dresser, mirror ----
+    addBox(wood, [-1.72, 1.4, D - 0.2], [-0.68, 1.47, D - 0.01], 0.4); // shelf plank
+    addBox(wood, [-1.68, 1.12, D - 0.05], [-1.62, 1.4, D - 0.01], 0.3);
+    addBox(wood, [-0.78, 1.12, D - 0.05], [-0.72, 1.4, D - 0.01], 0.3);
+    // candlestick (the one that is left)
+    addCylinder(brass, -0.95, D - 0.1, 1.47, 1.52, 0.055, 12, 0.2);
+    addCylinder(brass, -0.95, D - 0.1, 1.52, 1.68, 0.018, 8, 0.2);
+    addCylinder(brass, -0.95, D - 0.1, 1.68, 1.73, 0.03, 8, 0.2);
+    addCylinder(metal, -1.45, D - 0.11, 1.47, 1.56, 0.085, 10, 0.2); // tin box
+    addBox(metal, [-1.54, 1.56, D - 0.2], [-1.36, 1.58, D - 0.02], 0.2);
+
+    // dresser
+    addBox(wood, [-0.2, 0, D - 0.42], [0.92, 0.86, D - 0.02], woodTile);
+    addBox(wood, [-0.14, 0.06, D - 0.44], [0.2, 0.44, D - 0.4], 0.35);
+    addBox(wood, [0.28, 0.06, D - 0.44], [0.86, 0.44, D - 0.4], 0.35);
+    addBox(brass, [0.14, 0.24, D - 0.47], [0.26, 0.28, D - 0.44], 0.1);
+    addBox(brass, [0.44, 0.24, D - 0.47], [0.56, 0.28, D - 0.44], 0.1);
+
+    // ---- centre: desk, chair, body ----
+    addBox(wood, [-1.02, 0.74, 0.24], [0.42, 0.8, 0.96], woodTile); // top
+    addBox(wood, [-1.0, 0.6, 0.28], [0.4, 0.74, 0.9], 0.4);
+    for (const [lx, lz] of [[-0.98, 0.28], [0.36, 0.28], [-0.98, 0.9], [0.36, 0.9]] as number[][]) {
+        addBox(wood, [lx, 0, lz], [lx + 0.06, 0.62, lz + 0.06], 0.3);
+    }
+    // the open hole the drawer slides out of
+    addBox(metal, [-0.86, 0.46, 0.24], [-0.04, 0.7, 0.27], 0.3);
+
+    // two cups
+    addCylinder(metal, -0.62, 0.52, 0.8, 0.88, 0.035, 10, 0.15);
+    addCylinder(metal, -0.2, 0.44, 0.8, 0.88, 0.035, 10, 0.15);
+    // telephone
+    addBox(metal, [0.06, 0.8, 0.46], [0.34, 0.86, 0.66], 0.2);
+    addBox(metal, [0.08, 0.86, 0.48], [0.32, 0.89, 0.56], 0.15);
+
+    // chair (frame only; the body is drawn separately)
+    addBox(wood, [-0.62, 0.42, -0.34], [-0.02, 0.48, 0.26], 0.4);
+    addBox(wood, [-0.62, 0.48, -0.38], [-0.02, 1.02, -0.3], 0.4);
+    for (const [lx, lz] of [[-0.6, -0.32], [-0.06, -0.32], [-0.6, 0.2], [-0.06, 0.2]] as number[][]) {
+        addBox(wood, [lx, 0, lz], [lx + 0.05, 0.44, lz + 0.05], 0.3);
+    }
+
+    // pendant lamp
+    addBox(metal, [-0.33, 2.2, 0.37], [-0.27, H, 0.43], 0.2);
+    addCylinder(metal, -0.3, 0.4, 2.06, 2.2, 0.2, 14, 0.3);
+    addCylinder(brass, -0.3, 0.4, 2.04, 2.07, 0.09, 10, 0.2);
+
+    // ---- the body, in its own local space: origin on the floor under the chair ----
+    const bodyGeom = emptyGeom();
+    // a man who died sitting at his desk: hips on the chair, chest folded forward over the
+    // desk edge, head hanging, one arm down, one arm on the desk, legs under the desk.
+    // Local origin is the floor under the chair. Everything is in metres.
+    addBox(bodyGeom, [-0.17, 0.44, -0.16], [0.17, 0.6, 0.16], 0.3); // hips on the seat, sat back
+    addBox(bodyGeom, [-0.18, 0.58, -0.2], [0.18, 0.78, 0.06], 0.3); // lower back against the chair
+    addBox(bodyGeom, [-0.19, 0.74, -0.18], [0.19, 0.94, 0.12], 0.3); // chest
+    addBox(bodyGeom, [-0.26, 0.88, -0.16], [0.26, 1.0, 0.1], 0.3); // shoulder line, wider than the chest
+    addSphere(bodyGeom, [-0.25, 0.94, 0.0], 0.07, 8, 6); // left shoulder
+    addSphere(bodyGeom, [0.25, 0.94, 0.0], 0.07, 8, 6); // right shoulder
+    addBox(bodyGeom, [-0.06, 0.96, -0.1], [0.06, 1.08, 0.02], 0.2); // neck
+    addSphere(bodyGeom, [0, 1.12, -0.04], 0.115, 12, 8); // head, lolled back
+    addBox(bodyGeom, [-0.1, 1.16, -0.14], [0.1, 1.22, 0.02], 0.2); // crown and hair
+    addBox(bodyGeom, [-0.07, 1.06, 0.02], [0.07, 1.16, 0.1], 0.2); // face, tipped down
+    addBox(bodyGeom, [-0.32, 0.62, -0.1], [-0.2, 0.92, 0.08], 0.25); // left upper arm
+    addBox(bodyGeom, [-0.3, 0.44, 0.0], [-0.19, 0.64, 0.24], 0.25); // left forearm, down to the thigh
+    addBox(bodyGeom, [-0.29, 0.42, 0.2], [-0.19, 0.52, 0.36], 0.2); // left hand on the thigh
+    addBox(bodyGeom, [0.2, 0.5, -0.08], [0.32, 0.92, 0.1], 0.25); // right arm, hanging off the chair
+    addBox(bodyGeom, [0.2, 0.36, -0.08], [0.31, 0.5, 0.08], 0.2); // right hand
+    addBox(bodyGeom, [-0.18, 0.4, 0.1], [-0.02, 0.54, 0.5], 0.3); // left thigh
+    addBox(bodyGeom, [0.02, 0.4, 0.1], [0.18, 0.54, 0.5], 0.3); // right thigh
+    addBox(bodyGeom, [-0.18, 0.06, 0.44], [-0.02, 0.42, 0.56], 0.3); // left shin
+    addBox(bodyGeom, [0.02, 0.06, 0.44], [0.18, 0.42, 0.56], 0.3); // right shin
+    addBox(bodyGeom, [-0.18, 0.0, 0.54], [-0.01, 0.08, 0.7], 0.2); // left shoe
+    addBox(bodyGeom, [0.01, 0.0, 0.54], [0.18, 0.08, 0.7], 0.2); // right shoe
+
+    // ---- the drawer, pulled out later in the case ----
+    const drawerGeom = emptyGeom();
+    addBox(drawerGeom, [-0.41, -0.11, -0.2], [0.41, 0.11, 0.2], 0.4);
+    addBox(drawerGeom, [-0.11, -0.03, 0.19], [0.11, 0.05, 0.24], 0.2);
+    addBox(drawerGeom, [-0.08, 0.0, 0.24], [0.08, 0.03, 0.28], 0.1);
+
+    // ---- the mirror on the far wall: a real reflection, drawn by the engine ----
+    const mirrorGeom = emptyGeom();
+    addQuad(
+        mirrorGeom,
+        [[-0.34, -0.46, 0], [0.34, -0.46, 0], [0.34, 0.46, 0], [-0.34, 0.46, 0]],
+        [0, 0, 1],
+        [[0, 0], [1, 0], [1, 1], [0, 1]],
+    );
+
+    return {
+        parts: [
+            { geom: plaster, tex: 'plaster', tint: [1, 1, 1] },
+            { geom: floor, tex: 'floor', tint: [1, 1, 1] },
+            { geom: wood, tex: 'wood', tint: [1, 1, 1], shine: 0.12 },
+            { geom: brass, tex: 'brass', tint: [1, 1, 1], shine: 0.85 },
+            { geom: fabric, tex: 'fabric', tint: [1, 1, 1] },
+            { geom: metal, tex: 'metal', tint: [1, 1, 1], shine: 0.4 },
+            { geom: paper, tex: 'paper', tint: [1, 1, 1] },
+            { geom: night, tex: 'night', tint: [1, 1, 1] },
+        ],
+        props: [
+            // the man at the desk: shifts a little lower once the player has seen him properly
+            {
+                part: { geom: bodyGeom, tex: 'plaster', tint: [0.19, 0.18, 0.17] },
+                at: [-0.32, 0, -0.06],
+                from: 2,
+                to: [-0.32, -0.0024, -0.06],
+            },
+            // the drawer, pulled out later in the case
+            {
+                part: { geom: drawerGeom, tex: 'wood', tint: [1, 1, 1] },
+                at: [-0.45, 0.58, 0.235],
+                from: 3,
+                to: [-0.45, 0.58, -0.025],
+            },
+        ],
+        hots: [
+            { id: 'door', center: [-1.47, 1.1, -D + 0.05], half: [0.5, 1.05, 0.08], eye: [-1.47, 1.42, -1.25], look: [-1.47, 1.12, -D + 0.05] },
+            { id: 'lock', center: [-1.1, 1.08, -D + 0.08], half: [0.1, 0.12, 0.08], eye: [-1.12, 1.18, -1.62], look: [-1.1, 1.08, -D + 0.08] },
+            { id: 'coat', center: [-0.62, 1.38, -D + 0.16], half: [0.24, 0.48, 0.18], eye: [-0.62, 1.44, -1.32], look: [-0.62, 1.34, -D + 0.16] },
+            { id: 'photo', center: [0.39, 1.66, -D + 0.04], half: [0.24, 0.19, 0.06], eye: [0.39, 1.66, -1.5], look: [0.39, 1.66, -D + 0.04] },
+            { id: 'body', center: [-0.32, 0.78, -0.06], half: [0.4, 0.62, 0.42], eye: [-1.9, 1.3, 0.1], look: [-0.34, 1.0, -0.04] },
+            { id: 'desk', center: [-0.3, 0.82, 0.6], half: [0.72, 0.12, 0.38], eye: [-0.3, 1.42, 1.62], look: [-0.3, 0.84, 0.6] },
+            { id: 'drawer', center: [-0.45, 0.58, 0.22], half: [0.44, 0.14, 0.1], eye: [-1.0, 1.02, -0.62], look: [-0.45, 0.58, 0.22] },
+            { id: 'phone', center: [0.2, 0.86, 0.56], half: [0.16, 0.08, 0.12], eye: [0.2, 1.28, 1.24], look: [0.2, 0.85, 0.56] },
+            { id: 'shelf', center: [-1.2, 1.52, D - 0.12], half: [0.54, 0.16, 0.14], eye: [-1.2, 1.58, 1.32], look: [-1.2, 1.5, D - 0.12] },
+            { id: 'wardrobe', center: [W - 0.24, 1.1, 1.14], half: [0.26, 1.06, 0.66], eye: [1.02, 1.4, 1.14], look: [W - 0.24, 1.16, 1.14] },
+            { id: 'mirror', center: [0.45, 1.52, D - 0.04], half: [0.34, 0.46, 0.08], eye: [0.45, 1.56, 1.24], look: [0.45, 1.5, D - 0.04] },
+            { id: 'window', center: [W - 0.04, 1.5, -1.2], half: [0.1, 0.58, 0.52], eye: [1.12, 1.52, -1.2], look: [W - 0.04, 1.5, -1.2] },
+        ],
+        // slot 0 is the mirror: the one name. Slots 1 to 6 are the short words, written low,
+        // at the height of a short woman's hand.
+        decals: [
+            { pos: [0.45, 1.52, D - 0.075], rotY: Math.PI, w: 0.5, h: 0.125 },
+            { pos: [-W + 0.035, 0.62, 0.55], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
+            { pos: [0.42, 0.6, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-1.6, 0.64, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
+            { pos: [W - 0.035, 0.62, -0.3], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
+            { pos: [1.42, 0.6, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
+            { pos: [-1.3, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
+        ],
+        mirror: { geom: mirrorGeom, plane: [0.45, 1.52, D - 0.07], normal: [0, 0, -1] },
+        contacts: [
+            { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
+            { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },
+            { pos: [W - 0.24, 0, 1.14], w: 1.0, d: 1.5 },
+            { pos: [0.36, 0, D - 0.24], w: 1.4, d: 0.7 },
+            { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
+        ],
+        lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
+    };
+}
+
