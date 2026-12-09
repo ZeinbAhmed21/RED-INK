@@ -40,6 +40,13 @@ function planeGeom(w: number, h: number): Geom {
 }
 
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
+    // One engine per canvas, by construction. A canvas hands back the same WebGL context
+    // every time it is asked, so a second engine on the same canvas would share one context
+    // with the first: two frame loops painting one buffer, and whichever disposed first
+    // would take the context down under the other. The old one is disposed here, before
+    // anything else in this function touches the canvas.
+    const previous = (canvas as unknown as Record<string, unknown>)['__engine'] as EngineHandle | undefined;
+    if (previous && previous.dispose) previous.dispose();
     // preserveDrawingBuffer is on because the loop stops painting when the room settles: without
     // it the browser is free to clear the drawing buffer after compositing, and a room that had
     // stopped painting could come back as an empty grey rectangle.
@@ -749,7 +756,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     resize();
     raf = requestAnimationFrame(step);
 
-    return {
+    const self: EngineHandle = {
         setMove(x: number, y: number) {
             moveX = x;
             moveY = y;
@@ -819,7 +826,13 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             gl.deleteProgram(lit);
             gl.deleteProgram(flat);
             gl.deleteProgram(mirrorProg);
-            gl.getExtension('WEBGL_lose_context')?.loseContext();
+            // Only hand the context back if the canvas itself is leaving the document. A
+            // canvas that is still connected can be mounted again, and a lost context on it
+            // stays lost, so losing it here would break the room the next time it opens.
+            if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
+            const holder = canvas as unknown as Record<string, unknown>;
+            if (holder['__engine'] === self) delete holder['__engine'];
         },
     };
+    return self;
 }
