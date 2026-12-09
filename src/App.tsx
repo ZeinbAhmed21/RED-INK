@@ -1,5 +1,5 @@
-import React from 'react';
-import { Route, Routes } from '@instinct/files';
+import React from './vendor/react';
+import { Route, Routes } from './ui/router';
 import { GameProvider, scaleFor, useGame } from './ui/state';
 import { Accuse, Briefing, Cases, Closed, Journal, People, RoomScreen, Settings, Talk, Title } from './ui/screens';
 
