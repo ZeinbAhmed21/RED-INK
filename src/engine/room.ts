@@ -30,6 +30,8 @@ export type Prop = {
     to?: Vec3;
     /** left out of the mirror's reflection, so the glass can show a room without it */
     hideInMirror?: boolean;
+    /** turns on its own axis to keep facing the player, once the room starts watching back */
+    faceCamera?: boolean;
 };
 
 /** A rectangle on the floor, in the room's own metres. */
