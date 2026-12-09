@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useMemo } from '../vendor/react';
 import { useStoredSave } from '../save';
+import { useCaseNumber } from './case';
 
 export type TextSize = 'sm' | 'md' | 'lg';
 
-export type Save = {
-    v: 1;
+/** One case's progress. Every case keeps its own, so opening a second case does not show the
+ *  first one's finds, and going back to a closed case finds it as it was left. */
+export type CaseSave = {
     seen: string[];
     asked: Record<string, string[]>;
     wrongs: number;
@@ -13,15 +15,20 @@ export type Save = {
     triedEv: string[];
     step: number;
     closed: boolean;
-    sound: boolean;
-    text: TextSize;
     witness: string | null;
-    /** the flat has already changed once; it does not change again */
+    /** the room has already changed once; it does not change again */
     gap: boolean;
 };
 
-export const EMPTY: Save = {
-    v: 1,
+/** What the save holds: the settings, and one case's progress per case number. */
+export type Save = {
+    v: 2;
+    sound: boolean;
+    text: TextSize;
+    cases: Record<string, CaseSave>;
+};
+
+export const EMPTY_CASE: CaseSave = {
     seen: [],
     asked: {},
     wrongs: 0,
@@ -30,19 +37,59 @@ export const EMPTY: Save = {
     triedEv: [],
     step: 1,
     closed: false,
-    sound: true,
-    text: 'md',
     witness: null,
     gap: false,
 };
 
-/** A change to the save: fields to merge, or a function of the save as it stands. */
-export type Patch = Partial<Save> | ((prev: Save) => Partial<Save>);
+export const EMPTY: Save = { v: 2, sound: true, text: 'md', cases: {} };
+
+/** A save from before the second case: one flat progress, belonging to the first case. */
+type OldSave = CaseSave & { v: 1; sound: boolean; text: TextSize };
+
+export function migrate(raw: unknown): Save {
+    const old = raw as OldSave | Save | null;
+    if (!old || typeof old !== 'object') return EMPTY;
+    if ((old as Save).v === 2) {
+        const s = old as Save;
+        return { v: 2, sound: s.sound !== false, text: s.text || 'md', cases: s.cases || {} };
+    }
+    const o = old as OldSave;
+    return {
+        v: 2,
+        sound: o.sound !== false,
+        text: o.text || 'md',
+        cases: {
+            1: {
+                seen: o.seen || [],
+                asked: o.asked || {},
+                wrongs: o.wrongs || 0,
+                visits: o.visits || 0,
+                triedPeople: o.triedPeople || [],
+                triedEv: o.triedEv || [],
+                step: o.step || 1,
+                closed: !!o.closed,
+                witness: o.witness || null,
+                gap: !!o.gap,
+            },
+        },
+    };
+}
+
+/** What a change to a case's progress looks like: fields to merge, or a function of the case as
+ *  it stands. */
+export type Patch = Partial<CaseSave> | ((prev: CaseSave) => Partial<CaseSave>);
+
+/** The settings, and the progress of the case on screen, as one object for a screen to read. */
+export type View = CaseSave & { sound: boolean; text: TextSize };
 
 type Ctx = {
-    save: Save;
+    save: View;
+    /** every case's progress, for a list that shows them all at once */
+    cases: Record<string, CaseSave>;
     ready: boolean;
     patch: (p: Patch) => void;
+    /** the settings, which belong to the browser rather than to a case */
+    settings: (p: { sound?: boolean; text?: TextSize }) => void;
     reset: () => void;
     seenSpot: (id: string) => void;
     askedFor: (id: string) => string[];
@@ -51,30 +98,51 @@ type Ctx = {
 const GameCtx = createContext<Ctx | null>(null);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-    const [save, setSave, ready] = useStoredSave<Save>('redink.save.v1', EMPTY);
+    const [stored, setStored, ready] = useStoredSave<Save>('redink.save.v1', EMPTY);
+    const n = useCaseNumber();
+    const all = useMemo(() => migrate(stored), [stored]);
+    const current = all.cases[n] || EMPTY_CASE;
+    const save = useMemo<View>(() => ({ ...current, sound: all.sound, text: all.text }), [current, all.sound, all.text]);
 
     // built on the save as it stands, not on the one this render was drawn from: two
     // changes in the same tap both land
     const patch = (p: Patch) => {
-        setSave((prev) => ({ ...prev, ...(typeof p === 'function' ? p(prev) : p) }));
+        setStored((prev) => {
+            const s = migrate(prev);
+            const cur = s.cases[n] || EMPTY_CASE;
+            const next = { ...cur, ...(typeof p === 'function' ? p(cur) : p) };
+            return { ...s, cases: { ...s.cases, [n]: next } };
+        });
     };
 
+    const settings = (p: { sound?: boolean; text?: TextSize }) => {
+        setStored((prev) => ({ ...migrate(prev), ...p }));
+    };
+
+    // starting a case again clears that case, not the other ones
     const reset = () => {
-        setSave((prev) => ({ ...EMPTY, sound: prev.sound, text: prev.text }));
+        setStored((prev) => {
+            const s = migrate(prev);
+            const cases = { ...s.cases };
+            delete cases[n];
+            return { ...s, cases };
+        });
     };
 
     const value = useMemo<Ctx>(
         () => ({
             save,
+            cases: all.cases,
             ready,
             patch,
+            settings,
             reset,
             seenSpot: (id: string) => {
                 patch((prev) => (prev.seen.indexOf(id) >= 0 ? {} : { seen: prev.seen.concat([id]) }));
             },
             askedFor: (id: string) => save.asked[id] || [],
         }),
-        [save, ready],
+        [save, all, ready, n],
     );
 
     return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;
@@ -86,7 +154,8 @@ export function useGame(): Ctx {
     return c;
 }
 
-export function needMet(need: { spot?: string; said?: [string, string] }, save: Save): boolean {
+/** What a journal line waits for, against the progress it is checked on. */
+export function needMet(need: { spot?: string; said?: [string, string] }, save: { seen: string[]; asked: Record<string, string[]> }): boolean {
     if (need.spot && save.seen.indexOf(need.spot) < 0) return false;
     if (need.said) {
         const [w, q] = need.said;

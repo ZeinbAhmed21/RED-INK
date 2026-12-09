@@ -290,6 +290,14 @@ body { background: var(--ds-page); }
     border-bottom: 1px solid var(--ds-hairline);
 }
 .ri-time-at { font-weight: 600; font-size: calc(13px * var(--ri-scale)); color: var(--ds-teal); }
+/* the time the case really was, once she can prove it, set beside the time it was given */
+.ri-time-fix {
+    font-weight: 600;
+    font-size: calc(13px * var(--ri-scale));
+    color: var(--ds-ink);
+    border-bottom: 1px dashed currentColor;
+}
+.ri-time-row.two { grid-template-columns: 84px 84px 1fr; }
 .ri-time-text { font-size: calc(14px * var(--ri-scale)); line-height: 1.7; }
 
 /* tabs */

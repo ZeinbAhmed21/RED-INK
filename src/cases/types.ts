@@ -88,6 +88,11 @@ export type Case = {
     roomLabel: string;
     /** the line the room says over her shoulder, for how much of it she has looked at */
     whisperFor: (found: number) => string;
+    /** the one moment the room changes: what she must have looked at, and how many answers she
+     *  must have heard, for it to happen the next time she walks in */
+    setPiece: { needs: Need[]; answers: number };
+    /** how far the room has moved along its own changes, from this case's progress */
+    stageOf: (save: { wrongs: number; visits: number; gap: boolean }) => number;
     /** the file as she reads it before going in, and the last page once it is closed */
     brief: () => React.ReactNode;
     ending: (props: { closed: boolean }) => React.ReactNode;

@@ -6,7 +6,7 @@ import type { Case, CaseMeta } from './types';
 
 export const CASES: CaseMeta[] = [
     { n: 1, title: 'الشقة المقفولة', open: true },
-    { n: 2, title: 'الساعة اللي بتسبق ٢٠ دقيقة', open: false },
+    { n: 2, title: 'الساعة اللي بتسبق ٢٠ دقيقة', open: true },
     { n: 3, title: 'الشاهد اللي شاف الأوضة في المراية', open: false },
     { n: 4, title: 'الدش اللي اشتغل في ساعة مفيش مياه', open: false },
     { n: 5, title: 'الاعتراف اللي كان كدب', open: false },

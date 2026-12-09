@@ -15,6 +15,8 @@ export const caseTwo: Case = {
     roomWord: 'المحل',
     enterLabel: 'ادخلي المحل',
     returnLabel: 'ارجعي للمحل',
+    setPiece: { needs: [{ spot: 'clock' }, { spot: 'receipt' }, { spot: 'wrist' }], answers: 4 },
+    stageOf: (s) => (s.gap ? 6 : Math.min(4, s.wrongs + Math.max(0, s.visits - 2))),
     roomLabel: 'محل صابر شلبي، ثلاثي الأبعاد',
     whisperFor,
     whoLabel: 'اللي عنده كلام',

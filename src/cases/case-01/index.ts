@@ -15,6 +15,8 @@ export const caseOne: Case = {
     roomWord: 'الأوضة',
     enterLabel: 'ادخلي الشقة',
     returnLabel: 'ارجعي للأوضة',
+    setPiece: { needs: [{ spot: 'door' }, { spot: 'lock' }, { spot: 'body' }], answers: 8 },
+    stageOf: (s) => Math.min(6, s.wrongs + Math.max(0, s.visits - 2)),
     roomLabel: 'أوضة فتحي عبد العال، ثلاثي الأبعاد',
     whisperFor,
     whoLabel: 'في العمارة',

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from '../vendor/react';
 import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
 import { Link } from './router';
 import type { Case } from '../cases/types';
-import { useCase, useCasePaths } from './case';
+import { casePath, useCase, useCasePaths } from './case';
 import { CASES } from '../cases';
 import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
@@ -88,33 +88,39 @@ export function Title() {
 }
 
 export function Cases() {
-    const { save } = useGame();
+    const { cases } = useGame();
     const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
                 <Bar back="/" title="القضايا" />
                 <Group label="ثمانية قضايا" heading>
-                    <p className="ri-hint">قضية واحدة جاهزة، والباقي بيتكتب.</p>
+                    <p className="ri-hint">اللي جاهز مفتوح، والباقي بيتكتب.</p>
                     <div className="ri-list">
-                        {CASES.map((c) => (
-                            <div key={c.n} className={c.open ? 'ri-case' : 'ri-case is-locked'}>
-                                <span className="ri-case-n">{c.n}</span>
-                                <span className="ri-case-body">
-                                    <span className="ri-case-title">{c.title}</span>
-                                    <span className="ri-case-state">
-                                        {c.open ? (save.closed ? 'اتقفلت' : save.seen.length ? 'شغالة' : 'لسه ما بدأتيش') : 'بتتكتب'}
+                        {CASES.map((c) => {
+                            const cs = cases[c.n];
+                            const state = !cs || !cs.seen.length ? 'لسه ما بدأتيش' : cs.closed ? 'اتقفلت' : 'شغالة';
+                            return (
+                                <div key={c.n} className={c.open ? 'ri-case' : 'ri-case is-locked'}>
+                                    <span className="ri-case-n">{c.n}</span>
+                                    <span className="ri-case-body">
+                                        <span className="ri-case-title">{c.title}</span>
+                                        <span className="ri-case-state">{c.open ? state : 'بتتكتب'}</span>
                                     </span>
-                                </span>
-                                {c.open ? (
-                                    <Link className="ri-case-go" to={save.closed ? '/case/1/closed' : '/case/1'} onClick={() => play('click')}>
-                                        افتحي
-                                    </Link>
-                                ) : (
-                                    <span className="ri-case-go is-off">—</span>
-                                )}
-                            </div>
-                        ))}
+                                    {c.open ? (
+                                        <Link
+                                            className="ri-case-go"
+                                            to={cs && cs.closed ? casePath(c.n, 'closed') : casePath(c.n)}
+                                            onClick={() => play('click')}
+                                        >
+                                            افتحي
+                                        </Link>
+                                    ) : (
+                                        <span className="ri-case-go is-off">—</span>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 </Group>
             </div>
@@ -172,14 +178,14 @@ export function RoomScreen() {
     const [fps, setFps] = useState(0);
     const bumped = useRef(false);
 
-    // The flat changes once, and only once, on the first time she walks in after she has
-    // looked at the door, its lock and the man, and has heard eight answers from the three
-    // of them. It is checked as she arrives, so it never lands in the middle of a note.
+    // The place changes once, and only once, on the first time she walks in after the case's
+    // own proof is in hand. It is checked as she arrives, so it never lands in the middle of
+    // a note.
     useEffect(() => {
         if (!storeReady || save.gap) return;
         const heard = Object.keys(save.asked).reduce((n, k) => n + (save.asked[k] || []).length, 0);
-        const looked = ['door', 'lock', 'body'].every((id) => save.seen.indexOf(id) >= 0);
-        if (!looked || heard < 8) return;
+        const looked = c.setPiece.needs.every((n) => needMet(n, save));
+        if (!looked || heard < c.setPiece.answers) return;
         patch({ gap: true });
         play('gap');
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,7 +199,7 @@ export function RoomScreen() {
             <div className="ri-ar">
                 <Bar back={cp('')} title={c.title} />
                 <RoomView
-                    stage={Math.min(6, save.wrongs + Math.max(0, save.visits - 2))}
+                    stage={c.stageOf(save)}
                     ink={inkFor(c, save.closed, save.wrongs)}
                     visits={save.visits}
                     found={save.seen.length}
@@ -484,16 +490,31 @@ export function Journal() {
                     <Group label="من اللي لقيته" heading="الخط الزمني">
                         {TIMELINE.filter((t) => needMet(t.needs, save)).length ? (
                             <div className="ri-time">
-                                {TIMELINE.filter((t) => needMet(t.needs, save)).map((t) => (
-                                    <div key={t.text} className="ri-time-row">
-                                        <span className="ri-time-at">{t.at}</span>
-                                        <span className="ri-time-text">{t.text}</span>
-                                    </div>
-                                ))}
+                                {TIMELINE.filter((t) => needMet(t.needs, save)).map((t) => {
+                                    // the time a source gave, and beside it the time it really
+                                    // was, which only appears once the case's own proof is in
+                                    const proved =
+                                        t.fixed && (!t.fixedNeeds || t.fixedNeeds.every((n) => needMet(n, save)));
+                                    const fixed = proved && t.fixed !== t.at ? t.fixed : null;
+                                    return (
+                                        <div key={t.text} className={'ri-time-row' + (fixed ? ' two' : '')}>
+                                            <span className="ri-time-at">{t.at}</span>
+                                            {fixed ? <span className="ri-time-fix">{fixed}</span> : null}
+                                            <span className="ri-time-text">{t.text}</span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <p className="ri-hint">الخط الزمني بيتكوّن من اللي بتلاقيه. لسه فاضي.</p>
                         )}
+                        {TIMELINE.some((t) => t.fixed && needMet(t.needs, save)) &&
+                        !TIMELINE.filter((t) => t.fixed && t.fixedNeeds && t.fixedNeeds.every((n) => needMet(n, save)))
+                            .length ? (
+                            <p className="ri-hint">
+                                الوقت اللي في الأول هو اللي كل واحد قاله. الوقت اللي كان بجد لسه مش باين.
+                            </p>
+                        ) : null}
                     </Group>
                 ) : null}
 
@@ -678,7 +699,7 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, patch, reset } = useGame();
+    const { save, settings, reset } = useGame();
     // asked once, of this browser: `ready` only says the save has been read, not that
     // the browser will keep one
     const [canSave] = useState(() => storageAvailable());
@@ -695,7 +716,7 @@ export function Settings() {
                         ]}
                         value={save.sound ? 'on' : 'off'}
                         onChange={(v) => {
-                            patch({ sound: v === 'on' });
+                            settings({ sound: v === 'on' });
                             if (v === 'on') startAmbient();
                         }}
                     />
@@ -710,7 +731,7 @@ export function Settings() {
                             { value: 'lg', label: 'كبير' },
                         ]}
                         value={save.text}
-                        onChange={(v) => patch({ text: v as 'sm' | 'md' | 'lg' })}
+                        onChange={(v) => settings({ text: v as 'sm' | 'md' | 'lg' })}
                     />
                 </Group>
                 <Group label="الحفظ" heading>
