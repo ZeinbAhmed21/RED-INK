@@ -87,7 +87,11 @@ export function buildRoom(): Room {
     const mx1 = 1.75;
     const my0 = 0.95;
     const my1 = 2.35;
-    addBox(wood, [mx0 - 0.09, my0 - 0.09, partZ - 0.1], [mx1 + 0.09, my1 + 0.09, partZ], 0.4);
+    // the frame is a border, not a panel: the glass has to sit in an opening
+    addBox(wood, [mx0 - 0.09, my1, partZ - 0.1], [mx1 + 0.09, my1 + 0.09, partZ], 0.4); // top
+    addBox(wood, [mx0 - 0.09, my0 - 0.09, partZ - 0.1], [mx1 + 0.09, my0, partZ], 0.4); // bottom
+    addBox(wood, [mx0 - 0.09, my0, partZ - 0.1], [mx0, my1, partZ], 0.4); // left
+    addBox(wood, [mx1, my0, partZ - 0.1], [mx1 + 0.09, my1, partZ], 0.4); // right
     const mirrorGeom = emptyGeom();
     addQuad(
         mirrorGeom,
@@ -220,7 +224,7 @@ export function buildRoom(): Room {
         ],
         // slot 0 is the mirror; the rest are the red ink, at the height of a short woman's hand
         decals: [
-            { pos: [1.05, 1.65, partZ - 0.05], rotY: Math.PI, w: 1.34, h: 1.34 },
+            { pos: [1.05, 1.65, partZ - 0.03], rotY: Math.PI, w: 1.34, h: 1.34 },
             { pos: [-1.8, 0.62, partZ - 0.035], rotY: 0, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.6, 1.9], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -2.4], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
@@ -228,7 +232,7 @@ export function buildRoom(): Room {
             { pos: [1.4, 0.6, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.58, -2.6], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
         ],
-        mirror: { geom: mirrorGeom, plane: [1.05, 1.65, partZ - 0.05], normal: [0, 0, -1] },
+        mirror: { geom: mirrorGeom, plane: [1.05, 1.65, partZ - 0.02], normal: [0, 0, -1] },
         walk: {
             bounds: { x0: -2.2, z0: -3.1, x1: 2.2, z1: 3.1 },
             obstacles: [
