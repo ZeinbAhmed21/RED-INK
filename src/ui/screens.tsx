@@ -198,8 +198,10 @@ export function RoomScreen() {
                             <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
                                 خلاص، هقعد أفكر
                             </Link>
+                        ) : save.seen.length < SPOTS.length ? (
+                            <span className="ri-progress-hint">لسه فيه حاجات في الأوضة ما بصيتيش عليها.</span>
                         ) : (
-                            <span className="ri-progress-hint">لسه فيه حاجات ناقصة</span>
+                            <span className="ri-progress-hint">الأوضة خلصت. اللي فاضل الشهود، ودفتر القضية.</span>
                         )}
                     </div>
                 </div>
