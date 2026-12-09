@@ -130,26 +130,29 @@ export function buildRoom(): Room {
     // desk edge, head hanging, one arm down, one arm on the desk, legs under the desk.
     // Local origin is the floor under the chair. Everything is in metres.
     addBox(bodyGeom, [-0.17, 0.44, -0.16], [0.17, 0.6, 0.16], 0.3); // hips on the seat, sat back
-    addBox(bodyGeom, [-0.18, 0.58, -0.2], [0.18, 0.78, 0.06], 0.3); // lower back against the chair
-    addBox(bodyGeom, [-0.19, 0.74, -0.18], [0.19, 0.94, 0.12], 0.3); // chest
-    addBox(bodyGeom, [-0.26, 0.88, -0.16], [0.26, 1.0, 0.1], 0.3); // shoulder line, wider than the chest
-    addSphere(bodyGeom, [-0.25, 0.94, 0.0], 0.07, 8, 6); // left shoulder
-    addSphere(bodyGeom, [0.25, 0.94, 0.0], 0.07, 8, 6); // right shoulder
+    addBox(bodyGeom, [-0.15, 0.58, -0.2], [0.15, 0.78, 0.06], 0.3); // lower back against the chair
+    addBox(bodyGeom, [-0.16, 0.74, -0.18], [0.16, 0.94, 0.12], 0.3); // chest
+    addBox(bodyGeom, [-0.22, 0.9, -0.16], [0.22, 1.0, 0.1], 0.3); // shoulder line, wider than the chest
+    addSphere(bodyGeom, [-0.26, 0.99, 0.0], 0.075, 8, 6); // left shoulder, riding higher
+    addSphere(bodyGeom, [0.25, 0.89, 0.0], 0.07, 8, 6); // right shoulder, dropped
     addBox(bodyGeom, [-0.06, 0.96, -0.1], [0.06, 1.08, 0.02], 0.2); // neck
-    addSphere(bodyGeom, [0, 1.12, -0.04], 0.115, 12, 8); // head, lolled back
-    addBox(bodyGeom, [-0.1, 1.16, -0.14], [0.1, 1.22, 0.02], 0.2); // crown and hair
-    addBox(bodyGeom, [-0.07, 1.06, 0.02], [0.07, 1.16, 0.1], 0.2); // face, tipped down
     addBox(bodyGeom, [-0.32, 0.62, -0.1], [-0.2, 0.92, 0.08], 0.25); // left upper arm
     addBox(bodyGeom, [-0.3, 0.44, 0.0], [-0.19, 0.64, 0.24], 0.25); // left forearm, down to the thigh
     addBox(bodyGeom, [-0.29, 0.42, 0.2], [-0.19, 0.52, 0.36], 0.2); // left hand on the thigh
-    addBox(bodyGeom, [0.2, 0.5, -0.08], [0.32, 0.92, 0.1], 0.25); // right arm, hanging off the chair
-    addBox(bodyGeom, [0.2, 0.36, -0.08], [0.31, 0.5, 0.08], 0.2); // right hand
+    addBox(bodyGeom, [0.34, 0.42, -0.2], [0.46, 0.9, 0.0], 0.25); // right arm, hanging clear of the chair
+    addBox(bodyGeom, [0.34, 0.26, -0.22], [0.45, 0.42, -0.04], 0.2); // right hand, in the gap
     addBox(bodyGeom, [-0.18, 0.4, 0.1], [-0.02, 0.54, 0.5], 0.3); // left thigh
     addBox(bodyGeom, [0.02, 0.4, 0.1], [0.18, 0.54, 0.5], 0.3); // right thigh
     addBox(bodyGeom, [-0.18, 0.06, 0.44], [-0.02, 0.42, 0.56], 0.3); // left shin
     addBox(bodyGeom, [0.02, 0.06, 0.44], [0.18, 0.42, 0.56], 0.3); // right shin
     addBox(bodyGeom, [-0.18, 0.0, 0.54], [-0.01, 0.08, 0.7], 0.2); // left shoe
     addBox(bodyGeom, [0.01, 0.0, 0.54], [0.18, 0.08, 0.7], 0.2); // right shoe
+
+    // the head and hands are their own part, so they can carry skin rather than coat
+    const headGeom = emptyGeom();
+    addSphere(headGeom, [0.03, 1.15, -0.02], 0.14, 12, 8); // head, lolled back
+    addBox(headGeom, [-0.09, 1.2, -0.14], [0.15, 1.28, 0.04], 0.2); // crown and hair
+    addBox(headGeom, [-0.04, 1.05, 0.06], [0.11, 1.17, 0.15], 0.2); // face, tipped down and turned
 
     // ---- the drawer, pulled out later in the case ----
     const drawerGeom = emptyGeom();
@@ -184,6 +187,11 @@ export function buildRoom(): Room {
                 at: [-0.32, 0, -0.06],
                 from: 2,
                 to: [-0.32, -0.0024, -0.06],
+            },
+            // the head, in skin
+            {
+                part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] },
+                at: [-0.32, 0, -0.06],
             },
             // the drawer, pulled out later in the case
             {
@@ -227,5 +235,7 @@ export function buildRoom(): Room {
             { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
         ],
         lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
+        // a small warm light on the desk itself, so the man is lit from the front
+        fill: { pos: [-0.5, 1.3, 0.95], color: [0.95, 0.66, 0.42], range: 2.8 },
     };
 }

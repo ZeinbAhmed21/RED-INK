@@ -59,6 +59,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         lampDir: gl.getUniformLocation(lit, 'uLampDir'),
         lampColor: gl.getUniformLocation(lit, 'uLampColor'),
         lampRange: gl.getUniformLocation(lit, 'uLampRange'),
+        fillPos: gl.getUniformLocation(lit, 'uFillPos'),
+        fillColor: gl.getUniformLocation(lit, 'uFillColor'),
+        fillRange: gl.getUniformLocation(lit, 'uFillRange'),
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
@@ -282,6 +285,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.lampDir, norm(room.lamp.dir));
         gl.uniform3f(L.lampColor, 2.6, 2.2, 1.6);
         gl.uniform1f(L.lampRange, 10.5);
+        gl.uniform3fv(L.fillPos, room.fill.pos);
+        gl.uniform3fv(L.fillColor, room.fill.color);
+        gl.uniform1f(L.fillRange, room.fill.range);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7, 0.82, 1.05);
         gl.uniform3f(L.amb, 0.82, 0.84, 0.9);
