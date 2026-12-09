@@ -343,9 +343,10 @@ void main() {
   vec2 uv = vRefl.xy / max(vRefl.w, 0.001);
   vec3 refl = texture(uReflTex, clamp(uv, 0.001, 0.999)).rgb;
   vec3 dirt = texture(uTex, vUv).rgb;
-  vec3 col = refl * dirt * uTint;
+  vec3 col = refl * 1.75 * dirt * uTint;
+  col += vec3(0.018, 0.02, 0.024);
   vec3 V = normalize(uCam - vWorld);
-  col += vec3(0.05, 0.06, 0.07) * pow(1.0 - max(V.z, 0.0), 2.0);
+  col += vec3(0.06, 0.07, 0.085) * pow(1.0 - max(V.z, 0.0), 2.0);
   float fog = clamp(1.0 - length(uCam - vWorld) / 15.0, 0.0, 1.0);
   col = mix(uFog, col, fog);
   frag = vec4(col, 1.0);

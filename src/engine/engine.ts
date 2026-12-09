@@ -623,14 +623,26 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
         const { o, d } = rayFrom(cx, cy);
-        let best: { id: string; t: number } | null = null;
+        // The tightest box under the finger wins, not the nearest one. Some hotspots sit
+        // inside a bigger one (the drawer in the figure's box, the phone on the desk's,
+        // the red word inside the mirror's), and picking by distance alone made those
+        // untappable: the big box was always hit first.
+        let best: { id: string; t: number; v: number } | null = null;
+        const tighter = (t: number | null, half: Vec3) => {
+            if (t === null) return false;
+            const v = half[0] * half[1] * half[2];
+            if (!best || v < best.v || (v === best.v && t < best.t)) {
+                return true;
+            }
+            return false;
+        };
         for (const h of room.hots) {
             const t = hitBox(o, d, h.center, h.half);
-            if (t !== null && (!best || t < best.t)) best = { id: h.id, t };
+            if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
         for (const q of inkQuads) {
             const t = hitBox(o, d, q.center, q.half);
-            if (t !== null && (!best || t < best.t)) best = { id: q.id, t };
+            if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
         }
         if (best) {
             const hot = room.hots.filter((h) => h.id === best!.id)[0];
