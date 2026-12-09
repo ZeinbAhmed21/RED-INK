@@ -40,4 +40,3 @@ export type Room = {
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
 };
-

@@ -293,4 +293,3 @@ export function inkText(text: string): HTMLCanvasElement {
     ctx.restore();
     return c;
 }
-

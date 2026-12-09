@@ -328,4 +328,3 @@ void main() {
   col = mix(uFog, col, fog);
   frag = vec4(col, 1.0);
 }`;
-

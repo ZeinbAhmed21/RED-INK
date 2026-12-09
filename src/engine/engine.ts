@@ -711,4 +711,3 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         },
     };
 }
-
