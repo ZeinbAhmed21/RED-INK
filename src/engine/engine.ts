@@ -1,4 +1,4 @@
-import { add, clamp, cross, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
+import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
 import type { Mat4, Vec3 } from './math';
 import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
 import type { Geom, Mesh } from './gl';
@@ -40,7 +40,7 @@ function planeGeom(w: number, h: number): Geom {
 }
 
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
 
     const lit = compile(gl, VS_LIT, FS_LIT);
@@ -59,11 +59,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         lampDir: gl.getUniformLocation(lit, 'uLampDir'),
         lampColor: gl.getUniformLocation(lit, 'uLampColor'),
         lampRange: gl.getUniformLocation(lit, 'uLampRange'),
+        fillPos: gl.getUniformLocation(lit, 'uFillPos'),
+        fillColor: gl.getUniformLocation(lit, 'uFillColor'),
+        fillRange: gl.getUniformLocation(lit, 'uFillRange'),
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
         fog: gl.getUniformLocation(lit, 'uFog'),
         shine: gl.getUniformLocation(lit, 'uShine'),
+        clip: gl.getUniformLocation(lit, 'uClip'),
     };
     const F = {
         proj: gl.getUniformLocation(flat, 'uProj'),
@@ -156,13 +160,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     // ---- camera state ----
-    let eyePos: Vec3 = [0.15, EYE_H, -1.72];
-    let yaw = Math.PI;
-    let pitch = -0.04;
+    let eyePos: Vec3 = [room.spawn.at[0], EYE_H, room.spawn.at[1]];
+    let yaw = room.spawn.yaw;
+    let pitch = room.spawn.pitch;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
     let pendingPick: string | null = null;
+    // A walk can stop short when the furniture gets in the way. Once it stops making
+    // progress the walk is over, so the thing she tapped still opens instead of leaving
+    // her stood in front of it with nothing happening.
+    let walkBest = Infinity;
+    let walkStall = 0;
 
     type Cam = { eye: Vec3; yaw: number; pitch: number };
     let walking: Cam = { eye: eyePos, yaw, pitch };
@@ -174,16 +183,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let stage = 0;
     let inkWords: string[] = [];
     let inkQuads: InkQuad[] = [];
-    let needsInkRebuild = true;
 
-    const obstacles: { x0: number; z0: number; x1: number; z1: number }[] = [
-        { x0: -1.08, z0: 0.18, x1: 0.48, z1: 1.02 },
-        { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 },
-        { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 },
-        { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 },
-        { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 },
-    ];
-    const BOUND = { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 };
+    // where the player may walk, and what they cannot walk through: the room declares it,
+    // because it is the room's furniture and the room's walls, not the engine's
+    const obstacles = room.walk.obstacles;
+    const BOUND = room.walk.bounds;
     const RADIUS = 0.3;
 
     function collide(p: Vec3) {
@@ -209,6 +213,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     // ---- sizing ----
     let quality = 1;
+    // set whenever something has moved: a drag, a walk, an inspect blend, a resize, new
+    // ink. The loop paints on the frame after one of those and then goes quiet.
+    let dirty = true;
     let cssW = 360;
     let cssH = 480;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -232,6 +239,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.height = h;
         }
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
+        dirty = true;
     }
 
     // ---- ink ----
@@ -256,10 +264,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 mesh,
                 model: trs(slot.pos, slot.rotY),
                 center: slot.pos,
-                half: [slot.w / 2, slot.h / 2, 0.05],
+                // the tap box follows the slot's own angle: a word on a side wall runs
+                // along z, so a box measured only in x would miss both its ends
+                half: [
+                    (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
+                    slot.h / 2,
+                    (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
+                ],
             });
         }
-        needsInkRebuild = false;
     }
 
     function propModel(prop: Prop): Mat4 {
@@ -273,15 +286,19 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (t) gl.bindTexture(gl.TEXTURE_2D, t);
     }
 
-    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3) {
+    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3, clip: [number, number, number, number]) {
         gl.useProgram(lit);
         gl.uniformMatrix4fv(L.proj, false, p);
         gl.uniformMatrix4fv(L.view, false, v);
         gl.uniform3fv(L.cam, camPos);
+        gl.uniform4fv(L.clip, clip);
         gl.uniform3fv(L.lampPos, room.lamp.pos);
         gl.uniform3fv(L.lampDir, norm(room.lamp.dir));
         gl.uniform3f(L.lampColor, 2.6, 2.2, 1.6);
         gl.uniform1f(L.lampRange, 10.5);
+        gl.uniform3fv(L.fillPos, room.fill.pos);
+        gl.uniform3fv(L.fillColor, room.fill.color);
+        gl.uniform1f(L.fillRange, room.fill.range);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7, 0.82, 1.05);
         gl.uniform3f(L.amb, 0.82, 0.84, 0.9);
@@ -360,7 +377,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.useProgram(mirrorProg);
         gl.uniformMatrix4fv(M.proj, false, p);
         gl.uniformMatrix4fv(M.view, false, v);
-        gl.uniformMatrix4fv(M.model, false, trs([0.45, 1.52, 2.33]));
+        // the case says where the glass is and which way it faces. The quad is built
+        // facing +z, so it is turned to face the way the room's normal points; without
+        // that turn it faces into the wall and the renderer culls it as a back face.
+        const n = norm(room.mirror.normal);
+        gl.uniformMatrix4fv(M.model, false, trs(room.mirror.plane, Math.atan2(n[0], n[2])));
         gl.uniformMatrix4fv(M.refl, false, reflMat);
         gl.uniform3fv(M.cam, camPos);
         gl.uniform3fv(M.fog, [0.09, 0.095, 0.11]);
@@ -376,6 +397,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
     const BIAS = new Float32Array([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
+    // a clip plane far enough away that the main pass drops nothing
+    const NO_CLIP: [number, number, number, number] = [0, 0, 0, -1e9];
 
     function render() {
         const camPos = eyePos;
@@ -383,7 +406,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
         // reflection pass
         const mp = room.mirror.plane;
-        const mn = room.mirror.normal;
+        const mn = norm(room.mirror.normal);
         const eyeR = reflectPoint(eyePos, mp, mn);
         const tgt = add(eyePos, forward(yaw, pitch));
         const tgtR = reflectPoint(tgt, mp, mn);
@@ -398,14 +421,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.enable(gl.CULL_FACE);
         gl.cullFace(gl.BACK);
         gl.enable(gl.DEPTH_TEST);
-        drawLitScene(proj, viewR, eyeR);
+        // the reflected eye sits behind the mirror, outside the room, so the wall the
+        // mirror hangs on is the first thing it would see. Drop everything on the far
+        // side of the glass and the reflection is the room again.
+        const clip: [number, number, number, number] = [mn[0], mn[1], mn[2], dot(mp, mn)];
+        drawLitScene(proj, viewR, eyeR, clip);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
         // main pass
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawLitScene(proj, view, camPos);
+        drawLitScene(proj, view, camPos, NO_CLIP);
         drawMirror(proj, view, camPos, reflMat);
         drawContacts(proj, view, camPos);
         drawInk(proj, view, camPos);
@@ -420,17 +447,35 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let fps = 0;
     let samples = 0;
 
+    // A room standing still is a still picture. Drawing it sixty times a second costs a
+    // phone battery and heat for no change on screen, so the loop only paints while one
+    // of these is live, and stops painting once the room settles.
+    function moving(): boolean {
+        if (dirty) return true;
+        if (blendTo || blendFrom) return true;
+        if (walkTo || pendingPick) return true;
+        if (Math.abs(moveX) > 0.02 || Math.abs(moveY) > 0.02) return true;
+        return false;
+    }
+
     function step(now: number) {
         const dt = last ? Math.min((now - last) / 1000, 0.06) : 0.016;
         last = now;
-        acc += dt;
-        frames++;
-        if (frames >= 30) {
+        const paint = moving();
+        if (paint) {
+            dirty = false;
+            acc += dt;
+            frames++;
+        }
+        if (frames >= 10 && acc > 0) {
             fps = frames / acc;
             frames = 0;
             acc = 0;
             opts.onFps?.(fps);
-            if (samples++ > 1) {
+            // the frame counter is read off ten painted frames now, because a burst of
+            // movement can be shorter than the thirty the old loop waited for. The
+            // quality step stays on its old cadence: one adjustment per thirty frames.
+            if (samples++ > 2 && samples % 3 === 0) {
                 if (fps < 42 && quality > 0.6) {
                     quality = Math.max(0.6, quality - 0.15);
                     resize();
@@ -475,13 +520,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const d = Math.hypot(walkTo[0] - eyePos[0], walkTo[2] - eyePos[2]);
                 if (d < 0.18) {
                     walkTo = null;
-                } else {
+                } else if (d < walkBest - 0.002) {
+                    walkBest = d;
+                    walkStall = 0;
                     dx = (walkTo[0] - eyePos[0]) / d;
                     dz = (walkTo[2] - eyePos[2]) / d;
                     if (d < 0.6) {
                         dx *= d / 0.6;
                         dz *= d / 0.6;
                     }
+                } else {
+                    walkStall += dt;
+                    if (walkStall > 0.5) walkTo = null;
                 }
             }
             if (dx || dz) {
@@ -497,7 +547,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             }
         }
 
-        render();
+        if (paint) render();
         raf = requestAnimationFrame(step);
     }
 
@@ -520,11 +570,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function leaveInspect() {
         if (!inspectTarget) return;
         inspectTarget = null;
-        const dir = norm(sub(walking.eye, [walking.eye[0], walking.eye[1], walking.eye[2] - 1]));
         blendFrom = { eye: eyePos, yaw, pitch };
         blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
         blend = 0;
-        void dir;
     }
 
     // ---- input ----
@@ -535,6 +583,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     function onDown(e: PointerEvent) {
         dragging = true;
+        dirty = true;
         moved = 0;
         dragStart = { x: e.clientX, y: e.clientY, t: performance.now() };
         lastPtr = { x: e.clientX, y: e.clientY };
@@ -542,6 +591,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
     function onMove(e: PointerEvent) {
         if (!dragging) return;
+        dirty = true;
         const dx = e.clientX - lastPtr.x;
         const dy = e.clientY - lastPtr.y;
         lastPtr = { x: e.clientX, y: e.clientY };
@@ -568,6 +618,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function onUp(e: PointerEvent) {
         if (!dragging) return;
         dragging = false;
+        dirty = true;
         const dt = performance.now() - dragStart.t;
         if (moved < 12 && dt < 700) handleTap(e.clientX, e.clientY);
     }
@@ -604,18 +655,36 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         return tmin > 0 ? tmin : null;
     }
 
-    function handleTap(cx: number, cy: number) {
-        if (inspectTarget) return;
+    // The tightest box under the finger wins, not the nearest one. Small things sit on or
+    // in front of big ones (the phone on the desk, the pulled-out drawer in front of the
+    // figure), so picking by distance alone made them untappable: the big box was always
+    // hit first. The room gives each of those its own face, so this can be a rule and not
+    // a set of hand-tuned numbers.
+    function pickAt(cx: number, cy: number): { id: string; t: number } | null {
         const { o, d } = rayFrom(cx, cy);
-        let best: { id: string; t: number } | null = null;
+        let best: { id: string; t: number; v: number } | null = null;
+        const tighter = (t: number | null, half: Vec3) => {
+            if (t === null) return false;
+            const v = half[0] * half[1] * half[2];
+            if (!best || v < best.v || (v === best.v && t < best.t)) {
+                return true;
+            }
+            return false;
+        };
         for (const h of room.hots) {
             const t = hitBox(o, d, h.center, h.half);
-            if (t !== null && (!best || t < best.t)) best = { id: h.id, t };
+            if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
         for (const q of inkQuads) {
             const t = hitBox(o, d, q.center, q.half);
-            if (t !== null && (!best || t < best.t)) best = { id: q.id, t };
+            if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
         }
+        return best ? { id: best.id, t: best.t } : null;
+    }
+
+    function handleTap(cx: number, cy: number) {
+        if (inspectTarget) return;
+        const best = pickAt(cx, cy);
         if (best) {
             const hot = room.hots.filter((h) => h.id === best!.id)[0];
             const target = hot ? hot.center : inkQuads.filter((q) => q.id === best!.id)[0].center;
@@ -630,9 +699,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 collide(p);
                 walkTo = p;
                 pendingPick = hot ? hot.id : null;
-                if (!hot) {
-                    walkTo = p;
-                }
+                walkBest = Infinity;
+                walkStall = 0;
             }
             return;
         }
@@ -665,17 +733,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         setMove(x: number, y: number) {
             moveX = x;
             moveY = y;
+            dirty = true;
         },
         setStage(n: number) {
             stage = clamp(n, 0, 6);
+            dirty = true;
         },
         setInk(words: string[]) {
             const joined = words.join('|');
             if (joined === inkWords.join('|')) return;
             inkWords = words.slice();
-            needsInkRebuild = true;
             rebuildInk();
-            void needsInkRebuild;
+            dirty = true;
         },
         inspect(id: string) {
             openInspect(id);
@@ -708,6 +777,29 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.removeEventListener('pointermove', onMove);
             canvas.removeEventListener('pointerup', onUp);
             canvas.removeEventListener('pointercancel', onUp);
+            // the room screen is mounted again every time the player comes back to it, and
+            // a browser only keeps a handful of live contexts. Everything this engine made
+            // is given back here, and the context is dropped rather than left to the GC.
+            const killMesh = (mesh: Mesh | null) => {
+                if (!mesh) return;
+                gl.deleteVertexArray(mesh.vao);
+                for (const b of mesh.bufs) gl.deleteBuffer(b);
+            };
+            for (const m of staticMeshes) killMesh(m.mesh);
+            for (const m of propMeshes) killMesh(m.mesh);
+            killMesh(mirrorMesh);
+            killMesh(shadowMesh);
+            for (const m of inkMeshCache.values()) killMesh(m);
+            inkMeshCache.clear();
+            for (const t of texCache.values()) gl.deleteTexture(t);
+            texCache.clear();
+            gl.deleteTexture(reflTex);
+            gl.deleteFramebuffer(reflFbo);
+            gl.deleteRenderbuffer(depthBuf);
+            gl.deleteProgram(lit);
+            gl.deleteProgram(flat);
+            gl.deleteProgram(mirrorProg);
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
         },
     };
 }
