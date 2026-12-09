@@ -12,6 +12,7 @@ export const caseOne: Case = {
     title: 'الشقة المقفولة',
     caseLabel: 'القضية الأولى',
     placeName: 'الشقة',
+    tone: 'flat',
     roomWord: 'الأوضة',
     enterLabel: 'ادخلي الشقة',
     returnLabel: 'ارجعي للأوضة',

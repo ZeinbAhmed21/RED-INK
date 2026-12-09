@@ -12,6 +12,7 @@ export const caseTwo: Case = {
     title: 'الساعة اللي بتسبق ٢٠ دقيقة',
     caseLabel: 'القضية التانية',
     placeName: 'المحل',
+    tone: 'shop',
     roomWord: 'المحل',
     enterLabel: 'ادخلي المحل',
     returnLabel: 'ارجعي للمحل',
