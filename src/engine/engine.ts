@@ -40,7 +40,10 @@ function planeGeom(w: number, h: number): Geom {
 }
 
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    // preserveDrawingBuffer is on because the loop stops painting when the room settles: without
+    // it the browser is free to clear the drawing buffer after compositing, and a room that had
+    // stopped painting could come back as an empty grey rectangle.
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     if (!gl) return null;
 
     const lit = compile(gl, VS_LIT, FS_LIT);
