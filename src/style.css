@@ -109,6 +109,23 @@ body { background: var(--ds-page); }
     display: flex;
     align-items: center;
     justify-content: center;
+    /* The drawn circle is 96px; a thumb needs more than that, so the press area is a
+       wider circle around it. It sits on top of the canvas, so nothing steals the press. */
+    z-index: 3;
+}
+.ri-stick::before {
+    content: '';
+    position: absolute;
+    inset: -22px;
+    border-radius: 50%;
+}
+.ri-stick.is-pressed {
+    background: rgba(10, 12, 15, 0.62);
+    border-color: rgba(255, 255, 255, 0.34);
+}
+.ri-stick.is-pressed .ri-stick-nub {
+    background: rgba(226, 222, 216, 0.82);
+    border-color: rgba(255, 255, 255, 0.75);
 }
 .ri-stick-nub {
     width: 40px;
