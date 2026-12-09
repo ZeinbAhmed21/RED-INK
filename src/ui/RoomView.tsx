@@ -27,6 +27,7 @@ export function RoomView(props: Props) {
     const [inspecting, setInspecting] = useState(false);
     const [wiped, setWiped] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [stickPressed, setStickPressed] = useState(false);
     const [stick, setStick] = useState<{ x: number; y: number } | null>(null);
     const stickRef = useRef<HTMLDivElement | null>(null);
     const propsRef = useRef(props);
@@ -164,11 +165,16 @@ export function RoomView(props: Props) {
 
                 <div
                     ref={stickRef}
-                    className="ri-stick"
+                    className={stickPressed ? 'ri-stick is-pressed' : 'ri-stick'}
                     role="group"
                     aria-label="حركة"
                     onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setStickPressed(true);
+                        try {
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                        } catch (err) {
+                            /* a pointer the browser has already dropped */
+                        }
                         startAmbient();
                         moveStick(e.clientX, e.clientY);
                     }}
@@ -176,10 +182,12 @@ export function RoomView(props: Props) {
                         if (e.buttons || e.pointerType === 'touch') moveStick(e.clientX, e.clientY);
                     }}
                     onPointerUp={() => {
+                        setStickPressed(false);
                         setStick(null);
                         engineRef.current?.setMove(0, 0);
                     }}
                     onPointerCancel={() => {
+                        setStickPressed(false);
                         setStick(null);
                         engineRef.current?.setMove(0, 0);
                     }}
