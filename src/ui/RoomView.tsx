@@ -104,6 +104,7 @@ export function RoomView(props: Props) {
     useEffect(() => {
         engineRef.current?.setMirrorGap(props.gap);
         engineRef.current?.setDim(props.gap);
+        engineRef.current?.setWatching(props.gap);
     }, [props.gap]);
 
     // keyboard walking, for a desktop browser
