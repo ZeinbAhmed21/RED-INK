@@ -22,6 +22,10 @@ export function useReady() {
     };
 }
 
+export function placeFor(c: Case): string {
+    return 'لل' + c.placeName.replace(/^ال/, '');
+}
+
 export function inkFor(c: Case, closed: boolean, wrongs: number): string[] {
     const words = c.data.words.slice(0, Math.min(wrongs, c.data.words.length));
     return closed ? [c.data.victim].concat(words) : [''].concat(words);
@@ -217,7 +221,7 @@ export function RoomScreen() {
                         <span>
                             كلمتي {done} من {WITNESSES.length}
                         </span>
-                        {save.visits > 1 ? <span>زيارة رقم {save.visits} للشقة</span> : null}
+                        {save.visits > 1 ? <span>زيارة رقم {save.visits} {placeFor(c)}</span> : null}
                     </div>
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
@@ -327,7 +331,7 @@ export function Talk() {
                             ارجعي للناس
                         </Link>
                         <Link className="file-button" data-variant="ghost" to={cp('room')} onClick={() => play('click')}>
-                            ارجعي للشقة
+                            {'ارجعي ' + placeFor(c)}
                         </Link>
                     </div>
                 </Group>
@@ -644,7 +648,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">الاسم اللي اخترتيه: عزت عبد الرحمن.</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.find((p) => p.right)?.text.split('،')[0] ?? '') + '.'}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (
@@ -676,7 +680,7 @@ export function Accuse() {
                     ) : null}
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('room')} onClick={() => play('click')}>
-                            ارجعي للشقة
+                            {'ارجعي ' + placeFor(c)}
                         </Link>
                     </div>
                 </Group>
