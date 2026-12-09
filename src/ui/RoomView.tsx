@@ -5,12 +5,13 @@ import { play, setMuted, startAmbient } from '../audio';
 import { buildRoom } from '../cases/case-01/room';
 import { createEngine } from '../engine/engine';
 import type { EngineHandle } from '../engine/engine';
-import { WHISPERS } from '../cases/case-01/journal';
+import { whisperFor } from '../cases/case-01/journal';
 
 type Props = {
     stage: number;
     ink: string[];
     visits: number;
+    found: number;
     sound: boolean;
     onSeen: (id: SpotId) => void;
     onFps?: (n: number) => void;
@@ -192,7 +193,7 @@ export function RoomView(props: Props) {
     // A hotspot with nothing written about it yet: the case will have them, and a player who
     // taps one should get a line in the game's own voice, not an empty sheet.
     const noNote = !!note && !spot && inkIndex < 0;
-    const whisper = WHISPERS[Math.min(props.visits, WHISPERS.length - 1)];
+    const whisper = whisperFor(props.found);
 
     return (
         <div className="ri-room">
