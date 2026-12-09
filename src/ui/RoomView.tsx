@@ -5,12 +5,13 @@ import { play, setMuted, startAmbient } from '../audio';
 import { buildRoom } from '../cases/case-01/room';
 import { createEngine } from '../engine/engine';
 import type { EngineHandle } from '../engine/engine';
-import { WHISPERS } from '../cases/case-01/journal';
+import { whisperFor } from '../cases/case-01/journal';
 
 type Props = {
     stage: number;
     ink: string[];
     visits: number;
+    found: number;
     sound: boolean;
     onSeen: (id: SpotId) => void;
     onFps?: (n: number) => void;
@@ -27,6 +28,7 @@ export function RoomView(props: Props) {
     const [inspecting, setInspecting] = useState(false);
     const [wiped, setWiped] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [stickPressed, setStickPressed] = useState(false);
     const [stick, setStick] = useState<{ x: number; y: number } | null>(null);
     const stickRef = useRef<HTMLDivElement | null>(null);
     const propsRef = useRef(props);
@@ -37,6 +39,10 @@ export function RoomView(props: Props) {
         if (!canvas) return;
         const engine = createEngine(canvas, buildRoom(), {
             onPick: (id: string) => {
+                rememberScroll();
+                engineRef.current?.setMove(0, 0);
+                setStick(null);
+                setStickPressed(false);
                 setNote(id);
                 setWiped(false);
                 setInspecting(id.indexOf('ink-') !== 0);
@@ -140,17 +146,54 @@ export function RoomView(props: Props) {
         engineRef.current?.setMove(dx / max, -dy / max);
     };
 
+    // Opening a note makes the page taller, and the browser scrolls whatever container holds
+    // the room to keep the sheet in view. Closing the note took the sheet away but left that
+    // scroll behind, so the title and the back link ended up off the top of the page and the
+    // room jumped the first time anything moved again. The room's own scroll is remembered
+    // when a note opens and put back the moment it closes.
+    const savedScroll = useRef<Array<[Element, number, number]>>([]);
+    const rememberScroll = () => {
+        const list: Array<[Element, number, number]> = [];
+        let el: Element | null = wrapRef.current;
+        while (el) {
+            if (el.scrollHeight > el.clientHeight + 1) list.push([el, el.scrollTop, el.scrollLeft]);
+            el = el.parentElement;
+        }
+        const root = document.scrollingElement;
+        if (root) list.push([root, root.scrollTop, root.scrollLeft]);
+        savedScroll.current = list;
+    };
+    const restoreScroll = () => {
+        const list = savedScroll.current;
+        savedScroll.current = [];
+        if (!list.length) return;
+        const put = () => {
+            for (const [el, top, left] of list) {
+                el.scrollTop = top;
+                el.scrollLeft = left;
+            }
+        };
+        put();
+        requestAnimationFrame(put);
+    };
+
     const closeNote = () => {
+        const active = document.activeElement as HTMLElement | null;
+        if (active && active.blur) active.blur();
         setNote(null);
         setInspecting(false);
         engineRef.current?.leave();
+        restoreScroll();
         play('click');
     };
 
     const spot = note && note.indexOf('ink-') !== 0 ? spotById(note) : null;
     const inkIndex = note && note.indexOf('ink-') === 0 ? Number(note.slice(4)) : -1;
     const inkWord = inkIndex >= 0 ? props.ink[inkIndex] || '' : '';
-    const whisper = WHISPERS[Math.min(props.visits, WHISPERS.length - 1)];
+    // A hotspot with nothing written about it yet: the case will have them, and a player who
+    // taps one should get a line in the game's own voice, not an empty sheet.
+    const noNote = !!note && !spot && inkIndex < 0;
+    const whisper = whisperFor(props.found);
 
     return (
         <div className="ri-room">
@@ -162,24 +205,57 @@ export function RoomView(props: Props) {
                     </div>
                 ) : null}
 
+                {note ? null : (
                 <div
                     ref={stickRef}
-                    className="ri-stick"
+                    className={stickPressed ? 'ri-stick is-pressed' : 'ri-stick'}
                     role="group"
                     aria-label="حركة"
                     onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setStickPressed(true);
+                        try {
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                        } catch (err) {
+                            /* a pointer the browser has already dropped */
+                        }
                         startAmbient();
                         moveStick(e.clientX, e.clientY);
                     }}
                     onPointerMove={(e) => {
                         if (e.buttons || e.pointerType === 'touch') moveStick(e.clientX, e.clientY);
                     }}
-                    onPointerUp={() => {
+                    onTouchStart={(e) => {
+                        setStickPressed(true);
+                        startAmbient();
+                        const t = e.touches[0];
+                        if (t) moveStick(t.clientX, t.clientY);
+                    }}
+                    onTouchMove={(e) => {
+                        const t = e.touches[0];
+                        if (t) moveStick(t.clientX, t.clientY);
+                    }}
+                    onTouchEnd={() => {
+                        setStickPressed(false);
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                    onTouchCancel={() => {
+                        setStickPressed(false);
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                    onPointerUp={(e) => {
+                        try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                        } catch (err) {
+                            /* the pointer is already gone */
+                        }
+                        setStickPressed(false);
                         setStick(null);
                         engineRef.current?.setMove(0, 0);
                     }}
                     onPointerCancel={() => {
+                        setStickPressed(false);
                         setStick(null);
                         engineRef.current?.setMove(0, 0);
                     }}
@@ -189,15 +265,25 @@ export function RoomView(props: Props) {
                         style={stick ? { transform: `translate(${stick.x}px, ${stick.y}px)` } : undefined}
                     />
                 </div>
+                )}
 
-                <p className="ri-whisper">{whisper}</p>
+                <div className="ri-topline">
+                    <p className="ri-whisper">{whisper}</p>
+                    {note ? null : (
+                        <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
+                    )}
+                </div>
 
                 {note ? (
                     <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
                         {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
                         {inkIndex >= 0 ? <div className="ri-sheet-head">حبر أحمر على الحيطة</div> : null}
                         <p className="ri-body">
-                            {spot ? spot.note : `«${inkWord}»`}
+                            {noNote
+                                ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
+                                : spot
+                                ? spot.note
+                                : `«${inkWord}»`}
                         </p>
                         {inkIndex === 0 ? (
                             <div>
@@ -225,11 +311,8 @@ export function RoomView(props: Props) {
                             ارجعي للأوضة
                         </button>
                     </div>
-                ) : (
-                    <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
-                )}
+                ) : null}
             </div>
         </div>
     );
 }
-
