@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header, Link } from '@instinct/files';
+import React, { useEffect, useRef, useState } from '../vendor/react';
+import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
+import { Link } from './router';
 import { EVIDENCE, PEOPLE, RED_LINES, SPOTS, WITNESSES } from '../cases/case-01/data';
 import type { SpotId } from '../cases/case-01/data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE } from '../cases/case-01/journal';
