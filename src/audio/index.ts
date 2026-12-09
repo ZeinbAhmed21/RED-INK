@@ -204,4 +204,3 @@ export function play(kind: Kind) {
         /* ignore */
     }
 }
-
