@@ -1,13 +1,27 @@
 // Case 2: the shop whose clock runs ahead. Its room, its papers and its people, in one folder.
 
 import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
-import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
+import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS, whisperFor } from './journal';
+import { Brief } from './brief';
+import { Ending } from './ending';
 import { buildRoom } from './room';
 import type { Case } from '../types';
 
 export const caseTwo: Case = {
     id: 2,
     title: 'الساعة اللي بتسبق ٢٠ دقيقة',
+    caseLabel: 'القضية التانية',
+    placeName: 'المحل',
+    roomWord: 'المحل',
+    enterLabel: 'ادخلي المحل',
+    returnLabel: 'ارجعي للمحل',
+    roomLabel: 'محل صابر شلبي، ثلاثي الأبعاد',
+    whisperFor,
+    whoLabel: 'اللي عنده كلام',
+    whoHint: 'تلاتة عندهم كلام. اسأليهم، وقارني اللي بيقولوه.',
+    ask: 'مين كان في المحل وقت ما ' + VICTIM + ' مات؟',
+    brief: Brief,
+    ending: Ending,
     buildRoom,
     data: {
         victim: VICTIM,

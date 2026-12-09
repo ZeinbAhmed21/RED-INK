@@ -35,12 +35,36 @@ export function Route(props: RouteProps) {
     return <>{props.element}</>;
 }
 
+/** A path against a pattern, the way a route reads it: `:name` in the pattern takes whatever
+ *  stands in that place. Returns the values it took, or null when the path is not this one. */
+export function matchPath(pattern: string, path: string): Record<string, string> | null {
+    if (pattern === path) return {};
+    const want = pattern.split('/');
+    const got = path.split('/');
+    if (want.length !== got.length) return null;
+    const params: Record<string, string> = {};
+    for (let i = 0; i < want.length; i++) {
+        const w = want[i];
+        const g = got[i];
+        if (w.charAt(0) === ':') {
+            if (!g) return null;
+            params[w.slice(1)] = g;
+        } else if (w !== g) {
+            return null;
+        }
+    }
+    return params;
+}
+
 export function Routes({ children }: { children: React.ReactNode }) {
     const path = usePath();
     const list = React.Children.toArray(children) as React.ReactElement<RouteProps>[];
+    // an exact path wins over one with a value in it, so a fixed route is never swallowed
     const exact = list.filter((c) => c.props.path === path)[0];
+    const loose = exact ? undefined : list.filter((c) => matchPath(c.props.path, path))[0];
     const fallback = list.filter((c) => c.props.path === '*')[0];
-    return <>{exact ? exact.props.element : fallback ? fallback.props.element : null}</>;
+    const hit = exact || loose;
+    return <>{hit ? hit.props.element : fallback ? fallback.props.element : null}</>;
 }
 
 type LinkProps = {

@@ -1,11 +1,8 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { SPOTS } from '../cases/case-01/data';
-import type { SpotId } from '../cases/case-01/data';
 import { play, setMuted, startAmbient } from '../audio';
-import { buildRoom } from '../cases/case-01/room';
 import { createEngine } from '../engine/engine';
 import type { EngineHandle } from '../engine/engine';
-import { whisperFor } from '../cases/case-01/journal';
+import { useCase } from './case';
 
 type Props = {
     stage: number;
@@ -14,13 +11,13 @@ type Props = {
     found: number;
     gap: boolean;
     sound: boolean;
-    onSeen: (id: SpotId) => void;
+    onSeen: (id: string) => void;
     onFps?: (n: number) => void;
 };
 
-const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
-
 export function RoomView(props: Props) {
+    const c = useCase();
+    const spotById = (id: string) => c.data.spots.filter((s) => s.id === id)[0];
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const wrapRef = useRef<HTMLDivElement | null>(null);
     const [stageH, setStageH] = useState(420);
@@ -38,7 +35,7 @@ export function RoomView(props: Props) {
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const engine = createEngine(canvas, buildRoom(), {
+        const engine = createEngine(canvas, c.buildRoom(), {
             onPick: (id: string) => {
                 rememberScroll();
                 engineRef.current?.setMove(0, 0);
@@ -48,7 +45,7 @@ export function RoomView(props: Props) {
                 setWiped(false);
                 setInspecting(id.indexOf('ink-') !== 0);
                 play('note');
-                if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id as SpotId);
+                if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id);
             },
             onFps: (n: number) => propsRef.current.onFps?.(n),
         });
@@ -202,12 +199,12 @@ export function RoomView(props: Props) {
     // A hotspot with nothing written about it yet: the case will have them, and a player who
     // taps one should get a line in the game's own voice, not an empty sheet.
     const noNote = !!note && !spot && inkIndex < 0;
-    const whisper = whisperFor(props.found);
+    const whisper = c.whisperFor(props.found);
 
     return (
         <div className="ri-room">
             <div className="ri-stage" ref={wrapRef} style={{ height: stageH }}>
-                <canvas ref={canvasRef} className="ri-canvas" aria-label="أوضة فتحي عبد العال، ثلاثي الأبعاد" />
+                <canvas ref={canvasRef} className="ri-canvas" aria-label={c.roomLabel} />
                 {failed ? (
                     <div className="ri-fallback">
                         المتصفح ده مش شغال فيه الرسم ثلاثي الأبعاد. جرّبي متصفح تاني، أو افتحي اللينك من كروم.

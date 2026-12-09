@@ -10,13 +10,13 @@ function Screens() {
             <Routes>
                 <Route path="/" element={<Title />} />
                 <Route path="/cases" element={<Cases />} />
-                <Route path="/case/1" element={<Briefing />} />
-                <Route path="/case/1/room" element={<RoomScreen />} />
-                <Route path="/case/1/people" element={<People />} />
-                <Route path="/case/1/talk" element={<Talk />} />
-                <Route path="/case/1/journal" element={<Journal />} />
-                <Route path="/case/1/accuse" element={<Accuse />} />
-                <Route path="/case/1/closed" element={<Closed />} />
+                <Route path="/case/:n" element={<Briefing />} />
+                <Route path="/case/:n/room" element={<RoomScreen />} />
+                <Route path="/case/:n/people" element={<People />} />
+                <Route path="/case/:n/talk" element={<Talk />} />
+                <Route path="/case/:n/journal" element={<Journal />} />
+                <Route path="/case/:n/accuse" element={<Accuse />} />
+                <Route path="/case/:n/closed" element={<Closed />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="*" element={<Title />} />
             </Routes>

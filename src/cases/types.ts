@@ -5,6 +5,7 @@
 // Nothing in this file may name case one: these are the shapes every case shares,
 // and a case's own spot ids are its own strings, not a union of case one's ids.
 
+import type React from '../vendor/react';
 import type { Room } from '../engine/room';
 
 export type CaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -72,6 +73,24 @@ export type CaseJournal = {
 export type Case = {
     id: CaseId;
     title: string;
+    /** how the case names itself in its own bar, in its own words */
+    caseLabel: string;
+    /** what the detective is asked to answer when she sits down to accuse */
+    ask: string;
+    /** this case's own words for the place she works in, so no screen has to name it */
+    placeName: string;
+    roomWord: string;
+    enterLabel: string;
+    returnLabel: string;
+    whoLabel: string;
+    whoHint: string;
+    /** what the room is called to a screen reader */
+    roomLabel: string;
+    /** the line the room says over her shoulder, for how much of it she has looked at */
+    whisperFor: (found: number) => string;
+    /** the file as she reads it before going in, and the last page once it is closed */
+    brief: () => React.ReactNode;
+    ending: (props: { closed: boolean }) => React.ReactNode;
     buildRoom: () => Room;
     data: CaseData;
     journal: CaseJournal;

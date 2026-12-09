@@ -1,30 +1,30 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
 import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
 import { Link } from './router';
-import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from '../cases/case-01/data';
-import type { SpotId } from '../cases/case-01/data';
-import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE } from '../cases/case-01/journal';
+import type { Case } from '../cases/types';
+import { useCase, useCasePaths } from './case';
 import { CASES } from '../cases';
 import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
 
-const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
-const witnessById = (id: string) => WITNESSES.filter((w) => w.id === id)[0];
+const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
+const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
 
 export function useReady() {
+    const c = useCase();
     const { save } = useGame();
-    const done = WITNESSES.filter((w) => (save.asked[w.id] || []).length >= 3).length;
+    const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= 3).length;
     return {
         done,
-        ready: save.seen.length >= SPOTS.length && done >= WITNESSES.length,
+        ready: save.seen.length >= c.data.spots.length && done >= c.data.witnesses.length,
     };
 }
 
-export function inkFor(closed: boolean, wrongs: number): string[] {
-    const words = WORDS.slice(0, Math.min(wrongs, WORDS.length));
-    return closed ? [VICTIM].concat(words) : [''].concat(words);
+export function inkFor(c: Case, closed: boolean, wrongs: number): string[] {
+    const words = c.data.words.slice(0, Math.min(wrongs, c.data.words.length));
+    return closed ? [c.data.victim].concat(words) : [''].concat(words);
 }
 
 function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; title: string }) {
@@ -44,6 +44,7 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 
 export function Title() {
     const { save, patch } = useGame();
+    const cp = useCasePaths();
     const [canSave] = useState(() => storageAvailable());
     const started = save.seen.length > 0 || save.visits > 0 || save.closed;
     return (
@@ -88,6 +89,7 @@ export function Title() {
 
 export function Cases() {
     const { save } = useGame();
+    const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
@@ -122,32 +124,19 @@ export function Cases() {
 
 export function Briefing() {
     const { save, patch } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/cases" title="القضية الأولى" />
+                <Bar back="/cases" title={c.caseLabel} />
                 <Group label="الملف" heading>
-                    <Facts
-                        items={[
-                            { label: 'المكان', value: 'عمارة في حيّ العتبة، شقة في الدور التاني' },
-                            { label: 'الوقت', value: 'ليلة ١٢ نوفمبر، الجثة اتلقت قبل نص الليل' },
-                            { label: 'الضحية', value: VICTIM + '، ٦٣ سنة، عايش لوحده' },
-                            { label: 'الحاجة الغريبة', value: 'الباب مقفول من جوه، والشبابيك كلها عليها شبك سليم' },
-                        ]}
-                    />
-                    <p className="ri-lead">
-                        الجار اللي قصاد الشقة قال للشرطة إنه سمع باب فتحي بيتقفل الساعة ١١:٤٠ بالليل. الباب كان
-                        مقفول من جوه، والشبابيك كلها عليها شبك.
-                    </p>
-                    <p className="ri-body">
-                        إنتي محققة في قسم الجرف. لفي الأوضة بإيدك، دوسي على أي حاجة، واتكلمي مع اللي في العمارة. لما
-                        تخلصي، هتقعدي وتفكري.
-                    </p>
+                    <c.brief />
                     <div className="ri-actions">
                         <Link
                             className="file-button"
                             data-variant="primary"
-                            to="/case/1/room"
+                            to={cp('room')}
                             onClick={() => {
                                 startAmbient();
                                 play('click');
@@ -156,10 +145,10 @@ export function Briefing() {
                                 patch({ visits: save.visits + 1 });
                             }}
                         >
-                            {save.visits > 0 ? 'ارجعي للأوضة' : 'ادخلي الشقة'}
+                            {save.visits > 0 ? c.returnLabel : c.enterLabel}
                         </Link>
                         {save.seen.length > 0 ? (
-                            <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                            <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
                                 دفتر القضية
                             </Link>
                         ) : null}
@@ -176,6 +165,9 @@ const showFps = typeof location === 'undefined' ? false : /[?&]fps=1(?:&|$)/.tes
 
 export function RoomScreen() {
     const { save, patch, seenSpot, ready: storeReady } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
+    const { spots: SPOTS, witnesses: WITNESSES } = c.data;
     const { done, ready } = useReady();
     const [fps, setFps] = useState(0);
     const bumped = useRef(false);
@@ -199,15 +191,15 @@ export function RoomScreen() {
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1" title="الشقة المقفولة" />
+                <Bar back={cp('')} title={c.title} />
                 <RoomView
                     stage={Math.min(6, save.wrongs + Math.max(0, save.visits - 2))}
-                    ink={inkFor(save.closed, save.wrongs)}
+                    ink={inkFor(c, save.closed, save.wrongs)}
                     visits={save.visits}
                     found={save.seen.length}
                     gap={save.gap}
                     sound={save.sound}
-                    onSeen={(id: SpotId) => seenSpot(id)}
+                    onSeen={(id: string) => seenSpot(id)}
                     onFps={showFps ? setFps : undefined}
                 />
                 <div className="ri-bar">
@@ -221,20 +213,20 @@ export function RoomScreen() {
                         {save.visits > 1 ? <span>زيارة رقم {save.visits} للشقة</span> : null}
                     </div>
                     <div className="ri-actions">
-                        <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                        <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
                             دفتر القضية
                         </Link>
-                        <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                        <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
                             الناس
                         </Link>
                         {ready ? (
-                            <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
+                            <Link className="file-button" data-variant="primary" to={cp('accuse')} onClick={() => play('click')}>
                                 خلاص، هقعد أفكر
                             </Link>
                         ) : save.seen.length < SPOTS.length ? (
-                            <span className="ri-progress-hint">لسه فيه حاجات في الأوضة ما بصيتيش عليها.</span>
+                            <span className="ri-progress-hint">لسه فيه حاجات في {c.roomWord} ما بصيتيش عليها.</span>
                         ) : (
-                            <span className="ri-progress-hint">الأوضة خلصت. اللي فاضل الشهود، ودفتر القضية.</span>
+                            <span className="ri-progress-hint">{c.roomWord} خلص. اللي فاضل الشهود، ودفتر القضية.</span>
                         )}
                     </div>
                 </div>
@@ -246,12 +238,15 @@ export function RoomScreen() {
 
 export function People() {
     const { save, patch } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
+    const { witnesses: WITNESSES } = c.data;
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1/room" title="الناس" />
-                <Group label="في العمارة" heading>
-                    <p className="ri-hint">تلاتة في العمارة. اسأليهم، وقارني اللي بيقولوه.</p>
+                <Bar back={cp('room')} title="الناس" />
+                <Group label={c.whoLabel} heading>
+                    <p className="ri-hint">{c.whoHint}</p>
                     <div className="ri-list">
                         {WITNESSES.map((w) => {
                             const n = (save.asked[w.id] || []).length;
@@ -259,7 +254,7 @@ export function People() {
                                 <Link
                                     key={w.id}
                                     className="ri-person"
-                                    to="/case/1/talk"
+                                    to={cp('talk')}
                                     onClick={() => {
                                         play('click');
                                         patch({ witness: w.id });
@@ -282,7 +277,10 @@ export function People() {
 
 export function Talk() {
     const { save, patch } = useGame();
-    const witness = witnessById(save.witness || '') || WITNESSES[0];
+    const c = useCase();
+    const cp = useCasePaths();
+    const { witnesses: WITNESSES } = c.data;
+    const witness = witnessById(c, save.witness || '') || WITNESSES[0];
     const asked = save.asked[witness.id] || [];
     const ask = (qid: string) => {
         if (asked.indexOf(qid) >= 0) return;
@@ -294,7 +292,7 @@ export function Talk() {
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1/people" title="كلام" />
+                <Bar back={cp('people')} title="كلام" />
                 <Group label={witness.role} heading>
                     <p className="ri-said">{witness.intro}</p>
                     {asked.map((qid) => {
@@ -318,10 +316,10 @@ export function Talk() {
                             ))}
                     </div>
                     <div className="ri-actions">
-                        <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                        <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
                             ارجعي للناس
                         </Link>
-                        <Link className="file-button" data-variant="ghost" to="/case/1/room" onClick={() => play('click')}>
+                        <Link className="file-button" data-variant="ghost" to={cp('room')} onClick={() => play('click')}>
                             ارجعي للشقة
                         </Link>
                     </div>
@@ -343,6 +341,10 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function Journal() {
     const { save } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
+    const { spots: SPOTS, witnesses: WITNESSES, beforeAccuse: BEFORE_ACCUSE } = c.data;
+    const { evidenceGroups: EVIDENCE_GROUPS, questions: QUESTIONS, suspects: SUSPECTS, timeline: TIMELINE } = c.journal;
     const [tab, setTab] = useState<Tab>('evidence');
     const [open, setOpen] = useState<string | null>(null);
 
@@ -358,7 +360,7 @@ export function Journal() {
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1/room" title="دفتر القضية" />
+                <Bar back={cp('room')} title="دفتر القضية" />
                 <div className="ri-tabs" role="tablist">
                     {TABS.map((t) => (
                         <button
@@ -388,7 +390,7 @@ export function Journal() {
                                     <div className="ri-group-label">{g.label}</div>
                                     <div className="ri-list">
                                         {items.map((id) => {
-                                            const spot = spotById(id);
+                                            const spot = spotById(c, id);
                                             if (!spot) return null;
                                             const isOpen = open === id;
                                             return (
@@ -517,7 +519,7 @@ export function Journal() {
                                 لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} لآخر سؤال.
                             </p>
                             <div className="ri-actions">
-                                <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                                <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
                                     ارجعي للناس
                                 </Link>
                             </div>
@@ -545,6 +547,9 @@ export function Journal() {
 
 export function Accuse() {
     const { save, patch } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
+    const { witnesses: WITNESSES, beforeAccuse: BEFORE_ACCUSE, people: PEOPLE, evidence: EVIDENCE } = c.data;
     const [rebut, setRebut] = useState<string | null>(null);
     const leftNames =
         WITNESSES.filter((w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] }, save)))
@@ -558,17 +563,17 @@ export function Accuse() {
         return (
             <FileCard lang="ar" dir="rtl">
                 <div className="ri-ar">
-                    <Bar back="/case/1/room" title="الاستنتاج" />
+                    <Bar back={cp('room')} title="الاستنتاج" />
                     <Group label="الخطوة الأولى" heading>
                         <p className="ri-question">لسه مش وقته.</p>
                         <p className="ri-body">
                             لسه محتاجة تسمعي {leftNames}. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
                         </p>
                         <div className="ri-actions">
-                            <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                            <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
                                 ارجعي للناس
                             </Link>
-                            <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                            <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
                                 دفتر القضية
                             </Link>
                         </div>
@@ -587,11 +592,11 @@ export function Accuse() {
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1/room" title="الاستنتاج" />
+                <Bar back={cp('room')} title="الاستنتاج" />
                 <Group label={save.step === 1 ? 'الخطوة الأولى' : 'الخطوة التانية'} heading>
                     {save.step === 1 ? (
                         <div>
-                            <p className="ri-question">{'مين قفل باب الشقة من بره وقتل ' + VICTIM + '؟'}</p>
+                            <p className="ri-question">{c.ask}</p>
                             <div className="ri-options">
                                 {PEOPLE.map((p) => (
                                     <button
@@ -648,7 +653,7 @@ export function Accuse() {
                         </Callout>
                     ) : null}
                     <div className="ri-actions">
-                        <Link className="file-button" data-variant="secondary" to="/case/1/room" onClick={() => play('click')}>
+                        <Link className="file-button" data-variant="secondary" to={cp('room')} onClick={() => play('click')}>
                             ارجعي للشقة
                         </Link>
                     </div>
@@ -660,59 +665,13 @@ export function Accuse() {
 
 export function Closed() {
     const { save } = useGame();
+    const c = useCase();
+    const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
-                <Bar back="/case/1" title="القضية اتقفلت" />
-                <Group label="القضية اتقفلت" heading>
-                    <p className="ri-lead">
-                        عزت عبد الرحمن، اللي ساكن في شقة ٦ قصاد شقة فتحي، اعترف بعد ما الشرطة لقيت المفتاح الاحتياطي في درج
-                        في محله. المفتاح معلق في حلقة مكتوب عليها «٥»، وفتح باب شقة ٥ من أول مرة.
-                    </p>
-                    <p className="ri-body">
-                        اللي كسر القضية مكانش المفتاح. الوقت. الراجل حكى بنفسه: نام الساعة ١٠:٣٠، وصحي على صوت
-                        باب فتحي بيتقفل، وبص في الساعة فلقاها ١١:٤٠، وقال إنه مقومش من السرير تاني. يعني هو بنفسه بيقول
-                        إنه كان صاحي وقت الصوت، وعنده الدقيقة بالدقيقة. ومرات البواب بتقول إن نور شقته كان شغال لحد بعد
-                        ١٢. اللي يعرف دقيقة الباب بالدقيقة هو اللي كان صاحي على الباب، مش نايم في أوضته.
-                    </p>
-                    <p className="ri-body">
-                        والصوت اللي حكاه هو بنفسه: القفل، مرة واحدة، وبعد كده مفيش حس. اللي بيوصل من ورا الحيطة هو
-                        الترباس، والترباس اللي من جوه مكانش مقفول. أما المفتاح في الكالون فبيلف من غير صوت يكاد يتسمع من
-                        أوضة جنبه. يعني هو سمع القفل، وده معناه إنه كان واقف على الباب، مش نايم في أوضته.
-                    </p>
-                </Group>
-                <Group label="الحاجة الناقصة" heading>
-                    <p className="ri-lead">
-                        الشقة دي مكانش فيها حاجة زيادة. ولا حاجة اتكسرت، ولا حاجة اتقلبت. الحاجة الوحيدة اللي كانت غلط،
-                        إن حاجة ناقصة.
-                    </p>
-                    <p className="ri-body">
-                        شمعدان من اتنين. والدايرة اللي سابها في التراب مش مقلوبة ولا مكسورة — اترفعت لفوق. وعلى حرف
-                        الرف، في التراب، علامة كف إيد. يعني حد وقف هنا، في الحتة دي بالظبط، ومد إيده.
-                    </p>
-                    <p className="ri-question">الشقة مش بتقول إن حد دخل. الشقة بتقول إن حد وقف.</p>
-                </Group>
-                <Group label="الحبر الأحمر" heading>
-                    <p className="ri-body">
-                        كريم شافه يومين في المحل بيكتب اسم حد كتير على ورق، وبعدين شال الورق. الاسم اللي على المراية
-                        شوفتيه بعينك، وكريم ماقالش إنه هو. إنتي اللي حطيتي الاتنين جنب بعض، ومش لاقية تفسير تاني:
-                        راجل قعد يومين يكتب اسم واحد، والاسم ده على مراية راجل مات.
-                    </p>
-                    <p className="ri-question">
-                        بس الحبر الأحمر مش توقيع قاتل. في المدينة دي، فيه حد بيكتب أسماء الناس بالشكل ده. وفي القضية
-                        الجاية هتلاقي نفس الخط على حيطة تانية، والقاتل هيكون حد تاني خالص.
-                    </p>
-                    <p className="ri-body">ساعتها هتعرفي حاجة واحدة: اللي بيكتب الأسماء مش هو اللي بيقتل.</p>
-                    <div className="ri-actions">
-                        <Link className="file-button" data-variant="primary" to="/case/1/room" onClick={() => play('click')}>
-                            ارجعي للأوضة وشوفي المراية
-                        </Link>
-                        <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
-                            القضايا
-                        </Link>
-                    </div>
-                </Group>
-                <p className="ri-hint">{save.closed ? 'الملف اتقفل. تقدري ترجعي للشقة في أي وقت.' : ''}</p>
+                <Bar back={cp('')} title="القضية اتقفلت" />
+                <c.ending closed={save.closed} />
             </div>
         </FileCard>
     );
