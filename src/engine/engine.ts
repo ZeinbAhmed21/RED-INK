@@ -14,6 +14,7 @@ export type EngineHandle = {
     setMove: (x: number, y: number) => void;
     setStage: (n: number) => void;
     setInk: (words: string[]) => void;
+    setMirrorGap: (on: boolean) => void;
     inspect: (id: string) => void;
     leave: () => void;
     fps: () => number;
@@ -173,6 +174,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let eyePos: Vec3 = [room.spawn.at[0], EYE_H, room.spawn.at[1]];
     let yaw = room.spawn.yaw;
     let pitch = room.spawn.pitch;
+    // When the glass stops agreeing with the room, the reflection pass drops the props
+    // the case marked as hidden there. Off until the case asks for it.
+    let mirrorGap = false;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
@@ -296,7 +300,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (t) gl.bindTexture(gl.TEXTURE_2D, t);
     }
 
-    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3, clip: [number, number, number, number]) {
+    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3, clip: [number, number, number, number], inMirror: boolean) {
         gl.useProgram(lit);
         gl.uniformMatrix4fv(L.proj, false, p);
         gl.uniformMatrix4fv(L.view, false, v);
@@ -325,7 +329,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         };
         const I = trs([0, 0, 0]);
         for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
-        for (const p of propMeshes) drawPart(p.prop.part, p.mesh, propModel(p.prop));
+        for (const p of propMeshes) {
+            if (inMirror && p.prop.hideInMirror) continue;
+            drawPart(p.prop.part, p.mesh, propModel(p.prop));
+        }
     }
 
     function drawInk(p: Mat4, v: Mat4, camPos: Vec3) {
@@ -442,7 +449,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // mirror hangs on is the first thing it would see. Drop everything on the far
         // side of the glass and the reflection is the room again.
         const clip: [number, number, number, number] = [mn[0], mn[1], mn[2], dot(mp, mn)];
-        drawLitScene(proj, viewR, eyeR, clip);
+        drawLitScene(proj, viewR, eyeR, clip, mirrorGap);
         } finally {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.viewport(0, 0, canvas.width, canvas.height);
@@ -451,7 +458,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // main pass
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawLitScene(proj, view, camPos, NO_CLIP);
+        drawLitScene(proj, view, camPos, NO_CLIP, false);
         drawMirror(proj, view, camPos, reflMat);
         drawContacts(proj, view, camPos);
         drawInk(proj, view, camPos);
@@ -813,6 +820,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (joined === inkWords.join('|')) return;
             inkWords = words.slice();
             rebuildInk();
+            dirty = true;
+        },
+        setMirrorGap(on: boolean) {
+            if (mirrorGap === on) return;
+            mirrorGap = on;
             dirty = true;
         },
         inspect(id: string) {
