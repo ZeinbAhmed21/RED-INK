@@ -167,6 +167,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let moveY = 0;
     let walkTo: Vec3 | null = null;
     let pendingPick: string | null = null;
+    // A walk can stop short when the furniture gets in the way. Once it stops making
+    // progress the walk is over, so the thing she tapped still opens instead of leaving
+    // her stood in front of it with nothing happening.
+    let walkBest = Infinity;
+    let walkStall = 0;
 
     type Cam = { eye: Vec3; yaw: number; pitch: number };
     let walking: Cam = { eye: eyePos, yaw, pitch };
@@ -493,13 +498,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const d = Math.hypot(walkTo[0] - eyePos[0], walkTo[2] - eyePos[2]);
                 if (d < 0.18) {
                     walkTo = null;
-                } else {
+                } else if (d < walkBest - 0.002) {
+                    walkBest = d;
+                    walkStall = 0;
                     dx = (walkTo[0] - eyePos[0]) / d;
                     dz = (walkTo[2] - eyePos[2]) / d;
                     if (d < 0.6) {
                         dx *= d / 0.6;
                         dz *= d / 0.6;
                     }
+                } else {
+                    walkStall += dt;
+                    if (walkStall > 0.5) walkTo = null;
                 }
             }
             if (dx || dz) {
@@ -620,13 +630,13 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         return tmin > 0 ? tmin : null;
     }
 
-    function handleTap(cx: number, cy: number) {
-        if (inspectTarget) return;
+    // The tightest box under the finger wins, not the nearest one. Small things sit on or
+    // in front of big ones (the phone on the desk, the pulled-out drawer in front of the
+    // figure), so picking by distance alone made them untappable: the big box was always
+    // hit first. The room gives each of those its own face, so this can be a rule and not
+    // a set of hand-tuned numbers.
+    function pickAt(cx: number, cy: number): { id: string; t: number } | null {
         const { o, d } = rayFrom(cx, cy);
-        // The tightest box under the finger wins, not the nearest one. Some hotspots sit
-        // inside a bigger one (the drawer in the figure's box, the phone on the desk's,
-        // the red word inside the mirror's), and picking by distance alone made those
-        // untappable: the big box was always hit first.
         let best: { id: string; t: number; v: number } | null = null;
         const tighter = (t: number | null, half: Vec3) => {
             if (t === null) return false;
@@ -644,6 +654,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const t = hitBox(o, d, q.center, q.half);
             if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
         }
+        return best ? { id: best.id, t: best.t } : null;
+    }
+
+    function handleTap(cx: number, cy: number) {
+        if (inspectTarget) return;
+        const best = pickAt(cx, cy);
         if (best) {
             const hot = room.hots.filter((h) => h.id === best!.id)[0];
             const target = hot ? hot.center : inkQuads.filter((q) => q.id === best!.id)[0].center;
@@ -658,6 +674,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 collide(p);
                 walkTo = p;
                 pendingPick = hot ? hot.id : null;
+                walkBest = Infinity;
+                walkStall = 0;
             }
             return;
         }
