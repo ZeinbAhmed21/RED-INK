@@ -59,8 +59,8 @@ export function Title() {
                         وتتكلمي، وبعدين تقعدي تفكري.
                     </p>
                     <p className="ri-body">
-                        اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز، وتقدري تقفلي
-                        وترجعي تكملي من نفس المكان.
+                        اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي
+                        ما هو لو قفلتي الصفحة وفتحتيها تاني.
                     </p>
                     <div className="ri-actions ri-actions-wide">
                         <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => { startAmbient(); play('click'); }}>
@@ -324,10 +324,12 @@ export function Journal() {
 
     const found = SPOTS.filter((s) => save.seen.indexOf(s.id) >= 0);
     const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
-    const missingNames = missing
-        .map((n) => (WITNESSES.filter((w) => w.id === n.said[0])[0] || { name: '' }).name)
-        .filter(Boolean)
-        .join(' و');
+    const missingNames =
+        WITNESSES.filter(
+            (w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] as [string, string] }, save)),
+        )
+            .map((w) => w.name)
+            .join(' و') || 'الناس';
 
     return (
         <FileCard lang="ar" dir="rtl">
@@ -400,7 +402,9 @@ export function Journal() {
                                     <div key={w.id} className="ri-ev">
                                         <div className="ri-ev-head ri-ev-static">
                                             <span className="ri-ev-name">{w.name}</span>
-                                            <span className="ri-ev-mark">{asked.length}</span>
+                                            <span className="ri-ev-mark">
+                                                {asked.length ? `${asked.length} من ${w.questions.length}` : ''}
+                                            </span>
                                         </div>
                                         {asked.length ? (
                                             <div className="ri-ev-body">
@@ -486,7 +490,7 @@ export function Journal() {
                     {missing.length ? (
                         <>
                             <p className="ri-body">
-                                لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} الأول.
+                                لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} لآخر سؤال.
                             </p>
                             <div className="ri-actions">
                                 <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
@@ -513,6 +517,10 @@ export function Journal() {
 export function Accuse() {
     const { save, patch } = useGame();
     const [rebut, setRebut] = useState<string | null>(null);
+    const leftNames =
+        WITNESSES.filter((w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] }, save)))
+            .map((w) => w.name)
+            .join(' و') || 'الناس';
 
     if (save.closed) return <Closed />;
 
@@ -525,7 +533,7 @@ export function Accuse() {
                     <Group label="الخطوة الأولى" heading>
                         <p className="ri-question">لسه مش وقته.</p>
                         <p className="ri-body">
-                            في العمارة ناس لسه ما سألتيهمش كل اللي عندهم. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
+                            لسه محتاجة تسمعي {leftNames}. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
                         </p>
                         <div className="ri-actions">
                             <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>

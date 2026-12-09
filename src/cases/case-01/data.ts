@@ -326,8 +326,10 @@ export const VICTIM = 'فتحي عبد العال';
 /** What the red ink spells, one word per mistake. */
 export const WORDS: string[] = RED_LINES.map((l) => l.text);
 
-/** What has to have been heard before an accusation may start. */
-export const BEFORE_ACCUSE: Need[] = [
-    { said: ['ezzat', 'night'] },
-    { said: ['omsaber', 'light'] },
-];
+/** What has to have been heard before an accusation may start: every question, from every
+ *  witness. The ending rests on facts all three of them hold, so all three are in the book
+ *  before she may sit down. */
+export const BEFORE_ACCUSE: Need[] = WITNESSES.reduce<Need[]>(
+    (all, w) => all.concat(w.questions.map((q) => ({ said: [w.id, q.id] as [string, string] }))),
+    [],
+);
