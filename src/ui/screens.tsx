@@ -237,7 +237,7 @@ export function People() {
                                     <span className="ri-person-name">{w.name}</span>
                                     <span className="ri-person-role">{w.role}</span>
                                     <span className="ri-person-count">
-                                        {n >= 3 ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
+                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
                                     </span>
                                 </Link>
                             );
@@ -679,7 +679,7 @@ export function Settings() {
                     <p className="ri-body">
                         {canSave
                             ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                            : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه عايش في الصفحة نفسها: بيفضل لو عملتي تحديث، وبيروح لو قفلتي التاب. على التليفون اللعبة بتفتح من ملف وبتتحفظ على الجهاز عادي.'}
+                            : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه عايش في الصفحة دي بس: بيروح لو عملتي تحديث أو قفلتي الصفحة. على التليفون اللعبة بتفتح من ملف، وبتتحفظ على الجهاز عادي.'}
                     </p>
                     <div className="ri-actions">
                         <button
