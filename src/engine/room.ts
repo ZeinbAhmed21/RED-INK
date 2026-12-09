@@ -39,4 +39,5 @@ export type Room = {
     mirror: { geom: Geom; plane: Vec3; normal: Vec3 };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
+    fill: { pos: Vec3; color: Vec3; range: number };
 };
