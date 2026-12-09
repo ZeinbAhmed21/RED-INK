@@ -515,8 +515,13 @@ export function Journal() {
                         <>
                             <p className="ri-body">كل اللي محتاجه اتقال. اقعدي وحددي مين، وإيه اللي يثبته.</p>
                             <div className="ri-actions">
-                                <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
-                                    افتحي الاستنتاج
+                                <Link
+                                    className="file-button"
+                                    data-variant="primary"
+                                    to={save.closed ? '/case/1/closed' : '/case/1/accuse'}
+                                    onClick={() => play('click')}
+                                >
+                                    {save.closed ? 'شوفي نهاية القضية' : 'افتحي الاستنتاج'}
                                 </Link>
                             </div>
                         </>
