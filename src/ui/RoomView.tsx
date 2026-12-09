@@ -321,7 +321,7 @@ export function RoomView(props: Props) {
                         ) : null}
                         {inspecting ? <p className="ri-hint">اسحبي على الحاجة بإيدك عشان تلفيها وتشوفيها من كل ناحية.</p> : null}
                         <button type="button" className="file-button ri-btn" data-variant="secondary" onClick={closeNote}>
-                            ارجعي للأوضة
+                            {c.returnLabel}
                         </button>
                     </div>
                 ) : null}
