@@ -1,0 +1,234 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { SPOTS } from '../cases/case-01/data';
+import type { SpotId } from '../cases/case-01/data';
+import { play, setMuted, startAmbient } from '../audio';
+import { buildRoom } from '../cases/case-01/room';
+import { createEngine } from '../engine/engine';
+import type { EngineHandle } from '../engine/engine';
+import { WHISPERS } from '../cases/case-01/journal';
+
+type Props = {
+    stage: number;
+    ink: string[];
+    visits: number;
+    sound: boolean;
+    onSeen: (id: SpotId) => void;
+    onFps?: (n: number) => void;
+};
+
+const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
+
+export function RoomView(props: Props) {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const wrapRef = useRef<HTMLDivElement | null>(null);
+    const [stageH, setStageH] = useState(420);
+    const engineRef = useRef<EngineHandle | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+    const [inspecting, setInspecting] = useState(false);
+    const [wiped, setWiped] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [stick, setStick] = useState<{ x: number; y: number } | null>(null);
+    const stickRef = useRef<HTMLDivElement | null>(null);
+    const propsRef = useRef(props);
+    propsRef.current = props;
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const engine = createEngine(canvas, buildRoom(), {
+            onPick: (id: string) => {
+                setNote(id);
+                setWiped(false);
+                setInspecting(id.indexOf('ink-') !== 0);
+                play('note');
+                if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id as SpotId);
+            },
+            onFps: (n: number) => propsRef.current.onFps?.(n),
+        });
+        if (!engine) {
+            setFailed(true);
+            return;
+        }
+        engineRef.current = engine;
+        const holder = canvas as unknown as Record<string, unknown>;
+        holder['__engine'] = engine;
+        const w = window as unknown as Record<string, unknown>;
+        w['__redink'] = engine;
+        return () => {
+            engine.dispose();
+            engineRef.current = null;
+            if (holder['__engine'] === engine) delete holder['__engine'];
+            if (w['__redink'] === engine) delete w['__redink'];
+        };
+    }, []);
+
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (!el) return;
+        const measure = () => {
+            const w = el.clientWidth || 360;
+            const h = w >= 700 ? Math.min(Math.round(w * 0.6), 520) : Math.min(Math.max(Math.round(w * 1.3), 300), 540);
+            setStageH(h);
+        };
+        measure();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        ro?.observe(el);
+        window.addEventListener('resize', measure);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, []);
+
+    useEffect(() => {
+        engineRef.current?.setStage(props.stage);
+    }, [props.stage]);
+
+    useEffect(() => {
+        engineRef.current?.setInk(props.ink);
+    }, [props.ink]);
+
+    useEffect(() => {
+        setMuted(!props.sound);
+    }, [props.sound]);
+
+    // keyboard walking, for a desktop browser
+    useEffect(() => {
+        const keys: Record<string, boolean> = {};
+        const apply = () => {
+            const x = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+            const y = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+            engineRef.current?.setMove(x, y);
+        };
+        const down = (e: KeyboardEvent) => {
+            const k = e.key.toLowerCase();
+            if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) {
+                keys[k] = true;
+                apply();
+            }
+        };
+        const up = (e: KeyboardEvent) => {
+            const k = e.key.toLowerCase();
+            if (keys[k]) {
+                keys[k] = false;
+                apply();
+            }
+        };
+        window.addEventListener('keydown', down);
+        window.addEventListener('keyup', up);
+        return () => {
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('keyup', up);
+        };
+    }, []);
+
+    const moveStick = (clientX: number, clientY: number) => {
+        const el = stickRef.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const max = r.width / 2 - 8;
+        const d = Math.hypot(dx, dy);
+        if (d > max) {
+            dx = (dx / d) * max;
+            dy = (dy / d) * max;
+        }
+        setStick({ x: dx, y: dy });
+        engineRef.current?.setMove(dx / max, -dy / max);
+    };
+
+    const closeNote = () => {
+        setNote(null);
+        setInspecting(false);
+        engineRef.current?.leave();
+        play('click');
+    };
+
+    const spot = note && note.indexOf('ink-') !== 0 ? spotById(note) : null;
+    const inkIndex = note && note.indexOf('ink-') === 0 ? Number(note.slice(4)) : -1;
+    const inkWord = inkIndex >= 0 ? props.ink[inkIndex] || '' : '';
+    const whisper = WHISPERS[Math.min(props.visits, WHISPERS.length - 1)];
+
+    return (
+        <div className="ri-room">
+            <div className="ri-stage" ref={wrapRef} style={{ height: stageH }}>
+                <canvas ref={canvasRef} className="ri-canvas" aria-label="أوضة فتحي عبد العال، ثلاثي الأبعاد" />
+                {failed ? (
+                    <div className="ri-fallback">
+                        المتصفح ده مش شغال فيه الرسم ثلاثي الأبعاد. جرّبي متصفح تاني، أو افتحي اللينك من كروم.
+                    </div>
+                ) : null}
+
+                <div
+                    ref={stickRef}
+                    className="ri-stick"
+                    role="group"
+                    aria-label="حركة"
+                    onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        startAmbient();
+                        moveStick(e.clientX, e.clientY);
+                    }}
+                    onPointerMove={(e) => {
+                        if (e.buttons || e.pointerType === 'touch') moveStick(e.clientX, e.clientY);
+                    }}
+                    onPointerUp={() => {
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                    onPointerCancel={() => {
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                >
+                    <span
+                        className="ri-stick-nub"
+                        style={stick ? { transform: `translate(${stick.x}px, ${stick.y}px)` } : undefined}
+                    />
+                </div>
+
+                <p className="ri-whisper">{whisper}</p>
+
+                {note ? (
+                    <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
+                        {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
+                        {inkIndex >= 0 ? <div className="ri-sheet-head">حبر أحمر على الحيطة</div> : null}
+                        <p className="ri-body">
+                            {spot ? spot.note : `«${inkWord}»`}
+                        </p>
+                        {inkIndex === 0 ? (
+                            <div>
+                                <p className="ri-hint">
+                                    {wiped
+                                        ? 'مسحتيه بإيدك. الحبر مش بينشف، ومش بيروح.'
+                                        : 'الحبر لسه طري كأنه اتكتب دلوقتي.'}
+                                </p>
+                                {!wiped ? (
+                                    <button
+                                        type="button"
+                                        className="ri-qbtn"
+                                        onClick={() => {
+                                            setWiped(true);
+                                            play('note');
+                                        }}
+                                    >
+                                        امسحيه بإيدك
+                                    </button>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {inspecting ? <p className="ri-hint">اسحبي على الحاجة بإيدك عشان تلفيها وتشوفيها من كل ناحية.</p> : null}
+                        <button type="button" className="file-button ri-btn" data-variant="secondary" onClick={closeNote}>
+                            ارجعي للأوضة
+                        </button>
+                    </div>
+                ) : (
+                    <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
+                )}
+            </div>
+        </div>
+    );
+}
