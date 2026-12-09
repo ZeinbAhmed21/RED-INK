@@ -28,6 +28,8 @@ body { background: var(--ds-page); }
     font-size: calc(15px * var(--ri-scale));
     line-height: 1.9;
     color: var(--ds-ink);
+    /* the last line of a long page should not sit against the bottom edge */
+    padding-bottom: 24px;
 }
 
 .ri-body { margin: 0 0 14px; color: var(--ds-ink-2); font-size: calc(15px * var(--ri-scale)); }
