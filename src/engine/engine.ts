@@ -40,7 +40,7 @@ function planeGeom(w: number, h: number): Geom {
 }
 
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
 
     const lit = compile(gl, VS_LIT, FS_LIT);
@@ -213,6 +213,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     // ---- sizing ----
     let quality = 1;
+    // set whenever something has moved: a drag, a walk, an inspect blend, a resize, new
+    // ink. The loop paints on the frame after one of those and then goes quiet.
+    let dirty = true;
     let cssW = 360;
     let cssH = 480;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -236,6 +239,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.height = h;
         }
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
+        dirty = true;
     }
 
     // ---- ink ----
@@ -443,17 +447,35 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let fps = 0;
     let samples = 0;
 
+    // A room standing still is a still picture. Drawing it sixty times a second costs a
+    // phone battery and heat for no change on screen, so the loop only paints while one
+    // of these is live, and stops painting once the room settles.
+    function moving(): boolean {
+        if (dirty) return true;
+        if (blendTo || blendFrom) return true;
+        if (walkTo || pendingPick) return true;
+        if (Math.abs(moveX) > 0.02 || Math.abs(moveY) > 0.02) return true;
+        return false;
+    }
+
     function step(now: number) {
         const dt = last ? Math.min((now - last) / 1000, 0.06) : 0.016;
         last = now;
-        acc += dt;
-        frames++;
-        if (frames >= 30) {
+        const paint = moving();
+        if (paint) {
+            dirty = false;
+            acc += dt;
+            frames++;
+        }
+        if (frames >= 10 && acc > 0) {
             fps = frames / acc;
             frames = 0;
             acc = 0;
             opts.onFps?.(fps);
-            if (samples++ > 1) {
+            // the frame counter is read off ten painted frames now, because a burst of
+            // movement can be shorter than the thirty the old loop waited for. The
+            // quality step stays on its old cadence: one adjustment per thirty frames.
+            if (samples++ > 2 && samples % 3 === 0) {
                 if (fps < 42 && quality > 0.6) {
                     quality = Math.max(0.6, quality - 0.15);
                     resize();
@@ -525,7 +547,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             }
         }
 
-        render();
+        if (paint) render();
         raf = requestAnimationFrame(step);
     }
 
@@ -561,6 +583,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     function onDown(e: PointerEvent) {
         dragging = true;
+        dirty = true;
         moved = 0;
         dragStart = { x: e.clientX, y: e.clientY, t: performance.now() };
         lastPtr = { x: e.clientX, y: e.clientY };
@@ -568,6 +591,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
     function onMove(e: PointerEvent) {
         if (!dragging) return;
+        dirty = true;
         const dx = e.clientX - lastPtr.x;
         const dy = e.clientY - lastPtr.y;
         lastPtr = { x: e.clientX, y: e.clientY };
@@ -594,6 +618,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function onUp(e: PointerEvent) {
         if (!dragging) return;
         dragging = false;
+        dirty = true;
         const dt = performance.now() - dragStart.t;
         if (moved < 12 && dt < 700) handleTap(e.clientX, e.clientY);
     }
@@ -708,15 +733,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         setMove(x: number, y: number) {
             moveX = x;
             moveY = y;
+            dirty = true;
         },
         setStage(n: number) {
             stage = clamp(n, 0, 6);
+            dirty = true;
         },
         setInk(words: string[]) {
             const joined = words.join('|');
             if (joined === inkWords.join('|')) return;
             inkWords = words.slice();
             rebuildInk();
+            dirty = true;
         },
         inspect(id: string) {
             openInspect(id);
