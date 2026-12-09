@@ -16,6 +16,7 @@ export type EngineHandle = {
     setInk: (words: string[]) => void;
     setMirrorGap: (on: boolean) => void;
     setDim: (on: boolean) => void;
+    setWatching: (on: boolean) => void;
     inspect: (id: string) => void;
     leave: () => void;
     fps: () => number;
@@ -180,6 +181,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let mirrorGap = false;
     // A room that has lost its light. Off until the case asks for it.
     let dimmed = false;
+    // A room that has started watching back: the props marked faceCamera turn to follow her.
+    let watching = false;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
@@ -295,6 +298,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function propModel(prop: Prop): Mat4 {
         const moved = prop.from !== undefined && stage >= prop.from;
         const at = moved && prop.to ? prop.to : prop.at;
+        if (watching && prop.faceCamera) {
+            // turned about its own axis, so it keeps looking at her wherever she stands
+            return trs(at, Math.atan2(eyePos[0] - at[0], eyePos[2] - at[2]));
+        }
         return trs(at, 0);
     }
 
@@ -837,6 +844,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         setDim(on: boolean) {
             if (dimmed === on) return;
             dimmed = on;
+            dirty = true;
+        },
+        setWatching(on: boolean) {
+            if (watching === on) return;
+            watching = on;
             dirty = true;
         },
         inspect(id: string) {
