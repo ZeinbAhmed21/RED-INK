@@ -191,6 +191,7 @@ export function RoomScreen() {
                     stage={Math.min(6, save.wrongs + Math.max(0, save.visits - 2))}
                     ink={inkFor(save.closed, save.wrongs)}
                     visits={save.visits}
+                    found={save.seen.length}
                     sound={save.sound}
                     onSeen={(id: SpotId) => seenSpot(id)}
                     onFps={showFps ? setFps : undefined}
