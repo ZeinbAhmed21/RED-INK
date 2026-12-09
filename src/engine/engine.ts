@@ -1,0 +1,713 @@
+import { add, clamp, cross, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
+import type { Mat4, Vec3 } from './math';
+import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
+import type { Geom, Mesh } from './gl';
+import type { Part, Prop, Room, TexKey } from './room';
+import * as tex from './textures';
+
+export type EngineOpts = {
+    onPick: (id: string) => void;
+    onFps?: (fps: number) => void;
+};
+
+export type EngineHandle = {
+    setMove: (x: number, y: number) => void;
+    setStage: (n: number) => void;
+    setInk: (words: string[]) => void;
+    inspect: (id: string) => void;
+    leave: () => void;
+    fps: () => number;
+    project: (id: string) => { x: number; y: number } | null;
+    eye: () => Vec3;
+    dispose: () => void;
+};
+
+const FOV = 68 * (Math.PI / 180);
+const EYE_H = 1.58;
+const SPEED = 1.15;
+
+type InkQuad = { id: string; text: string; mesh: Mesh; model: Mat4; center: Vec3; half: Vec3 };
+
+function planeGeom(w: number, h: number): Geom {
+    const g = emptyGeom();
+    addQuad(g, [[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0]], [0, 0, 1], [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+    ]);
+    return g;
+}
+
+export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return null;
+
+    const lit = compile(gl, VS_LIT, FS_LIT);
+    const flat = compile(gl, VS_FLAT, FS_FLAT);
+    const mirrorProg = compile(gl, VS_MIRROR, FS_MIRROR);
+    if (!lit || !flat || !mirrorProg) return null;
+
+    const L = {
+        proj: gl.getUniformLocation(lit, 'uProj'),
+        view: gl.getUniformLocation(lit, 'uView'),
+        model: gl.getUniformLocation(lit, 'uModel'),
+        tex: gl.getUniformLocation(lit, 'uTex'),
+        tint: gl.getUniformLocation(lit, 'uTint'),
+        cam: gl.getUniformLocation(lit, 'uCam'),
+        lampPos: gl.getUniformLocation(lit, 'uLampPos'),
+        lampDir: gl.getUniformLocation(lit, 'uLampDir'),
+        lampColor: gl.getUniformLocation(lit, 'uLampColor'),
+        lampRange: gl.getUniformLocation(lit, 'uLampRange'),
+        winDir: gl.getUniformLocation(lit, 'uWinDir'),
+        winColor: gl.getUniformLocation(lit, 'uWinColor'),
+        amb: gl.getUniformLocation(lit, 'uAmb'),
+        fog: gl.getUniformLocation(lit, 'uFog'),
+        shine: gl.getUniformLocation(lit, 'uShine'),
+    };
+    const F = {
+        proj: gl.getUniformLocation(flat, 'uProj'),
+        view: gl.getUniformLocation(flat, 'uView'),
+        model: gl.getUniformLocation(flat, 'uModel'),
+        tex: gl.getUniformLocation(flat, 'uTex'),
+        tint: gl.getUniformLocation(flat, 'uTint'),
+        alpha: gl.getUniformLocation(flat, 'uAlpha'),
+        fog: gl.getUniformLocation(flat, 'uFog'),
+        cam: gl.getUniformLocation(flat, 'uCam'),
+    };
+    const M = {
+        proj: gl.getUniformLocation(mirrorProg, 'uProj'),
+        view: gl.getUniformLocation(mirrorProg, 'uView'),
+        model: gl.getUniformLocation(mirrorProg, 'uModel'),
+        refl: gl.getUniformLocation(mirrorProg, 'uRefl'),
+        reflTex: gl.getUniformLocation(mirrorProg, 'uReflTex'),
+        tex: gl.getUniformLocation(mirrorProg, 'uTex'),
+        tint: gl.getUniformLocation(mirrorProg, 'uTint'),
+        cam: gl.getUniformLocation(mirrorProg, 'uCam'),
+        fog: gl.getUniformLocation(mirrorProg, 'uFog'),
+    };
+
+    // ---- textures ----
+    const texCache = new Map<string, WebGLTexture>();
+    const makeTex = (key: TexKey, src: HTMLCanvasElement) => {
+        const t = gl.createTexture();
+        if (!t) return;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        texCache.set(key, t);
+    };
+    makeTex('plaster', tex.plaster());
+    makeTex('floor', tex.floorBoards());
+    makeTex('wood', tex.wood());
+    makeTex('brass', tex.brass());
+    makeTex('fabric', tex.fabric());
+    makeTex('metal', tex.darkMetal());
+    makeTex('paper', tex.paper());
+    makeTex('night', tex.night());
+    makeTex('grime', tex.glassGrime());
+    makeTex('shadow', tex.contactShadow());
+
+    const inkTexture = (text: string): WebGLTexture | null => {
+        const key = 'ink:' + text;
+        const hit = texCache.get(key);
+        if (hit) return hit;
+        const c = tex.inkText(text);
+        const t = gl.createTexture();
+        if (!t) return null;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        texCache.set(key, t);
+        return t;
+    };
+
+    // ---- meshes ----
+    const staticMeshes = room.parts.map((p) => ({ part: p, mesh: upload(gl, p.geom) }));
+    const propMeshes = room.props.map((p) => ({ prop: p, mesh: upload(gl, p.part.geom) }));
+    const mirrorMesh = upload(gl, room.mirror.geom);
+    const shadowMesh = upload(gl, planeGeom(1, 1));
+    const inkMeshCache = new Map<string, Mesh>();
+
+    // ---- mirror target ----
+    const REFL_SIZE = 256;
+    const reflTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, reflTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, REFL_SIZE, REFL_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const reflFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, reflFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, reflTex, 0);
+    const depthBuf = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuf);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, REFL_SIZE, REFL_SIZE);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthBuf);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // ---- camera state ----
+    let eyePos: Vec3 = [0.15, EYE_H, -1.72];
+    let yaw = Math.PI;
+    let pitch = -0.04;
+    let moveX = 0;
+    let moveY = 0;
+    let walkTo: Vec3 | null = null;
+    let pendingPick: string | null = null;
+
+    type Cam = { eye: Vec3; yaw: number; pitch: number };
+    let walking: Cam = { eye: eyePos, yaw, pitch };
+    let inspectTarget: { id: string; center: Vec3; eye: Vec3; look: Vec3 } | null = null;
+    let blend = 0;
+    let blendFrom: Cam | null = null;
+    let blendTo: Cam | null = null;
+
+    let stage = 0;
+    let inkWords: string[] = [];
+    let inkQuads: InkQuad[] = [];
+    let needsInkRebuild = true;
+
+    const obstacles: { x0: number; z0: number; x1: number; z1: number }[] = [
+        { x0: -1.08, z0: 0.18, x1: 0.48, z1: 1.02 },
+        { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 },
+        { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 },
+        { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 },
+        { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 },
+    ];
+    const BOUND = { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 };
+    const RADIUS = 0.3;
+
+    function collide(p: Vec3) {
+        for (const o of obstacles) {
+            const cx = clamp(p[0], o.x0, o.x1);
+            const cz = clamp(p[2], o.z0, o.z1);
+            const dx = p[0] - cx;
+            const dz = p[2] - cz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < RADIUS * RADIUS) {
+                const d = Math.sqrt(d2) || 0.0001;
+                if (d2 < 1e-6) {
+                    p[0] = clamp(p[0], o.x0 - RADIUS, o.x1 + RADIUS);
+                } else {
+                    p[0] = cx + (dx / d) * RADIUS;
+                    p[2] = cz + (dz / d) * RADIUS;
+                }
+            }
+        }
+        p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
+        p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
+    }
+
+    // ---- sizing ----
+    let quality = 1;
+    let cssW = 360;
+    let cssH = 480;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let proj: Mat4 = perspective(FOV, 1, 0.05, 40);
+
+    function resize() {
+        const rect = canvas.getBoundingClientRect();
+        cssW = Math.max(160, Math.round(rect.width));
+        cssH = Math.max(160, Math.round(rect.height));
+        const maxPixels = 1500000;
+        let w = Math.round(cssW * dpr * quality);
+        let h = Math.round(cssH * dpr * quality);
+        const px = w * h;
+        if (px > maxPixels) {
+            const k = Math.sqrt(maxPixels / px);
+            w = Math.round(w * k);
+            h = Math.round(h * k);
+        }
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+        }
+        proj = perspective(FOV, cssW / cssH, 0.05, 40);
+    }
+
+    // ---- ink ----
+    function rebuildInk() {
+        inkQuads = [];
+        const slots = room.decals;
+        for (let i = 0; i < inkWords.length && i < slots.length; i++) {
+            const text = inkWords[i];
+            if (!text) continue;
+            const slot = slots[i];
+            const key = slot.w + 'x' + slot.h;
+            let mesh = inkMeshCache.get(key);
+            if (!mesh) {
+                const m = upload(gl, planeGeom(slot.w, slot.h));
+                if (!m) continue;
+                inkMeshCache.set(key, m);
+                mesh = m;
+            }
+            inkQuads.push({
+                id: 'ink-' + i,
+                text,
+                mesh,
+                model: trs(slot.pos, slot.rotY),
+                center: slot.pos,
+                half: [slot.w / 2, slot.h / 2, 0.05],
+            });
+        }
+        needsInkRebuild = false;
+    }
+
+    function propModel(prop: Prop): Mat4 {
+        const moved = prop.from !== undefined && stage >= prop.from;
+        const at = moved && prop.to ? prop.to : prop.at;
+        return trs(at, 0);
+    }
+
+    // ---- drawing ----
+    function bindTex(t: WebGLTexture | undefined) {
+        if (t) gl.bindTexture(gl.TEXTURE_2D, t);
+    }
+
+    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3) {
+        gl.useProgram(lit);
+        gl.uniformMatrix4fv(L.proj, false, p);
+        gl.uniformMatrix4fv(L.view, false, v);
+        gl.uniform3fv(L.cam, camPos);
+        gl.uniform3fv(L.lampPos, room.lamp.pos);
+        gl.uniform3fv(L.lampDir, norm(room.lamp.dir));
+        gl.uniform3f(L.lampColor, 2.6, 2.2, 1.6);
+        gl.uniform1f(L.lampRange, 10.5);
+        gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
+        gl.uniform3f(L.winColor, 0.7, 0.82, 1.05);
+        gl.uniform3f(L.amb, 0.82, 0.84, 0.9);
+        gl.uniform3f(L.fog, 0.07, 0.075, 0.085);
+
+        const drawPart = (part: Part, mesh: Mesh | null, model: Mat4) => {
+            if (!mesh) return;
+            gl.uniformMatrix4fv(L.model, false, model);
+            gl.uniform3fv(L.tint, part.tint);
+            gl.uniform1f(L.shine, part.shine || 0);
+            bindTex(texCache.get(part.tex));
+            gl.bindVertexArray(mesh.vao);
+            gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+        };
+        const I = trs([0, 0, 0]);
+        for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
+        for (const p of propMeshes) drawPart(p.prop.part, p.mesh, propModel(p.prop));
+    }
+
+    function drawInk(p: Mat4, v: Mat4, camPos: Vec3) {
+        if (!inkQuads.length) return;
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
+        gl.uniform3f(F.tint, 1, 1, 1);
+        gl.uniform1f(F.alpha, 1);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        for (const q of inkQuads) {
+            const t = inkTexture(q.text);
+            gl.uniformMatrix4fv(F.model, false, q.model);
+            bindTex(t || undefined);
+            gl.bindVertexArray(q.mesh.vao);
+            gl.drawElements(gl.TRIANGLES, q.mesh.count, gl.UNSIGNED_SHORT, 0);
+        }
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+    }
+
+    function drawContacts(p: Mat4, v: Mat4, camPos: Vec3) {
+        if (!shadowMesh) return;
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
+        gl.uniform3f(F.tint, 0, 0, 0);
+        gl.uniform1f(F.alpha, 0.55);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        bindTex(texCache.get('shadow'));
+        for (const c of room.contacts) {
+            // a unit plane laid flat, scaled to the footprint under each piece of furniture
+            const mm = new Float32Array(16);
+            mm[0] = c.w;
+            mm[5] = 1;
+            mm[10] = c.d;
+            mm[12] = c.pos[0];
+            mm[13] = 0.014;
+            mm[14] = c.pos[2];
+            mm[15] = 1;
+            gl.uniformMatrix4fv(F.model, false, mm);
+            gl.bindVertexArray(shadowMesh.vao);
+            gl.drawElements(gl.TRIANGLES, shadowMesh.count, gl.UNSIGNED_SHORT, 0);
+        }
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+    }
+
+    function drawMirror(p: Mat4, v: Mat4, camPos: Vec3, reflMat: Mat4) {
+        if (!mirrorMesh) return;
+        gl.useProgram(mirrorProg);
+        gl.uniformMatrix4fv(M.proj, false, p);
+        gl.uniformMatrix4fv(M.view, false, v);
+        gl.uniformMatrix4fv(M.model, false, trs([0.45, 1.52, 2.33]));
+        gl.uniformMatrix4fv(M.refl, false, reflMat);
+        gl.uniform3fv(M.cam, camPos);
+        gl.uniform3fv(M.fog, [0.09, 0.095, 0.11]);
+        gl.uniform3f(M.tint, 1, 1, 1);
+        gl.activeTexture(gl.TEXTURE1);
+        bindTex(reflTex || undefined);
+        gl.uniform1i(M.reflTex, 1);
+        gl.activeTexture(gl.TEXTURE0);
+        bindTex(texCache.get('grime'));
+        gl.uniform1i(M.tex, 0);
+        gl.bindVertexArray(mirrorMesh.vao);
+        gl.drawElements(gl.TRIANGLES, mirrorMesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    const BIAS = new Float32Array([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
+
+    function render() {
+        const camPos = eyePos;
+        const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
+
+        // reflection pass
+        const mp = room.mirror.plane;
+        const mn = room.mirror.normal;
+        const eyeR = reflectPoint(eyePos, mp, mn);
+        const tgt = add(eyePos, forward(yaw, pitch));
+        const tgtR = reflectPoint(tgt, mp, mn);
+        const upR = reflectPoint([0, 1, 0], [0, 0, 0], mn);
+        const viewR = lookAt(eyeR, tgtR, upR);
+        const reflMat = mul(BIAS, mul(proj, viewR));
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, reflFbo);
+        gl.viewport(0, 0, REFL_SIZE, REFL_SIZE);
+        gl.clearColor(0.07, 0.075, 0.085, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+        gl.enable(gl.DEPTH_TEST);
+        drawLitScene(proj, viewR, eyeR);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        // main pass
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.07, 0.075, 0.085, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        drawLitScene(proj, view, camPos);
+        drawMirror(proj, view, camPos, reflMat);
+        drawContacts(proj, view, camPos);
+        drawInk(proj, view, camPos);
+        gl.bindVertexArray(null);
+    }
+
+    // ---- loop ----
+    let raf = 0;
+    let last = 0;
+    let frames = 0;
+    let acc = 0;
+    let fps = 0;
+    let samples = 0;
+
+    function step(now: number) {
+        const dt = last ? Math.min((now - last) / 1000, 0.06) : 0.016;
+        last = now;
+        acc += dt;
+        frames++;
+        if (frames >= 30) {
+            fps = frames / acc;
+            frames = 0;
+            acc = 0;
+            opts.onFps?.(fps);
+            if (samples++ > 1) {
+                if (fps < 42 && quality > 0.6) {
+                    quality = Math.max(0.6, quality - 0.15);
+                    resize();
+                } else if (fps > 57 && quality < 1) {
+                    quality = Math.min(1, quality + 0.1);
+                    resize();
+                }
+            }
+        }
+
+        if (blendTo && blendFrom) {
+            blend = Math.min(1, blend + dt / 0.42);
+            const t = blend * blend * (3 - 2 * blend);
+            eyePos = [
+                blendFrom.eye[0] + (blendTo.eye[0] - blendFrom.eye[0]) * t,
+                blendFrom.eye[1] + (blendTo.eye[1] - blendFrom.eye[1]) * t,
+                blendFrom.eye[2] + (blendTo.eye[2] - blendFrom.eye[2]) * t,
+            ];
+            yaw = blendFrom.yaw + (blendTo.yaw - blendFrom.yaw) * t;
+            pitch = blendFrom.pitch + (blendTo.pitch - blendFrom.pitch) * t;
+            if (blend >= 1) {
+                blendFrom = null;
+                blendTo = null;
+            }
+        } else if (!inspectTarget) {
+            // walking
+            let dx = 0;
+            let dz = 0;
+            if (Math.abs(moveX) > 0.02 || Math.abs(moveY) > 0.02) {
+                const f = norm([Math.sin(yaw), 0, -Math.cos(yaw)]);
+                const r = norm([Math.cos(yaw), 0, Math.sin(yaw)]);
+                dx = r[0] * moveX + f[0] * moveY;
+                dz = r[2] * moveX + f[2] * moveY;
+                const l = Math.hypot(dx, dz);
+                if (l > 1) {
+                    dx /= l;
+                    dz /= l;
+                }
+                walkTo = null;
+                pendingPick = null;
+            } else if (walkTo) {
+                const d = Math.hypot(walkTo[0] - eyePos[0], walkTo[2] - eyePos[2]);
+                if (d < 0.18) {
+                    walkTo = null;
+                } else {
+                    dx = (walkTo[0] - eyePos[0]) / d;
+                    dz = (walkTo[2] - eyePos[2]) / d;
+                    if (d < 0.6) {
+                        dx *= d / 0.6;
+                        dz *= d / 0.6;
+                    }
+                }
+            }
+            if (dx || dz) {
+                const p: Vec3 = [eyePos[0] + dx * SPEED * dt, EYE_H, eyePos[2] + dz * SPEED * dt];
+                collide(p);
+                eyePos = p;
+                walking = { eye: eyePos, yaw, pitch };
+            }
+            if (pendingPick && walkTo === null) {
+                const id = pendingPick;
+                pendingPick = null;
+                openInspect(id);
+            }
+        }
+
+        render();
+        raf = requestAnimationFrame(step);
+    }
+
+    function openInspect(id: string) {
+        const hot = room.hots.filter((h) => h.id === id)[0];
+        if (!hot) return;
+        const look = hot.look;
+        const dir = norm(sub(hot.eye, look));
+        inspectTarget = { id, center: look, eye: hot.eye, look };
+        blendFrom = { eye: eyePos, yaw, pitch };
+        blendTo = {
+            eye: hot.eye,
+            yaw: Math.atan2(dir[0], -dir[2]),
+            pitch: Math.asin(clamp(dir[1], -0.99, 0.99)),
+        };
+        blend = 0;
+        opts.onPick(id);
+    }
+
+    function leaveInspect() {
+        if (!inspectTarget) return;
+        inspectTarget = null;
+        const dir = norm(sub(walking.eye, [walking.eye[0], walking.eye[1], walking.eye[2] - 1]));
+        blendFrom = { eye: eyePos, yaw, pitch };
+        blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
+        blend = 0;
+        void dir;
+    }
+
+    // ---- input ----
+    let dragging = false;
+    let dragStart = { x: 0, y: 0, t: 0 };
+    let lastPtr = { x: 0, y: 0 };
+    let moved = 0;
+
+    function onDown(e: PointerEvent) {
+        dragging = true;
+        moved = 0;
+        dragStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+        lastPtr = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture?.(e.pointerId);
+    }
+    function onMove(e: PointerEvent) {
+        if (!dragging) return;
+        const dx = e.clientX - lastPtr.x;
+        const dy = e.clientY - lastPtr.y;
+        lastPtr = { x: e.clientX, y: e.clientY };
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (moved < 6) return;
+        if (inspectTarget) {
+            // orbit the object
+            const rad = len(sub(eyePos, inspectTarget.center));
+            let y = yaw + dx * 0.006;
+            let p = clamp(pitch - dy * 0.006, -1.1, 1.1);
+            const dir = forward(y, p);
+            const next = add(inspectTarget.center, mulS(dir, -rad));
+            if (next[1] > 0.25 && next[1] < 2.45) {
+                eyePos = next;
+                yaw = y;
+                pitch = p;
+            }
+        } else {
+            yaw += dx * 0.0045;
+            pitch = clamp(pitch - dy * 0.0045, -1.15, 1.15);
+            walking = { eye: eyePos, yaw, pitch };
+        }
+    }
+    function onUp(e: PointerEvent) {
+        if (!dragging) return;
+        dragging = false;
+        const dt = performance.now() - dragStart.t;
+        if (moved < 12 && dt < 700) handleTap(e.clientX, e.clientY);
+    }
+
+    function rayFrom(clientX: number, clientY: number): { o: Vec3; d: Vec3 } {
+        const rect = canvas.getBoundingClientRect();
+        const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+        const f = forward(yaw, pitch);
+        const r = norm(cross(f, [0, 1, 0]));
+        const u = cross(r, f);
+        const tanY = Math.tan(FOV / 2);
+        const aspect = rect.width / rect.height;
+        const d = norm(add(f, add(mulS(r, nx * tanY * aspect), mulS(u, ny * tanY))));
+        return { o: eyePos, d };
+    }
+
+    function hitBox(o: Vec3, d: Vec3, c: Vec3, h: Vec3): number | null {
+        let tmin = 0;
+        let tmax = 1000;
+        for (let i = 0; i < 3; i++) {
+            if (Math.abs(d[i]) < 1e-6) {
+                if (o[i] < c[i] - h[i] || o[i] > c[i] + h[i]) return null;
+            } else {
+                const t1 = (c[i] - h[i] - o[i]) / d[i];
+                const t2 = (c[i] + h[i] - o[i]) / d[i];
+                const lo = Math.min(t1, t2);
+                const hi = Math.max(t1, t2);
+                tmin = Math.max(tmin, lo);
+                tmax = Math.min(tmax, hi);
+                if (tmin > tmax) return null;
+            }
+        }
+        return tmin > 0 ? tmin : null;
+    }
+
+    function handleTap(cx: number, cy: number) {
+        if (inspectTarget) return;
+        const { o, d } = rayFrom(cx, cy);
+        let best: { id: string; t: number } | null = null;
+        for (const h of room.hots) {
+            const t = hitBox(o, d, h.center, h.half);
+            if (t !== null && (!best || t < best.t)) best = { id: h.id, t };
+        }
+        for (const q of inkQuads) {
+            const t = hitBox(o, d, q.center, q.half);
+            if (t !== null && (!best || t < best.t)) best = { id: q.id, t };
+        }
+        if (best) {
+            const hot = room.hots.filter((h) => h.id === best!.id)[0];
+            const target = hot ? hot.center : inkQuads.filter((q) => q.id === best!.id)[0].center;
+            const dist = len(sub(target, eyePos));
+            if (dist < 2.0) {
+                if (hot) openInspect(hot.id);
+                else opts.onPick(best.id);
+            } else {
+                const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);
+                const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
+                const p = stop.slice() as Vec3;
+                collide(p);
+                walkTo = p;
+                pendingPick = hot ? hot.id : null;
+                if (!hot) {
+                    walkTo = p;
+                }
+            }
+            return;
+        }
+        // floor tap: walk there
+        if (Math.abs(d[1]) > 0.15) {
+            const t = (0.02 - o[1]) / d[1];
+            if (t > 0) {
+                const p: Vec3 = [o[0] + d[0] * t, EYE_H, o[2] + d[2] * t];
+                collide(p);
+                walkTo = p;
+                pendingPick = null;
+            }
+        }
+    }
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+
+    const onResize = () => resize();
+    window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+    ro?.observe(canvas);
+
+    resize();
+    raf = requestAnimationFrame(step);
+
+    return {
+        setMove(x: number, y: number) {
+            moveX = x;
+            moveY = y;
+        },
+        setStage(n: number) {
+            stage = clamp(n, 0, 6);
+        },
+        setInk(words: string[]) {
+            const joined = words.join('|');
+            if (joined === inkWords.join('|')) return;
+            inkWords = words.slice();
+            needsInkRebuild = true;
+            rebuildInk();
+            void needsInkRebuild;
+        },
+        inspect(id: string) {
+            openInspect(id);
+        },
+        leave: leaveInspect,
+        fps: () => fps,
+        eye: () => eyePos,
+        project(id: string) {
+            const hot = room.hots.filter((h) => h.id === id)[0];
+            const q = inkQuads.filter((i) => i.id === id)[0];
+            const c = hot ? hot.center : q ? q.center : null;
+            if (!c) return null;
+            const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
+            const m = mul(proj, view);
+            const x = m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12];
+            const y = m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13];
+            const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
+            if (w <= 0) return null;
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: rect.left + ((x / w + 1) / 2) * rect.width,
+                y: rect.top + ((1 - y / w) / 2) * rect.height,
+            };
+        },
+        dispose() {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('resize', onResize);
+            ro?.disconnect();
+            canvas.removeEventListener('pointerdown', onDown);
+            canvas.removeEventListener('pointermove', onMove);
+            canvas.removeEventListener('pointerup', onUp);
+            canvas.removeEventListener('pointercancel', onUp);
+        },
+    };
+}
