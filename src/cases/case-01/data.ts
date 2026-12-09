@@ -1,3 +1,8 @@
+import type { Need, Question, Spot, Witness } from '../types';
+
+export type { Question, Spot, Witness };
+
+/** This flat's own things. Another case has its own list, not this one. */
 export type SpotId =
     | 'door'
     | 'lock'
@@ -12,21 +17,7 @@ export type SpotId =
     | 'mirror'
     | 'window';
 
-export type Spot = {
-    id: SpotId;
-    label: string;
-    note: string;
-    noteAfter?: string;
-    afterWitness?: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    dx: number;
-    dy: number;
-};
-
-export const SPOTS: Spot[] = [
+export const SPOTS: (Spot & { id: SpotId })[] = [
     {
         id: 'door',
         label: 'الباب',
@@ -163,16 +154,6 @@ export const SPOTS: Spot[] = [
         dy: 66,
     },
 ];
-
-export type Question = { id: string; text: string; answer: string; needs?: string };
-
-export type Witness = {
-    id: string;
-    name: string;
-    role: string;
-    intro: string;
-    questions: Question[];
-};
 
 export const WITNESSES: Witness[] = [
     {
@@ -337,5 +318,17 @@ export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = 
     { x: 1466, y: 120, text: 'بصي كويس', rot: -3 },
     { x: 120, y: 214, text: 'مش هو', rot: 2 },
     { x: 918, y: 76, text: 'الحبر مش بينشف', rot: -3 },
+];
+
+/** The dead man's name. The shell prints it; it is this case's fact, not the engine's. */
+export const VICTIM = 'فتحي عبد العال';
+
+/** What the red ink spells, one word per mistake. */
+export const WORDS: string[] = RED_LINES.map((l) => l.text);
+
+/** What has to have been heard before an accusation may start. */
+export const BEFORE_ACCUSE: Need[] = [
+    { said: ['ezzat', 'night'] },
+    { said: ['omsaber', 'light'] },
 ];
 
