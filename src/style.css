@@ -724,7 +724,7 @@ body { background: var(--ds-page); }
     font-weight: 700;
     margin: 6px 0 14px;
     letter-spacing: 0.02em;
-    text-shadow: 0 0 18px rgba(200, 38, 42, 0.25);
+    text-shadow: 0 0 9px rgba(200, 38, 42, 0.1);
 }
 .ri-ink-word.ri-ink-draw {
     animation: ri-ink-draw 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
