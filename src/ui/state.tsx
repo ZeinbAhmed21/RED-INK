@@ -33,10 +33,13 @@ export const EMPTY: Save = {
     witness: null,
 };
 
+/** A change to the save: fields to merge, or a function of the save as it stands. */
+export type Patch = Partial<Save> | ((prev: Save) => Partial<Save>);
+
 type Ctx = {
     save: Save;
     ready: boolean;
-    patch: (p: Partial<Save>) => void;
+    patch: (p: Patch) => void;
     reset: () => void;
     seenSpot: (id: string) => void;
     askedFor: (id: string) => string[];
@@ -47,12 +50,14 @@ const GameCtx = createContext<Ctx | null>(null);
 export function GameProvider({ children }: { children: React.ReactNode }) {
     const [save, setSave, ready] = useStoredSave<Save>('redink.save.v1', EMPTY);
 
-    const patch = (p: Partial<Save>) => {
-        setSave({ ...save, ...p });
+    // built on the save as it stands, not on the one this render was drawn from: two
+    // changes in the same tap both land
+    const patch = (p: Patch) => {
+        setSave((prev) => ({ ...prev, ...(typeof p === 'function' ? p(prev) : p) }));
     };
 
     const reset = () => {
-        setSave({ ...EMPTY, sound: save.sound, text: save.text });
+        setSave((prev) => ({ ...EMPTY, sound: prev.sound, text: prev.text }));
     };
 
     const value = useMemo<Ctx>(
@@ -62,8 +67,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             patch,
             reset,
             seenSpot: (id: string) => {
-                if (save.seen.indexOf(id) >= 0) return;
-                patch({ seen: save.seen.concat([id]) });
+                patch((prev) => (prev.seen.indexOf(id) >= 0 ? {} : { seen: prev.seen.concat([id]) }));
             },
             askedFor: (id: string) => save.asked[id] || [],
         }),
