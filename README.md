@@ -77,4 +77,3 @@ Code, file names, folder names, comments, commit messages and this README are En
 
 The project is built by the hosted File builder, which bundles the source into one page.
 No local build toolchain is committed yet.
-
