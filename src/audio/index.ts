@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -196,6 +196,9 @@ export function play(kind: Kind) {
         } else if (kind === 'keyWall') {
             hit(c, 2400, 2.5, 0.05, 0.006);
             window.setTimeout(() => hit(c, 1800, 2.2, 0.05, 0.005), 140);
+        } else if (kind === 'gap') {
+            blip(c, 58, 3.4, 0.055, 'sine', 41);
+            window.setTimeout(() => hit(c, 240, 0.8, 0.45, 0.02), 240);
         } else if (kind === 'bolt') {
             hit(c, 900, 1.1, 0.3, 0.05);
             window.setTimeout(() => hit(c, 420, 1.6, 0.16, 0.045), 120);
