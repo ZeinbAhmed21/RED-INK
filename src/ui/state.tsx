@@ -16,6 +16,8 @@ export type Save = {
     sound: boolean;
     text: TextSize;
     witness: string | null;
+    /** the flat has already changed once; it does not change again */
+    gap: boolean;
 };
 
 export const EMPTY: Save = {
@@ -31,6 +33,7 @@ export const EMPTY: Save = {
     sound: true,
     text: 'md',
     witness: null,
+    gap: false,
 };
 
 /** A change to the save: fields to merge, or a function of the save as it stands. */
