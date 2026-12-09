@@ -227,6 +227,19 @@ export function buildRoom(): Room {
             { pos: [-1.3, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
         ],
         mirror: { geom: mirrorGeom, plane: [0.45, 1.52, D - 0.07], normal: [0, 0, -1] },
+        // where the player may walk: the floor of this flat, minus the furniture in it
+        walk: {
+            bounds: { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 },
+            obstacles: [
+                { x0: -1.08, z0: 0.18, x1: 0.48, z1: 1.02 }, // desk
+                { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 }, // chair
+                { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 }, // wardrobe
+                { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 }, // dresser
+                { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 }, // shelf
+            ],
+        },
+        // the player comes in at the door and faces into the room
+        spawn: { at: [0.15, -1.72], yaw: Math.PI, pitch: -0.04 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },

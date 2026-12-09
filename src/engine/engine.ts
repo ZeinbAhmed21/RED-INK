@@ -1,4 +1,4 @@
-import { add, clamp, cross, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
+import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
 import type { Mat4, Vec3 } from './math';
 import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
 import type { Geom, Mesh } from './gl';
@@ -67,6 +67,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         amb: gl.getUniformLocation(lit, 'uAmb'),
         fog: gl.getUniformLocation(lit, 'uFog'),
         shine: gl.getUniformLocation(lit, 'uShine'),
+        clip: gl.getUniformLocation(lit, 'uClip'),
     };
     const F = {
         proj: gl.getUniformLocation(flat, 'uProj'),
@@ -159,9 +160,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     // ---- camera state ----
-    let eyePos: Vec3 = [0.15, EYE_H, -1.72];
-    let yaw = Math.PI;
-    let pitch = -0.04;
+    let eyePos: Vec3 = [room.spawn.at[0], EYE_H, room.spawn.at[1]];
+    let yaw = room.spawn.yaw;
+    let pitch = room.spawn.pitch;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
@@ -177,16 +178,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let stage = 0;
     let inkWords: string[] = [];
     let inkQuads: InkQuad[] = [];
-    let needsInkRebuild = true;
 
-    const obstacles: { x0: number; z0: number; x1: number; z1: number }[] = [
-        { x0: -1.08, z0: 0.18, x1: 0.48, z1: 1.02 },
-        { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 },
-        { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 },
-        { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 },
-        { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 },
-    ];
-    const BOUND = { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 };
+    // where the player may walk, and what they cannot walk through: the room declares it,
+    // because it is the room's furniture and the room's walls, not the engine's
+    const obstacles = room.walk.obstacles;
+    const BOUND = room.walk.bounds;
     const RADIUS = 0.3;
 
     function collide(p: Vec3) {
@@ -259,10 +255,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 mesh,
                 model: trs(slot.pos, slot.rotY),
                 center: slot.pos,
-                half: [slot.w / 2, slot.h / 2, 0.05],
+                // the tap box follows the slot's own angle: a word on a side wall runs
+                // along z, so a box measured only in x would miss both its ends
+                half: [
+                    (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
+                    slot.h / 2,
+                    (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
+                ],
             });
         }
-        needsInkRebuild = false;
     }
 
     function propModel(prop: Prop): Mat4 {
@@ -276,11 +277,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (t) gl.bindTexture(gl.TEXTURE_2D, t);
     }
 
-    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3) {
+    function drawLitScene(p: Mat4, v: Mat4, camPos: Vec3, clip: [number, number, number, number]) {
         gl.useProgram(lit);
         gl.uniformMatrix4fv(L.proj, false, p);
         gl.uniformMatrix4fv(L.view, false, v);
         gl.uniform3fv(L.cam, camPos);
+        gl.uniform4fv(L.clip, clip);
         gl.uniform3fv(L.lampPos, room.lamp.pos);
         gl.uniform3fv(L.lampDir, norm(room.lamp.dir));
         gl.uniform3f(L.lampColor, 2.6, 2.2, 1.6);
@@ -366,7 +368,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.useProgram(mirrorProg);
         gl.uniformMatrix4fv(M.proj, false, p);
         gl.uniformMatrix4fv(M.view, false, v);
-        gl.uniformMatrix4fv(M.model, false, trs([0.45, 1.52, 2.33]));
+        // the case says where the glass is and which way it faces. The quad is built
+        // facing +z, so it is turned to face the way the room's normal points; without
+        // that turn it faces into the wall and the renderer culls it as a back face.
+        const n = norm(room.mirror.normal);
+        gl.uniformMatrix4fv(M.model, false, trs(room.mirror.plane, Math.atan2(n[0], n[2])));
         gl.uniformMatrix4fv(M.refl, false, reflMat);
         gl.uniform3fv(M.cam, camPos);
         gl.uniform3fv(M.fog, [0.09, 0.095, 0.11]);
@@ -382,6 +388,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
     const BIAS = new Float32Array([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
+    // a clip plane far enough away that the main pass drops nothing
+    const NO_CLIP: [number, number, number, number] = [0, 0, 0, -1e9];
 
     function render() {
         const camPos = eyePos;
@@ -389,7 +397,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
         // reflection pass
         const mp = room.mirror.plane;
-        const mn = room.mirror.normal;
+        const mn = norm(room.mirror.normal);
         const eyeR = reflectPoint(eyePos, mp, mn);
         const tgt = add(eyePos, forward(yaw, pitch));
         const tgtR = reflectPoint(tgt, mp, mn);
@@ -404,14 +412,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.enable(gl.CULL_FACE);
         gl.cullFace(gl.BACK);
         gl.enable(gl.DEPTH_TEST);
-        drawLitScene(proj, viewR, eyeR);
+        // the reflected eye sits behind the mirror, outside the room, so the wall the
+        // mirror hangs on is the first thing it would see. Drop everything on the far
+        // side of the glass and the reflection is the room again.
+        const clip: [number, number, number, number] = [mn[0], mn[1], mn[2], dot(mp, mn)];
+        drawLitScene(proj, viewR, eyeR, clip);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
         // main pass
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawLitScene(proj, view, camPos);
+        drawLitScene(proj, view, camPos, NO_CLIP);
         drawMirror(proj, view, camPos, reflMat);
         drawContacts(proj, view, camPos);
         drawInk(proj, view, camPos);
@@ -526,11 +538,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function leaveInspect() {
         if (!inspectTarget) return;
         inspectTarget = null;
-        const dir = norm(sub(walking.eye, [walking.eye[0], walking.eye[1], walking.eye[2] - 1]));
         blendFrom = { eye: eyePos, yaw, pitch };
         blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
         blend = 0;
-        void dir;
     }
 
     // ---- input ----
@@ -636,9 +646,6 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 collide(p);
                 walkTo = p;
                 pendingPick = hot ? hot.id : null;
-                if (!hot) {
-                    walkTo = p;
-                }
             }
             return;
         }
@@ -679,9 +686,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const joined = words.join('|');
             if (joined === inkWords.join('|')) return;
             inkWords = words.slice();
-            needsInkRebuild = true;
             rebuildInk();
-            void needsInkRebuild;
         },
         inspect(id: string) {
             openInspect(id);
@@ -714,6 +719,29 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.removeEventListener('pointermove', onMove);
             canvas.removeEventListener('pointerup', onUp);
             canvas.removeEventListener('pointercancel', onUp);
+            // the room screen is mounted again every time the player comes back to it, and
+            // a browser only keeps a handful of live contexts. Everything this engine made
+            // is given back here, and the context is dropped rather than left to the GC.
+            const killMesh = (mesh: Mesh | null) => {
+                if (!mesh) return;
+                gl.deleteVertexArray(mesh.vao);
+                for (const b of mesh.bufs) gl.deleteBuffer(b);
+            };
+            for (const m of staticMeshes) killMesh(m.mesh);
+            for (const m of propMeshes) killMesh(m.mesh);
+            killMesh(mirrorMesh);
+            killMesh(shadowMesh);
+            for (const m of inkMeshCache.values()) killMesh(m);
+            inkMeshCache.clear();
+            for (const t of texCache.values()) gl.deleteTexture(t);
+            texCache.clear();
+            gl.deleteTexture(reflTex);
+            gl.deleteFramebuffer(reflFbo);
+            gl.deleteRenderbuffer(depthBuf);
+            gl.deleteProgram(lit);
+            gl.deleteProgram(flat);
+            gl.deleteProgram(mirrorProg);
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
         },
     };
 }
