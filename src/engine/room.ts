@@ -37,11 +37,17 @@ export type Prop = {
 /** A rectangle on the floor, in the room's own metres. */
 export type Footprint = { x0: number; z0: number; x1: number; z1: number };
 
+/** A solid piece that stops a tap: whatever sits behind one of these cannot be tapped through
+ *  it. A room with more than one space in it needs them, or a tap reaches the far room. */
+export type Blocker = { center: Vec3; half: Vec3 };
+
 /** What the engine needs to draw a place. Nothing here names a case or a character. */
 export type Room = {
     parts: Part[];
     props: Prop[];
     hots: Hot[];
+    /** walls and other solid pieces: a tap never reaches past one of them */
+    blockers?: Blocker[];
     decals: DecalSlot[];
     mirror: { geom: Geom; plane: Vec3; normal: Vec3 };
     contacts: { pos: Vec3; w: number; d: number }[];

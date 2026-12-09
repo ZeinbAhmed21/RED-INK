@@ -70,6 +70,25 @@ export function buildRoom(): Room {
         addBox(metal, [cx - 0.01, winY0 + 0.21, -D + 0.155], [cx + 0.07, winY0 + 0.23, -D + 0.16], 0.1);
     }
 
+    // the shop's sign over the window, painted board and all
+    addBox(wood, [winX0 - 0.1, 2.12, -D + 0.02], [winX1 + 0.1, 2.58, -D + 0.09], 0.35);
+    addBox(paper, [winX0 + 0.02, 2.2, -D + 0.09], [winX1 - 0.02, 2.5, -D + 0.095], 0.4);
+
+    // shelves of stock on the front of the west wall, and the boxes that came in with it
+    for (const y of [1.15, 1.62]) {
+        addBox(wood, [-W, y, -2.55], [-W + 0.42, y + 0.05, -1.55], 0.35);
+        addBox(wood, [-W, y - 0.28, -2.5], [-W + 0.04, y, -2.45], 0.3);
+        addBox(wood, [-W, y - 0.28, -1.65], [-W + 0.04, y, -1.6], 0.3);
+        for (let i = 0; i < 4; i++) {
+            const z = -2.44 + i * 0.24;
+            addBox(brass, [-W + 0.08, y + 0.05, z], [-W + 0.34, y + 0.27, z + 0.16], 0.2);
+            addBox(paper, [-W + 0.1, y + 0.08, z + 0.16], [-W + 0.32, y + 0.24, z + 0.165], 0.3);
+        }
+    }
+    addBox(fabric, [-1.95, 0, -3.0], [-1.35, 0.42, -2.55], 0.4);
+    addBox(fabric, [-1.9, 0.42, -2.98], [-1.42, 0.74, -2.6], 0.4);
+    addBox(paper, [-1.93, 0.74, -2.96], [-1.39, 0.76, -2.62], 0.35);
+
     // ---- the partition between the shop and the back room, with its opening ----
     const partZ = 1.0;
     addBox(plaster, [-W, 0, partZ], [-0.7, H, partZ + 0.12], plasterTile);
@@ -167,11 +186,17 @@ export function buildRoom(): Room {
 
     // the wall clock: hung on the partition, and it comes down when the shop has had enough
     const clockGeom = emptyGeom();
-    addBox(clockGeom, [-0.2, -0.2, -0.045], [0.2, 0.2, 0.045], 0.3);
-    addBox(paper, [-0.18, -0.18, -0.052], [0.18, 0.18, -0.045], 0.3);
-    addBox(metal, [-0.012, -0.012, -0.056], [0.012, 0.012, -0.052], 0.1);
-    addBox(metal, [-0.01, 0.0, -0.056], [0.01, 0.15, -0.052], 0.1); // the long hand, near the top
-    addBox(metal, [-0.01, 0.0, -0.056], [-0.11, 0.012, -0.052], 0.1); // the short hand, to the left
+    addBox(clockGeom, [-0.28, -0.28, -0.05], [0.28, 0.28, 0.05], 0.3); // the case
+    addBox(clockGeom, [-0.25, -0.25, -0.058], [0.25, 0.25, -0.05], 0.3); // the face
+    addBox(clockGeom, [-0.015, -0.015, -0.062], [0.015, 0.015, -0.058], 0.1); // the boss
+    addBox(clockGeom, [-0.012, 0.0, -0.062], [0.012, 0.2, -0.058], 0.1); // the long hand, near the top
+    addBox(clockGeom, [-0.012, 0.0, -0.062], [-0.15, 0.012, -0.058], 0.1); // the short hand, to the left
+    for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const cx = Math.sin(a) * 0.21;
+        const cy = Math.cos(a) * 0.21;
+        addBox(clockGeom, [cx - 0.008, cy - 0.008, -0.061], [cx + 0.008, cy + 0.008, -0.058], 0.1);
+    }
 
     const mirrorGeom = emptyGeom();
     addQuad(
@@ -183,9 +208,9 @@ export function buildRoom(): Room {
 
     return {
         parts: [
-            { geom: plaster, tex: 'plaster', tint: [1, 1, 1] },
-            { geom: floor, tex: 'floor', tint: [1, 1, 1] },
-            { geom: wood, tex: 'wood', tint: [1, 1, 1], shine: 0.12 },
+            { geom: plaster, tex: 'plaster', tint: [1.16, 1.14, 1.1] },
+            { geom: floor, tex: 'floor', tint: [1.1, 1.08, 1.04] },
+            { geom: wood, tex: 'wood', tint: [1.08, 1.06, 1.02], shine: 0.12 },
             { geom: brass, tex: 'brass', tint: [1, 1, 1], shine: 0.8 },
             { geom: fabric, tex: 'fabric', tint: [1, 1, 1] },
             { geom: metal, tex: 'metal', tint: [1, 1, 1], shine: 0.4 },
@@ -211,8 +236,8 @@ export function buildRoom(): Room {
             },
             // the clock on the partition, down on the floor when the shop has had enough
             {
-                part: { geom: clockGeom, tex: 'brass', tint: [1, 1, 1], shine: 0.7 },
-                at: [0.9, 2.05, 0.9],
+                part: { geom: clockGeom, tex: 'brass', tint: [1.35, 1.28, 1.05], shine: 0.7 },
+                at: [0.95, 1.92, 0.9],
                 from: 5,
                 to: [0.9, 0.05, 0.62],
             },
@@ -220,7 +245,7 @@ export function buildRoom(): Room {
         hots: [
             { id: 'door', center: [-1.6, 1.1, -D + 0.05], half: [0.5, 1.06, 0.08], eye: [-1.6, 1.4, -2.15], look: [-1.6, 1.1, -D + 0.05] },
             { id: 'window', center: [1.0, 1.45, -D + 0.06], half: [0.92, 0.6, 0.1], eye: [1.0, 1.5, -1.75], look: [1.0, 1.4, -D + 0.06] },
-            { id: 'clock', center: [0.9, 2.05, 0.92], half: [0.22, 0.22, 0.1], eye: [0.9, 1.95, 0.12], look: [0.9, 2.05, 0.92] },
+            { id: 'clock', center: [0.95, 1.92, 0.92], half: [0.3, 0.3, 0.1], eye: [0.95, 1.8, 0.1], look: [0.95, 1.92, 0.92] },
             { id: 'bench', center: [-2.0, 0.95, -0.4], half: [0.42, 0.14, 0.92], eye: [-0.75, 1.5, -0.4], look: [-2.0, 0.95, -0.4] },
             { id: 'drawer', center: [-1.58, 0.58, -0.5], half: [0.12, 0.16, 0.28], eye: [-0.6, 1.2, -0.5], look: [-1.58, 0.58, -0.5] },
             { id: 'stool', center: [-1.15, 0.46, -0.4], half: [0.22, 0.3, 0.22], eye: [-0.55, 1.25, -0.15], look: [-1.15, 0.46, -0.4] },
@@ -230,6 +255,15 @@ export function buildRoom(): Room {
             { id: 'stair', center: [W - 0.03, 1.1, 2.3], half: [0.09, 1.06, 0.44], eye: [1.15, 1.4, 2.3], look: [W - 0.03, 1.1, 2.3] },
             { id: 'body', center: [0.55, 0.22, 2.2], half: [0.46, 0.34, 0.72], eye: [0.0, 1.35, 0.9], look: [0.55, 0.2, 2.1] },
             { id: 'wrist', center: [-0.01, 0.11, 1.66], half: [0.16, 0.12, 0.16], eye: [-0.2, 0.9, 1.3], look: [-0.01, 0.11, 1.66] },
+        ],
+        // the shop is two rooms behind one partition, so a tap must not read through a wall
+        blockers: [
+            { center: [0, H / 2, -D - 0.06], half: [W + 0.12, H / 2, 0.06] }, // the street wall
+            { center: [0, H / 2, D + 0.06], half: [W + 0.12, H / 2, 0.06] }, // the back wall
+            { center: [-W - 0.06, H / 2, 0], half: [0.06, H / 2, D] }, // the west wall
+            { center: [W + 0.06, H / 2, 0], half: [0.06, H / 2, D] }, // the east wall
+            { center: [-W / 2 - 0.35, H / 2, partZ + 0.06], half: [W / 2 - 0.35, H / 2, 0.06] },
+            { center: [W / 2 + 0.15, H / 2, partZ + 0.06], half: [W / 2 - 0.15, H / 2, 0.06] },
         ],
         // slot 0 is the mirror; 1 to 6 are the short words, at the height of a short woman's hand
         decals: [
@@ -253,7 +287,7 @@ export function buildRoom(): Room {
             ],
         },
         // she comes in off the street and faces down the shop
-        spawn: { at: [-1.55, -2.8], yaw: Math.PI, pitch: -0.04 },
+        spawn: { at: [-1.15, -2.72], yaw: Math.PI, pitch: -0.04 },
         contacts: [
             { pos: [-2.0, 0, -0.4], w: 1.0, d: 1.9 },
             { pos: [2.1, 0, -1.0], w: 0.8, d: 1.7 },
@@ -261,6 +295,6 @@ export function buildRoom(): Room {
             { pos: [0.55, 0, 2.2], w: 1.0, d: 1.2 },
         ],
         lamp: { pos: [0.1, 2.62, -0.4], dir: [0, -1, 0] },
-        fill: { pos: [-1.6, 1.5, -0.5], color: [0.95, 0.68, 0.42], range: 3.0 },
+        fill: { pos: [0.6, 1.1, 1.9], color: [0.95, 0.68, 0.42], range: 3.6 },
     };
 }

@@ -732,6 +732,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function pickAt(cx: number, cy: number): { id: string; t: number } | null {
         const { o, d } = rayFrom(cx, cy);
         let best: { id: string; t: number; v: number } | null = null;
+        // how far the ray gets before it runs into something solid: nothing past that can be
+        // tapped, so a room with a wall in the middle of it does not hand out the far side
+        let blockT = Infinity;
+        if (room.blockers) {
+            for (const b of room.blockers) {
+                const bt = hitBox(o, d, b.center, b.half);
+                if (bt !== null && bt < blockT) blockT = bt;
+            }
+        }
         const tighter = (t: number | null, half: Vec3) => {
             if (t === null) return false;
             const v = half[0] * half[1] * half[2];
@@ -742,10 +751,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         };
         for (const h of room.hots) {
             const t = hitBox(o, d, h.center, h.half);
+            if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
         for (const q of inkQuads) {
             const t = hitBox(o, d, q.center, q.half);
+            if (t !== null && t > blockT) continue;
             if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
         }
         return best ? { id: best.id, t: best.t } : null;
