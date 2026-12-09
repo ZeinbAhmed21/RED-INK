@@ -89,4 +89,3 @@ export function needMet(need: { spot?: string; said?: [string, string] }, save: 
 }
 
 export const scaleFor = (t: TextSize) => (t === 'sm' ? 0.92 : t === 'lg' ? 1.18 : 1);
-
