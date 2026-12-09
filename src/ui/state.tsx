@@ -18,6 +18,8 @@ export type CaseSave = {
     witness: string | null;
     /** the room has already changed once; it does not change again */
     gap: boolean;
+    /** she has walked into this case before: the room is not new to her any more */
+    entered?: boolean;
 };
 
 /** What the save holds: the settings, and one case's progress per case number. */

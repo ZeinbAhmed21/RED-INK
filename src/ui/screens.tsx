@@ -404,6 +404,8 @@ export function RoomScreen() {
                     gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
+                    entered={save.entered === true}
+                    onEnter={() => patch({ entered: true })}
                     onFps={showFps ? setFps : undefined}
                 />
                 <div className="ri-bar">

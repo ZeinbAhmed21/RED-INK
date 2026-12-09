@@ -14,6 +14,9 @@ type Props = {
     gap: boolean;
     sound: boolean;
     onSeen: (id: string) => void;
+    /** she has been in this room before: no first walk, no door coming up */
+    entered: boolean;
+    onEnter: () => void;
     onFps?: (n: number) => void;
 };
 
@@ -33,6 +36,9 @@ export function RoomView(props: Props) {
     const stickRef = useRef<HTMLDivElement | null>(null);
     const propsRef = useRef(props);
     propsRef.current = props;
+    // Read once, when the room is built: the animation must not be cancelled halfway by the
+    // save saying she has now walked in.
+    const firstWalk = useRef(props.entered !== true);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -40,8 +46,12 @@ export function RoomView(props: Props) {
         // nothing from the last case's room carries over into this one
         setRoomTone(c.tone || '');
         // The first time she walks into a case the room is not simply there: it comes up out
-        // of the dark, and the air of it arrives before anything else does.
-        if (props.visits <= 1) play('enter');
+        // of the dark, and the air of it arrives before anything else does. It happens once
+        // per case, and coming back from her notes is not walking in for the first time.
+        if (!props.entered) {
+            play('enter');
+            props.onEnter();
+        }
         setNote(null);
         setWiped(false);
         setInspecting(false);
@@ -218,7 +228,7 @@ export function RoomView(props: Props) {
             <div className="ri-stage" ref={wrapRef} style={{ height: stageH }}>
                 <canvas
                     ref={canvasRef}
-                    className={props.visits <= 1 ? 'ri-canvas ri-enter' : 'ri-canvas'}
+                    className={firstWalk.current ? 'ri-canvas ri-enter' : 'ri-canvas'}
                     aria-label={c.roomLabel}
                 />
                 {failed ? (
