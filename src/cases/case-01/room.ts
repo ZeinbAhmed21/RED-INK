@@ -103,7 +103,7 @@ export function buildRoom(): Room {
         addBox(wood, [lx, 0, lz], [lx + 0.06, 0.62, lz + 0.06], 0.3);
     }
     // the open hole the drawer slides out of
-    addBox(metal, [-0.86, 0.46, 0.24], [-0.04, 0.7, 0.27], 0.3);
+    addBox(metal, [-0.02, 0.46, 0.24], [0.34, 0.7, 0.27], 0.3);
 
     // two cups
     addCylinder(metal, -0.62, 0.52, 0.8, 0.88, 0.035, 10, 0.15);
@@ -156,9 +156,9 @@ export function buildRoom(): Room {
 
     // ---- the drawer, pulled out later in the case ----
     const drawerGeom = emptyGeom();
-    addBox(drawerGeom, [-0.41, -0.11, -0.2], [0.41, 0.11, 0.2], 0.4);
-    addBox(drawerGeom, [-0.11, -0.03, 0.19], [0.11, 0.05, 0.24], 0.2);
-    addBox(drawerGeom, [-0.08, 0.0, 0.24], [0.08, 0.03, 0.28], 0.1);
+    addBox(drawerGeom, [-0.17, -0.11, -0.2], [0.17, 0.11, 0.2], 0.4);
+    addBox(drawerGeom, [-0.06, -0.03, 0.19], [0.06, 0.05, 0.24], 0.2);
+    addBox(drawerGeom, [-0.04, 0.0, 0.24], [0.04, 0.03, 0.28], 0.1);
 
     // ---- the mirror on the far wall: a real reflection, drawn by the engine ----
     const mirrorGeom = emptyGeom();
@@ -196,9 +196,9 @@ export function buildRoom(): Room {
             // the drawer, pulled out later in the case
             {
                 part: { geom: drawerGeom, tex: 'wood', tint: [1, 1, 1] },
-                at: [-0.45, 0.58, 0.235],
+                at: [0.16, 0.58, 0.235],
                 from: 3,
-                to: [-0.45, 0.58, -0.025],
+                to: [0.16, 0.58, -0.025],
             },
         ],
         hots: [
@@ -208,7 +208,7 @@ export function buildRoom(): Room {
             { id: 'photo', center: [0.39, 1.66, -D + 0.04], half: [0.24, 0.19, 0.06], eye: [0.39, 1.66, -1.5], look: [0.39, 1.66, -D + 0.04] },
             { id: 'body', center: [-0.32, 0.76, -0.12], half: [0.4, 0.58, 0.34], eye: [-1.9, 1.3, 0.1], look: [-0.34, 1.0, -0.04] },
             { id: 'desk', center: [-0.3, 0.82, 0.6], half: [0.72, 0.12, 0.38], eye: [-0.3, 1.42, 1.62], look: [-0.3, 0.84, 0.6] },
-            { id: 'drawer', center: [-0.45, 0.58, 0.095], half: [0.42, 0.12, 0.34], eye: [-1.0, 1.02, -0.62], look: [-0.45, 0.58, 0.095] },
+            { id: 'drawer', center: [0.16, 0.57, 0.25], half: [0.24, 0.15, 0.12], eye: [0.16, 1.06, -0.62], look: [0.16, 0.58, 0.24] },
             { id: 'phone', center: [0.2, 0.95, 0.56], half: [0.16, 0.09, 0.12], eye: [0.2, 1.28, 1.24], look: [0.2, 0.95, 0.56] },
             { id: 'shelf', center: [-1.2, 1.52, D - 0.12], half: [0.54, 0.16, 0.14], eye: [-1.2, 1.58, 1.32], look: [-1.2, 1.5, D - 0.12] },
             { id: 'wardrobe', center: [W - 0.24, 1.1, 1.14], half: [0.26, 1.06, 0.66], eye: [1.02, 1.4, 1.14], look: [W - 0.24, 1.16, 1.14] },
