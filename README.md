@@ -1,3 +1,79 @@
 # RED INK
 
-An offline mobile game of eight crime cases. Each case is one level.
+A first-person investigation game that runs in the browser. It is played on a phone,
+works offline, and is meant to be wrapped as an Android app later. The player stands in
+a room, turns it with a thumb, walks with one thumb, and reads what the room says.
+
+This branch contains the project structure only. No new gameplay, no new cases.
+
+## Tree
+
+```
+    README.md
+    src/App.tsx
+    src/audio/index.ts
+    src/cases/case-01/data.ts
+    src/cases/case-01/index.ts
+    src/cases/case-01/journal.ts
+    src/cases/case-01/room.ts
+    src/cases/index.ts
+    src/cases/types.ts
+    src/engine/engine.ts
+    src/engine/gl.ts
+    src/engine/math.ts
+    src/engine/room.ts
+    src/engine/textures.ts
+    src/main.tsx
+    src/save/index.ts
+    src/style.css
+    src/ui/RoomView.tsx
+    src/ui/screens.tsx
+    src/ui/state.tsx
+```
+
+## What each folder is for
+
+- `src/engine/` draws a room and nothing else. `math.ts` is vectors and matrices,
+  `gl.ts` is the WebGL plumbing (geometry, shaders, buffers), `textures.ts` paints the
+  surfaces, `room.ts` holds the types, and `engine.ts` is the render loop, the camera,
+  walking, tapping and the mirror.
+- `src/cases/` holds every case. `types.ts` says what a case has to provide,
+  `index.ts` is the registry, and each case is a folder of its own.
+- `src/cases/case-01/` is the first case: `room.ts` builds its room, `data.ts` holds its
+  hotspots, witnesses, people, evidence and the red lines, `journal.ts` holds its
+  timeline, questions, suspects and the notes the journal unlocks, and `index.ts` ties
+  the case together.
+- `src/ui/` is the interface: `state.tsx` is the game state and the save, `screens.tsx`
+  is the screens (title, briefing, room, people, talk, journal, accusation, ending,
+  settings), `RoomView.tsx` puts the 3D room on the screen and handles touch.
+- `src/audio/` is all of the sound. It is generated in the page: no sound files and no
+  network.
+- `src/save/` is the save file. One JSON object in local storage, with an in-memory
+  fallback when storage is not available.
+
+## Adding a case
+
+1. Make a folder `src/cases/case-02/` with `room.ts`, `data.ts`, `journal.ts` and
+   `index.ts`, the same shape as `case-01`.
+2. Add two lines to `src/cases/index.ts`: an import, and the case in `BUILT`.
+3. Set `open: true` for that case in `CASES`.
+
+The engine is not touched. It takes a `Room` and draws it, whatever the room is.
+
+## The rule the engine holds to
+
+No case fact lives in `src/engine/`. The engine knows a `Room`: a list of parts, a list
+of props that can move once the story reaches a step, a list of hotspots, the surfaces a
+case can write on, a mirror, contact shadows and a lamp. It does not know who is in the
+room, what the room means, or what any case is about. Everything that names a place, a
+person or a piece of evidence lives under `src/cases/`.
+
+## Language
+
+The game is Arabic for the player. Player-facing text lives only in the case folders.
+Code, file names, folder names, comments, commit messages and this README are English.
+
+## Building
+
+The project is built by the hosted File builder, which bundles the source into one page.
+No local build toolchain is committed yet.
