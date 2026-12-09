@@ -460,6 +460,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     // ---- loop ----
     let raf = 0;
+    // Set the moment this engine is disposed. A queued frame that still runs, or a stray
+    // call from a screen that is already gone, sees this and does nothing at all, so a dead
+    // loop can never paint over the room that replaced it.
+    let dead = false;
     let last = 0;
     let frames = 0;
     let acc = 0;
@@ -478,6 +482,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
     function step(now: number) {
+        if (dead) return;
         const dt = last ? Math.min((now - last) / 1000, 0.06) : 0.016;
         last = now;
         const paint = moving();
@@ -797,7 +802,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             };
         },
         dispose() {
+            if (dead) return;
+            dead = true;
             cancelAnimationFrame(raf);
+            raf = 0;
             window.removeEventListener('resize', onResize);
             ro?.disconnect();
             canvas.removeEventListener('pointerdown', onDown);
