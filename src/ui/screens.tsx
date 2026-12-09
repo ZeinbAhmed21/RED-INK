@@ -203,6 +203,7 @@ export function RoomScreen() {
                         <span>
                             كلمتي {done} من {WITNESSES.length}
                         </span>
+                        {save.visits > 1 ? <span>زيارة رقم {save.visits} للشقة</span> : null}
                     </div>
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
@@ -222,12 +223,7 @@ export function RoomScreen() {
                         )}
                     </div>
                 </div>
-                {save.visits > 1 || (showFps && fps) ? (
-                    <p className="ri-hint ri-fps">
-                        {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''}
-                        {showFps && fps ? ` · ${Math.round(fps)} إطار في الثانية` : ''}
-                    </p>
-                ) : null}
+                {showFps && fps ? <p className="ri-hint ri-fps">{`${Math.round(fps)} إطار في الثانية`}</p> : null}
             </div>
         </FileCard>
     );
