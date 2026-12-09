@@ -611,7 +611,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         moved = 0;
         dragStart = { x: e.clientX, y: e.clientY, t: performance.now() };
         lastPtr = { x: e.clientX, y: e.clientY };
-        canvas.setPointerCapture?.(e.pointerId);
+        // A pointer id that is not live any more throws here, and an uncaught throw in this
+        // handler is what put the host's error banner over the room on every press. Capture
+        // is a convenience, never a requirement: the drag and the tap work without it.
+        try {
+            canvas.setPointerCapture?.(e.pointerId);
+        } catch (err) {
+            /* the pointer was already gone */
+        }
     }
     function onMove(e: PointerEvent) {
         if (!dragging) return;
@@ -639,9 +646,20 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             walking = { eye: eyePos, yaw, pitch };
         }
     }
+    function releaseCapture(e: PointerEvent) {
+        // The mirror of the capture: a made-up or already-dropped pointer id throws here too,
+        // so the release is best effort and never stops the drag state from clearing.
+        try {
+            canvas.releasePointerCapture?.(e.pointerId);
+        } catch (err) {
+            /* nothing to release */
+        }
+    }
+
     function onUp(e: PointerEvent) {
         if (!dragging) return;
         dragging = false;
+        releaseCapture(e);
         dirty = true;
         const dt = performance.now() - dragStart.t;
         if (moved < 12 && dt < 700) handleTap(e.clientX, e.clientY);
