@@ -323,6 +323,11 @@ export function Journal() {
     const [open, setOpen] = useState<string | null>(null);
 
     const found = SPOTS.filter((s) => save.seen.indexOf(s.id) >= 0);
+    const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
+    const missingNames = missing
+        .map((n) => (WITNESSES.filter((w) => w.id === n.said[0])[0] || { name: '' }).name)
+        .filter(Boolean)
+        .join(' و');
 
     return (
         <FileCard lang="ar" dir="rtl">
@@ -474,6 +479,32 @@ export function Journal() {
                         ) : null}
                     </Group>
                 ) : null}
+
+                {/* the way into the accusation: always here, at the bottom of the book, and it
+                    says what is still missing rather than just refusing */}
+                <Group label="الاستنتاج" heading="الاستنتاج">
+                    {missing.length ? (
+                        <>
+                            <p className="ri-body">
+                                لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} الأول.
+                            </p>
+                            <div className="ri-actions">
+                                <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                                    ارجعي للناس
+                                </Link>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <p className="ri-body">كل اللي محتاجه اتقال. اقعدي وحددي مين، وإيه اللي يثبته.</p>
+                            <div className="ri-actions">
+                                <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
+                                    افتحي الاستنتاج
+                                </Link>
+                            </div>
+                        </>
+                    )}
+                </Group>
             </div>
         </FileCard>
     );
@@ -494,11 +525,14 @@ export function Accuse() {
                     <Group label="الخطوة الأولى" heading>
                         <p className="ri-question">لسه مش وقته.</p>
                         <p className="ri-body">
-                            في العمارة ناس لسه ما سألتيهمش كل اللي عندهم. ارجعي، وكمّلي كلامك معاهم، وبعدين ارجعي هنا.
+                            في العمارة ناس لسه ما سألتيهمش كل اللي عندهم. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
                         </p>
                         <div className="ri-actions">
                             <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
                                 ارجعي للناس
+                            </Link>
+                            <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                                دفتر القضية
                             </Link>
                         </div>
                     </Group>
@@ -595,7 +629,7 @@ export function Closed() {
                 <Bar back="/case/1" title="القضية اتقفلت" />
                 <Group label="القضية اتقفلت" heading>
                     <p className="ri-lead">
-                        عزت عبد الرحمن، الجار اللي ساكن قصاد الشقة ٦، اعترف بعد ما الشرطة لقيت المفتاح الاحتياطي في درج
+                        عزت عبد الرحمن، اللي ساكن في شقة ٦ قصاد شقة فتحي، اعترف بعد ما الشرطة لقيت المفتاح الاحتياطي في درج
                         في محله، ملفوف في فوطة، ومعاه الشمعدان النحاس. المفتاح معلق في حلقة مكتوب عليها «٥»، وفتح باب شقة
                         ٥ من أول مرة.
                     </p>
@@ -640,7 +674,7 @@ export function Closed() {
                         </Link>
                     </div>
                 </Group>
-                <p className="ri-hint">{save.closed ? 'الملف اتقفل. تقدری ترجعي للشقة في أي وقت.' : ''}</p>
+                <p className="ri-hint">{save.closed ? 'الملف اتقفل. تقدري ترجعي للشقة في أي وقت.' : ''}</p>
             </div>
         </FileCard>
     );
