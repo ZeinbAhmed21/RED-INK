@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from '../vendor/react';
 import { SPOTS } from '../cases/case-01/data';
 import type { SpotId } from '../cases/case-01/data';
 import { play, setMuted, startAmbient } from '../audio';
