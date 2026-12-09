@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from '../vendor/react';
 import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
 import { Link } from './router';
 import type { Case } from '../cases/types';
-import { casePath, useCase, useCasePaths } from './case';
-import { CASES, getCase } from '../cases';
+import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
+import { CASES, firstUnsolved, getCase, reachable } from '../cases';
 import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
@@ -46,6 +46,45 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
     );
 }
 
+/** A case is a route, but not every route is a door that is open yet. */
+export function CaseGate({ children }: { children?: React.ReactNode }) {
+    const n = useCaseNumber();
+    const { cases } = useGame();
+    const meta = CASES.filter((c) => c.n === n)[0];
+    const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+    if (!meta || !meta.open || !reachable(n, closedFn)) return <Locked n={n} />;
+    return children as React.ReactElement;
+}
+
+function Locked({ n }: { n: number }) {
+    const { cases } = useGame();
+    const meta = CASES.filter((c) => c.n === n)[0];
+    const prevN = firstUnsolved(n, (m) => Boolean(cases[m] && cases[m].closed));
+    const prevTitle = prevN ? (CASES.filter((c) => c.n === prevN)[0] || { title: '' }).title : '';
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/cases" backLabel="القضايا" title={meta ? meta.title : 'قضية'} />
+                <Group label="مقفولة" heading>
+                    <p className="ri-lead">القضية دي لسه مقفولة.</p>
+                    {prevTitle ? (
+                        <p className="ri-body">
+                            بتتفتح لما تقفلي القضية اللي قبلها: {prevN} - {prevTitle}.
+                        </p>
+                    ) : (
+                        <p className="ri-body">بتتفتح لما تخلصي اللي قبلها.</p>
+                    )}
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="primary" to="/cases" onClick={() => play('click')}>
+                            رجعيني للقضايا
+                        </Link>
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
 export function Title() {
     const { save, cases } = useGame();
     const [canSave] = useState(() => storageAvailable());
@@ -54,6 +93,7 @@ export function Title() {
         return Boolean(cs && cs.closed);
     }).length;
     const openCount = CASES.filter((c) => c.open).length;
+    const doorCount = CASES.filter((c) => c.open && reachable(c.n, (m) => Boolean(cases[m] && cases[m].closed))).length;
     let lastN = 1;
     let lastScore = -1;
     CASES.forEach((c) => {
@@ -64,6 +104,24 @@ export function Title() {
             lastN = c.n;
         }
     });
+    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
+    const canResume = lastScore > 0 && reachable(lastN, closed);
+    const cardN = canResume ? lastN : nextDoor ? nextDoor.n : lastN;
+    const cardMeta = CASES.filter((c) => c.n === cardN)[0];
+    const cardSave = cases[cardN];
+    const cardData = getCase(cardN);
+    const cardSeen = cardSave ? cardSave.seen.length : 0;
+    const cardSpots = cardData ? cardData.data.spots.length : 0;
+    const cardAsked = cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= 3).length : 0;
+    const cardWits = cardData ? cardData.data.witnesses.length : 0;
+    const cardPlace = cardData ? cardData.placeName : 'ملف لسه بيتكتب';
+    const cardBody = cardPlace + ' · ' + cardSeen + ' من ' + cardSpots + ' مكان · ' + cardAsked + ' من ' + cardWits + ' شاهد';
+    const cardClosed = Boolean(cardSave && cardSave.closed);
+    const cardBegan = Boolean(cardSave && (cardSave.seen.length > 0 || cardSave.visits > 0));
+    const cardFresh = !cardClosed && !cardBegan;
+    const cardGo = cardClosed ? '/case/' + cardN + '/closed' : cardBegan ? '/case/' + cardN + '/room' : '/case/' + cardN;
+    const cardButton = cardClosed ? 'شوفي ملف القضية' : cardBegan ? 'كملي من حيث وقفتي' : 'ابدأي القضية';
     const lastCase = CASES.filter((c) => c.n === lastN)[0];
     const lastSave = cases[lastN];
     const lastMeta = getCase(lastN);
@@ -91,7 +149,7 @@ export function Title() {
                 </header>
                 <span className="ri-rule" aria-hidden="true" />
                 <p className="ri-kicker">
-                    قسم تحقيق · مدينة الجرف · {openCount} قضايا مفتوحة من {CASES.length}
+                    قسم تحقيق · مدينة الجرف · {doorCount} مفتوحة من {CASES.length}
                 </p>
                 <p className="ri-lead">
                     إنتي النقيب مريم عبد الحكيم. كل قضية غرفة: بتلفي فيها، بتلمسي اللي فيها، وبتسمعي اللي واقفين
@@ -99,25 +157,26 @@ export function Title() {
                 </p>
                 <section className="ri-continue">
                     <p className="ri-continue-label">
-                        {fresh ? 'القضية اللي تبدئي بيها' : closedLast ? 'آخر قضية قفلتيها' : 'القضية اللي وقفتي فيها'}
+                        {cardFresh
+                            ? 'القضية اللي تبدئي بيها'
+                            : cardClosed
+                              ? 'آخر قضية قفلتيها'
+                              : 'القضية اللي وقفتي فيها'}
                     </p>
                     <p className="ri-continue-title">
-                        <span className="ri-continue-n">{lastCase.n}</span>
-                        {lastCase.title}
+                        <span className="ri-continue-n">{cardMeta.n}</span>
+                        {cardMeta.title}
                     </p>
-                    <p className="ri-continue-line">
-                        {lastMeta ? lastMeta.placeName : 'ملف لسه بيتكتب'} · {seenCount} من {spotCount} مكان ·{' '}
-                        {askedCount} من {witCount} شاهد
-                    </p>
+                    <p className="ri-continue-line">{cardBody}</p>
                     <Link
                         className="ri-go"
-                        to={go}
+                        to={cardGo}
                         onClick={() => {
                             startAmbient();
                             play('click');
                         }}
                     >
-                        {fresh ? 'ابدأي القضية' : closedLast ? 'شوفي ملف القضية' : 'كملي من حيث وقفتي'}
+                        {cardButton}
                     </Link>
                 </section>
                 <section className="ri-progress">
@@ -125,14 +184,25 @@ export function Title() {
                     <div className="ri-sheet-strip">
                         {CASES.map((c) => {
                             const cs = cases[c.n];
+                            const inReach = c.open && reachable(c.n, closed);
                             const st = !c.open
                                 ? 'is-locked'
                                 : cs && cs.closed
                                   ? 'is-done'
-                                  : cs && (cs.seen.length > 0 || cs.visits > 0)
-                                    ? 'is-open'
-                                    : 'is-fresh';
-                            const label = !c.open ? 'بتتكتب' : cs && cs.closed ? 'اتقفلت' : cs && (cs.seen.length > 0 || cs.visits > 0) ? 'شغالة' : 'جديدة';
+                                  : !inReach
+                                    ? 'is-shut'
+                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
+                                      ? 'is-open'
+                                      : 'is-fresh';
+                            const label = !c.open
+                                ? 'بتتكتب'
+                                : cs && cs.closed
+                                  ? 'اتقفلت'
+                                  : !inReach
+                                    ? 'مقفولة'
+                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
+                                      ? 'شغالة'
+                                      : 'جديدة';
                             const inner = (
                                         <span className="ri-frame-in">
                                             <span className="ri-frame-n">{c.n}</span>
@@ -140,7 +210,7 @@ export function Title() {
                                             <span className="ri-frame-st">{label}</span>
                                         </span>
                                     );
-                            return c.open ? (
+                            return inReach ? (
                                 <Link
                                     key={c.n}
                                     className={'ri-frame ' + st}
@@ -203,26 +273,35 @@ export function Cases() {
                             const wit = meta ? meta.data.witnesses.length : 0;
                             const seen = cs ? cs.seen.length : 0;
                             const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= 3).length : 0;
+                            const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+                            const inReach = c.open && reachable(c.n, closedFn);
+                            const prevN = firstUnsolved(c.n, closedFn);
+                            const prevTitle = prevN ? (CASES.filter((x) => x.n === prevN)[0] || { title: '' }).title : '';
                             const rowClass = !c.open
                                 ? 'ri-case is-locked'
                                 : cs && cs.closed
                                   ? 'ri-case is-done'
-                                  : began
-                                    ? 'ri-case is-open-row'
-                                    : 'ri-case';
+                                  : !inReach
+                                    ? 'ri-case is-locked'
+                                    : began
+                                      ? 'ri-case is-open-row'
+                                      : 'ri-case';
                             return (
                                 <div key={c.n} className={rowClass}>
                                     <span className="ri-case-n">{c.n}</span>
                                     <span className="ri-case-body">
                                         <span className="ri-case-title">{c.title}</span>
-                                        <span className="ri-case-state">{c.open ? state : 'لسه مقفولة · بتتكتب'}</span>
-                                        {c.open && meta ? (
+                                        <span className="ri-case-state">
+                                            {!c.open ? 'لسه مقفولة · بتتكتب' : !inReach ? 'بتتفتح بعد القضية ' + prevN : state}
+                                        </span>
+                                        {inReach && meta ? (
                                             <span className="ri-case-meta">
                                                 {seen} من {spots} مكان · {asked} من {wit} شاهد
                                             </span>
                                         ) : null}
+                                        {c.open && !inReach && prevTitle ? <span className="ri-case-meta">{prevTitle}</span> : null}
                                     </span>
-                                    {c.open ? (
+                                    {inReach ? (
                                         <Link
                                             className="ri-case-go"
                                             to={cs && cs.closed ? casePath(c.n, 'closed') : casePath(c.n)}

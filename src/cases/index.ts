@@ -16,6 +16,36 @@ export const CASES: CaseMeta[] = [
     { n: 8, title: 'الشاهدة العمياء', open: false },
 ];
 
+/** The order the doors open in. A case is reachable only once every case before it is closed.
+ *  Cases 7 and 8 are not in the chain yet: their place is still hers to decide. */
+export const CHAIN = [1, 2, 3, 4, 5, 6];
+
+/** Whether a case can be walked into, given which cases are closed. */
+export function reachable(n: number, closed: (m: number) => boolean): boolean {
+    const i = CHAIN.indexOf(n);
+    if (i < 0) return false;
+    for (let k = 0; k < i; k++) {
+        if (!closed(CHAIN[k])) return false;
+    }
+    return true;
+}
+
+/** The earliest case still standing between her and this one, or null when nothing is. */
+export function firstUnsolved(n: number, closed: (m: number) => boolean): number | null {
+    const i = CHAIN.indexOf(n);
+    if (i < 0) return null;
+    for (let k = 0; k < i; k++) {
+        if (!closed(CHAIN[k])) return CHAIN[k];
+    }
+    return null;
+}
+
+/** The case that opens the door to this one, or null for the first. */
+export function before(n: number): number | null {
+    const i = CHAIN.indexOf(n);
+    return i > 0 ? CHAIN[i - 1] : null;
+}
+
 const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo, 3: caseThree };
 
 export function getCase(n: number): Case | null {

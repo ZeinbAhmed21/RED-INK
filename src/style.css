@@ -596,3 +596,12 @@ body { background: var(--ds-page); }
     margin-top: 2px;
 }
 .ri-case.is-open-row { border-inline-start: 3px solid #a3231b; }
+
+/* a case that is written but not open yet: a door with no handle */
+.ri-frame.is-shut .ri-frame-photo {
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.55) 100%),
+        repeating-linear-gradient(135deg, #171412 0 5px, #12100f 5px 10px);
+    border-color: #2a2420;
+}
+.ri-frame.is-shut .ri-frame-st { color: #8a5a4f; }
