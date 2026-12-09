@@ -39,6 +39,9 @@ export function RoomView(props: Props) {
         if (!canvas) return;
         // nothing from the last case's room carries over into this one
         setRoomTone(c.tone || '');
+        // The first time she walks into a case the room is not simply there: it comes up out
+        // of the dark, and the air of it arrives before anything else does.
+        if (props.visits <= 1) play('enter');
         setNote(null);
         setWiped(false);
         setInspecting(false);
@@ -213,7 +216,11 @@ export function RoomView(props: Props) {
     return (
         <div className="ri-room">
             <div className="ri-stage" ref={wrapRef} style={{ height: stageH }}>
-                <canvas ref={canvasRef} className="ri-canvas" aria-label={c.roomLabel} />
+                <canvas
+                    ref={canvasRef}
+                    className={props.visits <= 1 ? 'ri-canvas ri-enter' : 'ri-canvas'}
+                    aria-label={c.roomLabel}
+                />
                 {failed ? (
                     <div className="ri-fallback">
                         المتصفح ده مش شغال فيه الرسم ثلاثي الأبعاد. جرّبي متصفح تاني، أو افتحي اللينك من كروم.
