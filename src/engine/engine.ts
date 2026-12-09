@@ -406,6 +406,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function render() {
         const camPos = eyePos;
         const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
+        // the mirror pass narrows the viewport to its own 256 square. If a frame dies between
+        // that and the main pass, everything after it keeps drawing into that square: the
+        // magnified mirror full-frame with black bands down the sides, and it never heals.
+        // Every frame starts from the resting state, so one bad frame cannot stick.
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
 
         // reflection pass
         const mp = room.mirror.plane;
@@ -417,6 +423,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         const viewR = lookAt(eyeR, tgtR, upR);
         const reflMat = mul(BIAS, mul(proj, viewR));
 
+        try {
         gl.bindFramebuffer(gl.FRAMEBUFFER, reflFbo);
         gl.viewport(0, 0, REFL_SIZE, REFL_SIZE);
         gl.clearColor(0.07, 0.075, 0.085, 1);
@@ -429,10 +436,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // side of the glass and the reflection is the room again.
         const clip: [number, number, number, number] = [mn[0], mn[1], mn[2], dot(mp, mn)];
         drawLitScene(proj, viewR, eyeR, clip);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        } finally {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
 
         // main pass
-        gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         drawLitScene(proj, view, camPos, NO_CLIP);
