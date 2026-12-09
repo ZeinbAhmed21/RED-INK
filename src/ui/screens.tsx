@@ -3,7 +3,7 @@ import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './k
 import { Link } from './router';
 import type { Case } from '../cases/types';
 import { casePath, useCase, useCasePaths } from './case';
-import { CASES } from '../cases';
+import { CASES, getCase } from '../cases';
 import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
@@ -47,46 +47,139 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 }
 
 export function Title() {
-    const { save, patch } = useGame();
-    const cp = useCasePaths();
+    const { save, cases } = useGame();
     const [canSave] = useState(() => storageAvailable());
-    const started = save.seen.length > 0 || save.visits > 0 || save.closed;
+    const doneCount = CASES.filter((c) => {
+        const cs = cases[c.n];
+        return Boolean(cs && cs.closed);
+    }).length;
+    const openCount = CASES.filter((c) => c.open).length;
+    let lastN = 1;
+    let lastScore = -1;
+    CASES.forEach((c) => {
+        const cs = cases[c.n];
+        const score = cs ? cs.visits + cs.seen.length * 2 + (cs.closed ? 100 : 0) : -1;
+        if (score > lastScore) {
+            lastScore = score;
+            lastN = c.n;
+        }
+    });
+    const lastCase = CASES.filter((c) => c.n === lastN)[0];
+    const lastSave = cases[lastN];
+    const lastMeta = getCase(lastN);
+    const fresh = lastScore <= 0;
+    const closedLast = Boolean(lastSave && lastSave.closed);
+    const inRoom = Boolean(lastSave && (lastSave.seen.length > 0 || lastSave.visits > 0));
+    const go = closedLast ? '/case/' + lastN + '/closed' : inRoom ? '/case/' + lastN + '/room' : '/case/' + lastN;
+    const seenCount = lastSave ? lastSave.seen.length : 0;
+    const spotCount = lastMeta ? lastMeta.data.spots.length : 0;
+    const askedCount = lastMeta && lastSave ? lastMeta.data.witnesses.filter((w) => (lastSave.asked[w.id] || []).length >= 3).length : 0;
+    const witCount = lastMeta ? lastMeta.data.witnesses.length : 0;
     return (
         <FileCard lang="ar" dir="rtl">
-            <Header
-                title="RED INK"
-                fact="الحبر الأحمر"
-                intro="قضايا في مدينة الجرف. الغرفة بتحكي اللي حصل، بس عمرها ما بتحكيه بالطريقة اللي متوقعة."
-            />
-            <Group label="ابدأي" heading>
-                <div className="ri-ar">
-                    <p className="ri-lead">
-                        إنتي النقيب مريم عبد الحكيم. ثمانية قضايا، وغرفة واحدة في كل قضية تقعدي فيها وتلفي وتلمسي
-                        وتتكلمي، وبعدين تقعدي تفكري.
+            <div className="ri-front">
+                <header className="ri-masthead">
+                    <span className="ri-mark" aria-hidden="true">
+                        <span className="ri-mark-frame">
+                            <span className="ri-mark-photo" />
+                        </span>
+                    </span>
+                    <span className="ri-masthead-text">
+                        <span className="ri-wordmark">RED INK</span>
+                        <span className="ri-wordmark-ar">الحبر الأحمر</span>
+                    </span>
+                </header>
+                <span className="ri-rule" aria-hidden="true" />
+                <p className="ri-kicker">
+                    قسم تحقيق · مدينة الجرف · {openCount} قضايا مفتوحة من {CASES.length}
+                </p>
+                <p className="ri-lead">
+                    إنتي النقيب مريم عبد الحكيم. كل قضية غرفة: بتلفي فيها، بتلمسي اللي فيها، وبتسمعي اللي واقفين
+                    فيها. الغرفة بتحكي اللي حصل، بس عمرها ما بتحكيه بالطريقة اللي متوقعة.
+                </p>
+                <section className="ri-continue">
+                    <p className="ri-continue-label">
+                        {fresh ? 'القضية اللي تبدئي بيها' : closedLast ? 'آخر قضية قفلتيها' : 'القضية اللي وقفتي فيها'}
                     </p>
-                    <p className="ri-body">
-                        {canSave
-                            ? 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                            : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
+                    <p className="ri-continue-title">
+                        <span className="ri-continue-n">{lastCase.n}</span>
+                        {lastCase.title}
                     </p>
-                    <div className="ri-actions ri-actions-wide">
-                        <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => {
-                                startAmbient();
-                                play('click');
-                                if (started && !save.closed) patch({ visits: save.visits + 1 });
-                            }}>
-                            {save.closed ? 'القضية اللي قفلتيها' : started ? 'كملي القضية الأولى' : 'ابدأي القضية الأولى'}
-                        </Link>
-                        <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
-                            القضايا
-                        </Link>
-                        <Link className="file-button" data-variant="ghost" to="/settings" onClick={() => play('click')}>
-                            الإعدادات
-                        </Link>
+                    <p className="ri-continue-line">
+                        {lastMeta ? lastMeta.placeName : 'ملف لسه بيتكتب'} · {seenCount} من {spotCount} مكان ·{' '}
+                        {askedCount} من {witCount} شاهد
+                    </p>
+                    <Link
+                        className="ri-go"
+                        to={go}
+                        onClick={() => {
+                            startAmbient();
+                            play('click');
+                        }}
+                    >
+                        {fresh ? 'ابدأي القضية' : closedLast ? 'شوفي ملف القضية' : 'كملي من حيث وقفتي'}
+                    </Link>
+                </section>
+                <section className="ri-progress">
+                    <p className="ri-group-label">التحقيق</p>
+                    <div className="ri-sheet-strip">
+                        {CASES.map((c) => {
+                            const cs = cases[c.n];
+                            const st = !c.open
+                                ? 'is-locked'
+                                : cs && cs.closed
+                                  ? 'is-done'
+                                  : cs && (cs.seen.length > 0 || cs.visits > 0)
+                                    ? 'is-open'
+                                    : 'is-fresh';
+                            const label = !c.open ? 'بتتكتب' : cs && cs.closed ? 'اتقفلت' : cs && (cs.seen.length > 0 || cs.visits > 0) ? 'شغالة' : 'جديدة';
+                            const inner = (
+                                        <span className="ri-frame-in">
+                                            <span className="ri-frame-n">{c.n}</span>
+                                            <span className="ri-frame-photo" />
+                                            <span className="ri-frame-st">{label}</span>
+                                        </span>
+                                    );
+                            return c.open ? (
+                                <Link
+                                    key={c.n}
+                                    className={'ri-frame ' + st}
+                                    to={
+                                        cs && cs.closed
+                                            ? '/case/' + c.n + '/closed'
+                                            : cs && cs.seen.length > 0
+                                              ? '/case/' + c.n + '/room'
+                                              : '/case/' + c.n
+                                    }
+                                    onClick={() => play('click')}
+                                >
+                                    {inner}
+                                </Link>
+                            ) : (
+                                <span key={c.n} className={'ri-frame ' + st} aria-disabled="true">
+                                    {inner}
+                                </span>
+                            );
+                        })}
                     </div>
+                    <p className="ri-hint">
+                        {doneCount} قضايا اتقفلت · {openCount - doneCount} لسه مفتوحة · {CASES.length - openCount} بيتكتبوا
+                    </p>
+                </section>
+                <div className="ri-front-links">
+                    <Link to="/cases" onClick={() => play('click')}>
+                        كل القضايا
+                    </Link>
+                    <Link to="/settings" onClick={() => play('click')}>
+                        الإعدادات
+                    </Link>
                 </div>
-            </Group>
-            <Closing>القضية الأولى كاملة. التانية لحد التمانية لسه بتتبني.</Closing>
+                <Closing>
+                    {canSave
+                        ? 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
+                        : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول.'}
+                </Closing>
+            </div>
         </FileCard>
     );
 }
@@ -103,13 +196,31 @@ export function Cases() {
                     <div className="ri-list">
                         {CASES.map((c) => {
                             const cs = cases[c.n];
-                            const state = !cs || !cs.seen.length ? 'لسه ما بدأتيش' : cs.closed ? 'اتقفلت' : 'شغالة';
+                            const meta = getCase(c.n);
+                            const began = Boolean(cs && (cs.seen.length > 0 || cs.visits > 0));
+                            const state = !began ? 'لسه ما بدأتيش' : cs && cs.closed ? 'اتقفلت' : 'شغالة';
+                            const spots = meta ? meta.data.spots.length : 0;
+                            const wit = meta ? meta.data.witnesses.length : 0;
+                            const seen = cs ? cs.seen.length : 0;
+                            const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= 3).length : 0;
+                            const rowClass = !c.open
+                                ? 'ri-case is-locked'
+                                : cs && cs.closed
+                                  ? 'ri-case is-done'
+                                  : began
+                                    ? 'ri-case is-open-row'
+                                    : 'ri-case';
                             return (
-                                <div key={c.n} className={c.open ? 'ri-case' : 'ri-case is-locked'}>
+                                <div key={c.n} className={rowClass}>
                                     <span className="ri-case-n">{c.n}</span>
                                     <span className="ri-case-body">
                                         <span className="ri-case-title">{c.title}</span>
-                                        <span className="ri-case-state">{c.open ? state : 'بتتكتب'}</span>
+                                        <span className="ri-case-state">{c.open ? state : 'لسه مقفولة · بتتكتب'}</span>
+                                        {c.open && meta ? (
+                                            <span className="ri-case-meta">
+                                                {seen} من {spots} مكان · {asked} من {wit} شاهد
+                                            </span>
+                                        ) : null}
                                     </span>
                                     {c.open ? (
                                         <Link
@@ -120,7 +231,9 @@ export function Cases() {
                                             افتحي
                                         </Link>
                                     ) : (
-                                        <span className="ri-case-go is-off">—</span>
+                                        <span className="ri-case-go is-off" aria-hidden="true">
+                                            🔒
+                                        </span>
                                     )}
                                 </div>
                             );

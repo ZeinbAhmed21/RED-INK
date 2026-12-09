@@ -383,3 +383,216 @@ body { background: var(--ds-page); }
 .ri-choice { margin: 0 0 18px; }
 .ri-choice-label { margin: 0 0 8px; font-size: calc(15px * var(--ri-scale)); color: var(--ds-ink); }
 .ri-option[data-on="1"] { border-color: var(--ds-ink); color: var(--ds-ink); }
+
+/* ---------- the front page: the mark, the sheet, the way in ---------- */
+
+.ri-front { padding-top: 2px; }
+
+.ri-masthead {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 10px;
+}
+.ri-mark { flex: 0 0 auto; display: block; }
+.ri-mark-frame {
+    display: block;
+    width: 62px;
+    height: 74px;
+    padding: 5px 5px 16px;
+    background: #e9e2d6;
+    border: 1px solid #b9b0a2;
+    transform: rotate(-3.5deg);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+.ri-mark-photo {
+    display: block;
+    height: 100%;
+    background:
+        radial-gradient(ellipse 42% 30% at 52% 46%, #8e1a13 0%, #5e0f0b 42%, rgba(60, 10, 8, 0.55) 66%, rgba(0, 0, 0, 0) 78%),
+        radial-gradient(circle at 30% 78%, rgba(143, 29, 20, 0.5) 0%, rgba(0, 0, 0, 0) 46%),
+        radial-gradient(circle at 72% 24%, rgba(120, 24, 18, 0.4) 0%, rgba(0, 0, 0, 0) 40%),
+        linear-gradient(160deg, #1a1614 0%, #0d0b0a 100%);
+    border: 1px solid #221d1a;
+}
+.ri-masthead-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ri-wordmark {
+    display: block;
+    font-size: calc(34px * var(--ri-scale));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    color: #f3ece1;
+    text-shadow: 0 0 22px rgba(168, 36, 27, 0.35);
+}
+.ri-wordmark-ar {
+    display: block;
+    font-size: calc(14px * var(--ri-scale));
+    letter-spacing: 0.06em;
+    color: #b8332a;
+}
+.ri-rule {
+    display: block;
+    height: 3px;
+    margin: 0 0 14px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(122, 20, 16, 0) 0%, #8f1d18 10%, #c0392b 46%, #7a1410 84%, rgba(122, 20, 16, 0) 100%);
+    filter: blur(0.4px);
+    transform: scaleY(0.9) rotate(-0.35deg);
+}
+.ri-kicker {
+    margin: 0 0 12px;
+    font-size: calc(12px * var(--ri-scale));
+    letter-spacing: 0.03em;
+    color: var(--ds-teal);
+}
+
+/* the case she was last in */
+.ri-continue {
+    margin: 0 0 20px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--ds-hairline);
+    border-inline-start: 3px solid #a3231b;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #201b18 0%, #171312 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+.ri-continue-label {
+    margin: 0 0 6px;
+    font-size: calc(11px * var(--ri-scale));
+    letter-spacing: 0.06em;
+    color: var(--ds-teal);
+}
+.ri-continue-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: calc(19px * var(--ri-scale));
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ds-ink);
+}
+.ri-continue-n {
+    font-size: calc(12px * var(--ri-scale));
+    color: #b8332a;
+    border: 1px solid rgba(184, 51, 42, 0.45);
+    border-radius: 4px;
+    padding: 0 5px;
+    flex: 0 0 auto;
+}
+.ri-continue-line {
+    margin: 0 0 14px;
+    font-size: calc(13px * var(--ri-scale));
+    color: var(--ds-ink-2);
+}
+.ri-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #a3231b;
+    background: linear-gradient(180deg, #8f1d18 0%, #6c1511 100%);
+    color: #f7efe6;
+    font-size: calc(16px * var(--ri-scale));
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(120, 20, 16, 0.28);
+}
+.ri-go:active { background: linear-gradient(180deg, #7a1712 0%, #5c110d 100%); }
+
+/* the sheet of cases */
+.ri-progress { margin: 0 0 18px; }
+.ri-sheet-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 0 0 10px;
+}
+.ri-frame {
+    display: block;
+    min-height: 64px;
+    padding: 4px 4px 3px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 6px;
+    background: #151211;
+    text-decoration: none;
+    color: var(--ds-ink-2);
+    text-align: center;
+}
+.ri-frame-in { display: contents; }
+.ri-frame-n {
+    display: block;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ds-ink-4);
+}
+.ri-frame-photo {
+    display: block;
+    height: 26px;
+    margin: 2px 0 3px;
+    border: 1px solid #241f1c;
+    background: #0e0c0b;
+}
+.ri-frame-st {
+    display: block;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--ds-ink-4);
+}
+.ri-frame.is-fresh .ri-frame-n { color: var(--ds-ink-2); }
+.ri-frame.is-fresh .ri-frame-photo {
+    background: linear-gradient(150deg, #201b18 0%, #12100f 100%);
+    box-shadow: inset 0 0 0 1px rgba(92, 154, 147, 0.14);
+}
+.ri-frame.is-fresh .ri-frame-st { color: var(--ds-teal); }
+.ri-frame.is-open .ri-frame-photo {
+    background:
+        radial-gradient(ellipse 60% 44% at 50% 50%, rgba(168, 36, 27, 0.42) 0%, rgba(0, 0, 0, 0) 72%),
+        linear-gradient(150deg, #241d1a 0%, #131010 100%);
+}
+.ri-frame.is-open .ri-frame-n { color: var(--ds-ink); }
+.ri-frame.is-open .ri-frame-st { color: #c9705f; }
+.ri-frame.is-done .ri-frame-photo {
+    background:
+        radial-gradient(circle at 44% 40%, #b8332a 0%, #6d130e 58%, #2a0b09 100%);
+    border-color: #4a1310;
+}
+.ri-frame.is-done .ri-frame-n { color: var(--ds-ink-2); }
+.ri-frame.is-done .ri-frame-st { color: var(--ds-ink-2); }
+.ri-frame.is-locked {
+    background: repeating-linear-gradient(135deg, #131110 0 5px, #100e0d 5px 10px);
+}
+.ri-frame.is-locked .ri-frame-photo {
+    background: repeating-linear-gradient(135deg, #161311 0 4px, #0f0d0c 4px 8px);
+    border-style: dashed;
+    border-color: #2b2521;
+}
+.ri-front-links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 0 0 4px;
+}
+.ri-front-links a {
+    color: var(--ds-ink-2);
+    text-decoration: none;
+    font-size: calc(14px * var(--ri-scale));
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    border-bottom: 1px solid var(--ds-hairline);
+}
+.ri-front-links a:hover { color: var(--ds-ink); }
+
+/* the case rows on the cases page */
+.ri-case.is-done { border-color: rgba(184, 51, 42, 0.35); }
+.ri-case-meta {
+    display: block;
+    font-size: calc(11px * var(--ri-scale));
+    color: var(--ds-ink-4);
+    margin-top: 2px;
+}
+.ri-case.is-open-row { border-inline-start: 3px solid #a3231b; }
