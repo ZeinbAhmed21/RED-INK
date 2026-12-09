@@ -27,8 +27,14 @@ This branch contains the project structure only. No new gameplay, no new cases.
     src/save/index.ts
     src/style.css
     src/ui/RoomView.tsx
+    src/ui/kit.tsx
+    src/ui/router.tsx
     src/ui/screens.tsx
     src/ui/state.tsx
+    src/vendor/react-dom-client.ts
+    src/vendor/react-dom.production.min.js
+    src/vendor/react.production.min.js
+    src/vendor/react.ts
 ```
 
 ## What each folder is for
@@ -73,7 +79,16 @@ person or a piece of evidence lives under `src/cases/`.
 The game is Arabic for the player. Player-facing text lives only in the case folders.
 Code, file names, folder names, comments, commit messages and this README are English.
 
+## Vendored runtime
+
+`src/vendor/` holds the production builds of React 18.3.1 and ReactDOM 18.3.1, plus two
+thin modules that re-export them. They are committed on purpose: the build must not need
+a host module, and the page must not make a network request at play time. `node_modules`
+is ignored. `react-dom.production.min.js` has its one internal require pointed at the
+vendored React, so the two always load together.
+
 ## Building
 
 The project is built by the hosted File builder, which bundles the source into one page.
-No local build toolchain is committed yet.
+No local build toolchain is committed yet. At play time the page requests exactly two
+things, its own script and its own stylesheet: no CDN, no font, no network.
