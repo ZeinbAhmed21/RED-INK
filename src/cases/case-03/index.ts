@@ -12,6 +12,7 @@ export const caseThree: Case = {
     title: 'الشاهد اللي شاف الأوضة في المراية',
     caseLabel: 'القضية التالتة',
     placeName: 'الاستوديو',
+    tone: 'studio',
     roomWord: 'الاستوديو',
     enterLabel: 'ادخلي الاستوديو',
     returnLabel: 'ارجعي للاستوديو',

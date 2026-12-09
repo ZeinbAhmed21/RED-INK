@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { play, setMuted, startAmbient } from '../audio';
+import { play, setMuted, setRoomTone, startAmbient } from '../audio';
 import { createEngine } from '../engine/engine';
 import type { EngineHandle } from '../engine/engine';
 import { useCase } from './case';
@@ -38,6 +38,7 @@ export function RoomView(props: Props) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         // nothing from the last case's room carries over into this one
+        setRoomTone(c.tone || '');
         setNote(null);
         setWiped(false);
         setInspecting(false);
@@ -65,6 +66,7 @@ export function RoomView(props: Props) {
         const w = window as unknown as Record<string, unknown>;
         w['__redink'] = engine;
         return () => {
+            setRoomTone('');
             engine.dispose();
             engineRef.current = null;
             if (holder['__engine'] === engine) delete holder['__engine'];

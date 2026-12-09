@@ -79,6 +79,8 @@ export type Case = {
     ask: string;
     /** this case's own words for the place she works in, so no screen has to name it */
     placeName: string;
+    /** the room's own sound under the street: 'studio' is a sealed room with no window */
+    tone?: string;
     roomWord: string;
     enterLabel: string;
     returnLabel: string;

@@ -70,6 +70,64 @@ function distantCar() {
     }
 }
 
+let toneKind = '';
+let toneStop: (() => void) | null = null;
+
+/** The room's own sound, laid under the street: a studio has no window on the city. */
+export function setRoomTone(kind: string) {
+    if (kind === toneKind) return;
+    const c = ensure();
+    if (!c || !master) return;
+    if (toneStop) {
+        try {
+            toneStop();
+        } catch (e) {
+            /* ignore */
+        }
+        toneStop = null;
+    }
+    toneKind = kind;
+    if (kind !== 'studio') return;
+    try {
+        if (c.state === 'suspended') c.resume();
+        // a sealed room: mains hum through a wall, and a fan that turns slow
+        const hum = c.createOscillator();
+        hum.type = 'sawtooth';
+        hum.frequency.value = 49;
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 130;
+        const g = c.createGain();
+        g.gain.value = 0.012;
+        hum.connect(lp);
+        lp.connect(g);
+        g.connect(master);
+        hum.start();
+        const fan = c.createOscillator();
+        fan.frequency.value = 0.13;
+        const fg = c.createGain();
+        fg.gain.value = 0.005;
+        fan.connect(fg);
+        fg.connect(g.gain);
+        fan.start();
+        // the street outside is nearly gone in here
+        const muffle = c.createBiquadFilter();
+        muffle.type = 'lowpass';
+        muffle.frequency.value = 180;
+        muffle.connect(master);
+        toneStop = () => {
+            try {
+                hum.stop();
+                fan.stop();
+            } catch (e) {
+                /* ignore */
+            }
+        };
+    } catch (e) {
+        /* ignore */
+    }
+}
+
 export function startAmbient() {
     const c = ensure();
     if (!c || !master || started) return;
