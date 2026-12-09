@@ -710,8 +710,21 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (inspectTarget) return;
         const best = pickAt(cx, cy);
         if (best) {
-            const hot = room.hots.filter((h) => h.id === best!.id)[0];
-            const target = hot ? hot.center : inkQuads.filter((q) => q.id === best!.id)[0].center;
+            // the red ink is written on the glass, so a tap on the writing belongs to the thing
+            // it is written on: the mirror has to open wherever it is touched. Reading the quad
+            // list blind is also what threw when a tap landed on a word with nothing behind it.
+            const quad = inkQuads.filter((q) => q.id === best!.id)[0];
+            const host = quad
+                ? room.hots.filter(
+                      (h) =>
+                          Math.abs(quad.center[0] - h.center[0]) <= h.half[0] + 0.5 &&
+                          Math.abs(quad.center[1] - h.center[1]) <= h.half[1] + 0.5 &&
+                          Math.abs(quad.center[2] - h.center[2]) <= h.half[2] + 0.5,
+                  )[0]
+                : undefined;
+            const hot = room.hots.filter((h) => h.id === best!.id)[0] || host;
+            const target = hot ? hot.center : quad ? quad.center : null;
+            if (!target) return;
             const dist = len(sub(target, eyePos));
             if (dist < 2.0) {
                 if (hot) openInspect(hot.id);
