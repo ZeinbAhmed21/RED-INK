@@ -2,11 +2,23 @@
 
 import React, { useEffect, useState } from '../vendor/react';
 
+// Where the player was before the current route. The room uses it so that coming back
+// from her own notes is not counted as a new visit to the flat.
+export let previousPath = '/';
+// The path the app is showing right now, kept outside React so the hashchange listener can
+// read it without closing over a stale state value.
+let currentPath = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') || '/' : '/';
+
 export function usePath(): string {
     const read = () => window.location.hash.replace(/^#/, '') || '/';
     const [path, setPath] = useState(read);
     useEffect(() => {
-        const onHash = () => setPath(read());
+        const onHash = () => {
+            const next = read();
+            previousPath = currentPath;
+            currentPath = next;
+            setPath(next);
+        };
         window.addEventListener('hashchange', onHash);
         return () => window.removeEventListener('hashchange', onHash);
     }, []);
@@ -14,7 +26,12 @@ export function usePath(): string {
 }
 
 export function navigate(to: string): void {
-    if ((window.location.hash.replace(/^#/, '') || '/') === to) return;
+    const now = window.location.hash.replace(/^#/, '') || '/';
+    if (now === to) return;
+    // Recorded here, before the hash changes, so the next screen knows where it came from
+    // even if it mounts before the hashchange listener runs.
+    previousPath = now;
+    currentPath = to;
     window.location.hash = to;
 }
 

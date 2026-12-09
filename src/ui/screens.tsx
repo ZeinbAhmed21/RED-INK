@@ -43,7 +43,7 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 }
 
 export function Title() {
-    const { save } = useGame();
+    const { save, patch } = useGame();
     const [canSave] = useState(() => storageAvailable());
     const started = save.seen.length > 0 || save.visits > 0 || save.closed;
     return (
@@ -65,7 +65,11 @@ export function Title() {
                             : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
                     <div className="ri-actions ri-actions-wide">
-                        <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => { startAmbient(); play('click'); }}>
+                        <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => {
+                                startAmbient();
+                                play('click');
+                                if (started && !save.closed) patch({ visits: save.visits + 1 });
+                            }}>
                             {save.closed ? 'القضية اللي قفلتيها' : started ? 'كملي القضية الأولى' : 'ابدأي القضية الأولى'}
                         </Link>
                         <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
@@ -117,7 +121,7 @@ export function Cases() {
 }
 
 export function Briefing() {
-    const { save } = useGame();
+    const { save, patch } = useGame();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
@@ -140,7 +144,18 @@ export function Briefing() {
                         تخلصي، هتقعدي وتفكري.
                     </p>
                     <div className="ri-actions">
-                        <Link className="file-button" data-variant="primary" to="/case/1/room" onClick={() => { startAmbient(); play('click'); }}>
+                        <Link
+                            className="file-button"
+                            data-variant="primary"
+                            to="/case/1/room"
+                            onClick={() => {
+                                startAmbient();
+                                play('click');
+                                // A visit is entering the flat from outside it, not coming back
+                                // from her notes or from talking to someone.
+                                patch({ visits: save.visits + 1 });
+                            }}
+                        >
                             {save.visits > 0 ? 'ارجعي للأوضة' : 'ادخلي الشقة'}
                         </Link>
                         {save.seen.length > 0 ? (
@@ -165,12 +180,8 @@ export function RoomScreen() {
     const [fps, setFps] = useState(0);
     const bumped = useRef(false);
 
-    useEffect(() => {
-        if (storeReady && !bumped.current) {
-            bumped.current = true;
-            patch({ visits: save.visits + 1 });
-        }
-    }, [storeReady, save.visits, patch]);
+    // The visit count is bumped where she walks in, on the case page and on the front page,
+    // so looking at her notes and coming back never counts as a new visit.
 
     return (
         <FileCard lang="ar" dir="rtl">
