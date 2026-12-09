@@ -39,6 +39,9 @@ export function RoomView(props: Props) {
         const engine = createEngine(canvas, buildRoom(), {
             onPick: (id: string) => {
                 rememberScroll();
+                engineRef.current?.setMove(0, 0);
+                setStick(null);
+                setStickPressed(false);
                 setNote(id);
                 setWiped(false);
                 setInspecting(id.indexOf('ink-') !== 0);
@@ -201,6 +204,7 @@ export function RoomView(props: Props) {
                     </div>
                 ) : null}
 
+                {note ? null : (
                 <div
                     ref={stickRef}
                     className={stickPressed ? 'ri-stick is-pressed' : 'ri-stick'}
@@ -260,6 +264,7 @@ export function RoomView(props: Props) {
                         style={stick ? { transform: `translate(${stick.x}px, ${stick.y}px)` } : undefined}
                     />
                 </div>
+                )}
 
                 <div className="ri-topline">
                     <p className="ri-whisper">{whisper}</p>
