@@ -704,7 +704,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             }
             return;
         }
-        // floor tap: walk there
+        // floor tap: walk there. The ray is cast here because pickAt casts its own and
+        // keeps it to itself, which is how this branch came to read an undefined `d`.
+        const { o, d } = rayFrom(cx, cy);
         if (Math.abs(d[1]) > 0.15) {
             const t = (0.02 - o[1]) / d[1];
             if (t > 0) {
@@ -803,4 +805,3 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         },
     };
 }
-
