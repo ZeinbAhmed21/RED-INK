@@ -338,4 +338,3 @@ export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = 
     { x: 120, y: 214, text: 'مش هو', rot: 2 },
     { x: 918, y: 76, text: 'الحبر مش بينشف', rot: -3 },
 ];
-

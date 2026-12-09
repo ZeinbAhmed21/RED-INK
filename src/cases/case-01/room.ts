@@ -229,4 +229,3 @@ export function buildRoom(): Room {
         lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
     };
 }
-
