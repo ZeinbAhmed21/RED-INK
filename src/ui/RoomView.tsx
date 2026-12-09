@@ -186,6 +186,9 @@ export function RoomView(props: Props) {
     const spot = note && note.indexOf('ink-') !== 0 ? spotById(note) : null;
     const inkIndex = note && note.indexOf('ink-') === 0 ? Number(note.slice(4)) : -1;
     const inkWord = inkIndex >= 0 ? props.ink[inkIndex] || '' : '';
+    // A hotspot with nothing written about it yet: the case will have them, and a player who
+    // taps one should get a line in the game's own voice, not an empty sheet.
+    const noNote = !!note && !spot && inkIndex < 0;
     const whisper = WHISPERS[Math.min(props.visits, WHISPERS.length - 1)];
 
     return (
@@ -245,7 +248,11 @@ export function RoomView(props: Props) {
                         {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
                         {inkIndex >= 0 ? <div className="ri-sheet-head">حبر أحمر على الحيطة</div> : null}
                         <p className="ri-body">
-                            {spot ? spot.note : `«${inkWord}»`}
+                            {noNote
+                                ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
+                                : spot
+                                ? spot.note
+                                : `«${inkWord}»`}
                         </p>
                         {inkIndex === 0 ? (
                             <div>
