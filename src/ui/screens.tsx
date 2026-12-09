@@ -1,0 +1,682 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header, Link } from '@instinct/files';
+import { EVIDENCE, PEOPLE, RED_LINES, SPOTS, WITNESSES } from '../cases/case-01/data';
+import type { SpotId } from '../cases/case-01/data';
+import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE } from '../cases/case-01/journal';
+import { CASES } from '../cases';
+import { needMet, useGame } from './state';
+import { RoomView } from './RoomView';
+import { play, startAmbient } from '../audio';
+
+const NAME = 'فتحي عبد العال';
+const WORDS = RED_LINES.map((l) => l.text);
+
+const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
+const witnessById = (id: string) => WITNESSES.filter((w) => w.id === id)[0];
+
+export function useReady() {
+    const { save } = useGame();
+    const done = WITNESSES.filter((w) => (save.asked[w.id] || []).length >= 3).length;
+    return {
+        done,
+        ready: save.seen.length >= SPOTS.length && done >= WITNESSES.length,
+    };
+}
+
+export function inkFor(closed: boolean, wrongs: number): string[] {
+    const words = WORDS.slice(0, Math.min(wrongs, WORDS.length));
+    return closed ? [NAME].concat(words) : [''].concat(words);
+}
+
+function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; title: string }) {
+    return (
+        <div className="ri-bar-top">
+            {back ? (
+                <Link className="ri-back" to={back} onClick={() => play('click')}>
+                    {backLabel || 'رجوع'}
+                </Link>
+            ) : (
+                <span />
+            )}
+            <span className="ri-bar-title">{title}</span>
+        </div>
+    );
+}
+
+export function Title() {
+    const { save } = useGame();
+    const started = save.seen.length > 0 || save.visits > 0 || save.closed;
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <Header
+                title="RED INK"
+                fact="الحبر الأحمر"
+                intro="قضايا في مدينة الجرف. الغرفة بتحكي اللي حصل، بس عمرها ما بتحكيه بالطريقة اللي متوقعة."
+            />
+            <Group label="ابدأي" heading>
+                <div className="ri-ar">
+                    <p className="ri-lead">
+                        إنتي النقيب مريم عبد الحكيم. ثمانية قضايا، وغرفة واحدة في كل قضية تقعدي فيها وتلفي وتلمسي
+                        وتتكلمي، وبعدين تقعدي تفكري.
+                    </p>
+                    <p className="ri-body">
+                        اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز، وتقدري تقفلي
+                        وترجعي تكملي من نفس المكان.
+                    </p>
+                    <div className="ri-actions ri-actions-wide">
+                        <Link className="file-button" data-variant="primary" to={save.closed ? '/case/1/closed' : started ? '/case/1/room' : '/case/1'} onClick={() => { startAmbient(); play('click'); }}>
+                            {save.closed ? 'القضية اللي قفلتيها' : started ? 'كملي القضية الأولى' : 'ابدأي القضية الأولى'}
+                        </Link>
+                        <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
+                            القضايا
+                        </Link>
+                        <Link className="file-button" data-variant="ghost" to="/settings" onClick={() => play('click')}>
+                            الإعدادات
+                        </Link>
+                    </div>
+                </div>
+            </Group>
+            <Closing>القضية الأولى كاملة. التانية لحد التمانية لسه بتتبني.</Closing>
+        </FileCard>
+    );
+}
+
+export function Cases() {
+    const { save } = useGame();
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/" title="القضايا" />
+                <Group label="ثمانية قضايا" heading>
+                    <p className="ri-hint">قضية واحدة جاهزة، والباقي بيتكتب.</p>
+                    <div className="ri-list">
+                        {CASES.map((c) => (
+                            <div key={c.n} className={c.open ? 'ri-case' : 'ri-case is-locked'}>
+                                <span className="ri-case-n">{c.n}</span>
+                                <span className="ri-case-body">
+                                    <span className="ri-case-title">{c.title}</span>
+                                    <span className="ri-case-state">
+                                        {c.open ? (save.closed ? 'اتقفلت' : save.seen.length ? 'شغالة' : 'لسه ما بدأتيش') : 'بتتكتب'}
+                                    </span>
+                                </span>
+                                {c.open ? (
+                                    <Link className="ri-case-go" to={save.closed ? '/case/1/closed' : '/case/1'} onClick={() => play('click')}>
+                                        افتحي
+                                    </Link>
+                                ) : (
+                                    <span className="ri-case-go is-off">—</span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
+export function Briefing() {
+    const { save } = useGame();
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/cases" title="القضية الأولى" />
+                <Group label="الملف" heading>
+                    <Facts
+                        items={[
+                            { label: 'المكان', value: 'عمارة في حيّ العتبة، شقة في الدور التاني' },
+                            { label: 'الوقت', value: 'ليلة ١٢ نوفمبر، الجثة اتلقت قبل نص الليل' },
+                            { label: 'الضحية', value: 'فتحي عبد العال، ٦٣ سنة، عايش لوحده' },
+                            { label: 'الحاجة الغريبة', value: 'الباب مقفول من جوه، والشبابيك كلها عليها شبك سليم' },
+                        ]}
+                    />
+                    <p className="ri-lead">
+                        الجار اللي قصاد الشقة قال للشرطة إنه سمع باب فتحي بيتقفل الساعة ١١:٤٠ بالليل. الباب كان
+                        مقفول من جوه، والشبابيك كلها عليها شبك.
+                    </p>
+                    <p className="ri-body">
+                        إنتي محققة في قسم الجرف. لفي الأوضة بإيدك، دوسي على أي حاجة، واتكلمي مع اللي في العمارة. لما
+                        تخلصي، هتقعدي وتفكري.
+                    </p>
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="primary" to="/case/1/room" onClick={() => { startAmbient(); play('click'); }}>
+                            {save.visits > 0 ? 'ارجعي للأوضة' : 'ادخلي الشقة'}
+                        </Link>
+                        {save.seen.length > 0 ? (
+                            <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                                دفتر القضية
+                            </Link>
+                        ) : null}
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
+export function RoomScreen() {
+    const { save, patch, seenSpot, ready: storeReady } = useGame();
+    const { done, ready } = useReady();
+    const [fps, setFps] = useState(0);
+    const bumped = useRef(false);
+
+    useEffect(() => {
+        if (storeReady && !bumped.current) {
+            bumped.current = true;
+            patch({ visits: save.visits + 1 });
+        }
+    }, [storeReady, save.visits, patch]);
+
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1" title="الشقة المقفولة" />
+                <RoomView
+                    stage={Math.min(6, save.wrongs + Math.max(0, save.visits - 2))}
+                    ink={inkFor(save.closed, save.wrongs)}
+                    visits={save.visits}
+                    sound={save.sound}
+                    onSeen={(id: SpotId) => seenSpot(id)}
+                    onFps={setFps}
+                />
+                <div className="ri-bar">
+                    <div className="ri-count">
+                        <span>
+                            بصيتي على {save.seen.length} من {SPOTS.length}
+                        </span>
+                        <span>
+                            كلمتي {done} من {WITNESSES.length}
+                        </span>
+                    </div>
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="secondary" to="/case/1/journal" onClick={() => play('click')}>
+                            دفتر القضية
+                        </Link>
+                        <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                            الناس
+                        </Link>
+                        {ready ? (
+                            <Link className="file-button" data-variant="primary" to="/case/1/accuse" onClick={() => play('click')}>
+                                خلاص، هقعد أفكر
+                            </Link>
+                        ) : (
+                            <span className="ri-progress-hint">لسه فيه حاجات ناقصة</span>
+                        )}
+                    </div>
+                </div>
+                <p className="ri-hint ri-fps">
+                    {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''} {fps ? `· ${Math.round(fps)} إطار في الثانية` : ''}
+                </p>
+            </div>
+        </FileCard>
+    );
+}
+
+export function People() {
+    const { save } = useGame();
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1/room" title="الناس" />
+                <Group label="في العمارة" heading>
+                    <p className="ri-hint">تلاتة في العمارة. اسأليهم، وقارني اللي بيقولوه.</p>
+                    <div className="ri-list">
+                        {WITNESSES.map((w) => {
+                            const n = (save.asked[w.id] || []).length;
+                            return (
+                                <Link
+                                    key={w.id}
+                                    className="ri-person"
+                                    to="/case/1/talk"
+                                    onClick={() => {
+                                        play('click');
+                                        patch({ witness: w.id });
+                                    }}
+                                >
+                                    <span className="ri-person-name">{w.name}</span>
+                                    <span className="ri-person-role">{w.role}</span>
+                                    <span className="ri-person-count">
+                                        {n >= 3 ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
+                                    </span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
+export function Talk() {
+    const { save, patch } = useGame();
+    const witness = witnessById(save.witness || '') || WITNESSES[0];
+    const asked = save.asked[witness.id] || [];
+    const ask = (qid: string) => {
+        if (asked.indexOf(qid) >= 0) return;
+        play('ask');
+        const next = { ...save.asked };
+        next[witness.id] = asked.concat([qid]);
+        patch({ asked: next });
+    };
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1/people" title="كلام" />
+                <Group label={witness.role} heading>
+                    <p className="ri-said">{witness.intro}</p>
+                    {asked.map((qid) => {
+                        const q = witness.questions.filter((x) => x.id === qid)[0];
+                        if (!q) return null;
+                        return (
+                            <div key={qid} className="ri-exchange">
+                                <p className="ri-ask">{q.text}</p>
+                                <p className="ri-said">{q.answer}</p>
+                            </div>
+                        );
+                    })}
+                    <div className="ri-qlist">
+                        {witness.questions
+                            .filter((q) => asked.indexOf(q.id) < 0)
+                            .filter((q) => !q.needs || asked.indexOf(q.needs) >= 0)
+                            .map((q) => (
+                                <button key={q.id} type="button" className="ri-qbtn" onClick={() => ask(q.id)}>
+                                    {q.text}
+                                </button>
+                            ))}
+                    </div>
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="secondary" to="/case/1/people" onClick={() => play('click')}>
+                            ارجعي للناس
+                        </Link>
+                        <Link className="file-button" data-variant="ghost" to="/case/1/room" onClick={() => play('click')}>
+                            ارجعي للشقة
+                        </Link>
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
+type Tab = 'evidence' | 'witnesses' | 'suspects' | 'timeline' | 'questions';
+
+const TABS: { id: Tab; label: string }[] = [
+    { id: 'evidence', label: 'الأدلة' },
+    { id: 'witnesses', label: 'الشهود' },
+    { id: 'suspects', label: 'المشتبه فيهم' },
+    { id: 'timeline', label: 'الخط الزمني' },
+    { id: 'questions', label: 'أسئلة مفتوحة' },
+];
+
+export function Journal() {
+    const { save } = useGame();
+    const [tab, setTab] = useState<Tab>('evidence');
+    const [open, setOpen] = useState<string | null>(null);
+
+    const found = SPOTS.filter((s) => save.seen.indexOf(s.id) >= 0);
+
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1/room" title="دفتر القضية" />
+                <div className="ri-tabs" role="tablist">
+                    {TABS.map((t) => (
+                        <button
+                            key={t.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === t.id}
+                            className={tab === t.id ? 'ri-tab is-on' : 'ri-tab'}
+                            onClick={() => {
+                                setTab(t.id);
+                                setOpen(null);
+                                play('click');
+                            }}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
+
+                {tab === 'evidence' ? (
+                    <Group label={`${found.length} من ${SPOTS.length} حاجة`} heading="الأدلة">
+                        {EVIDENCE_GROUPS.map((g) => {
+                            const items = g.spots.filter((id) => save.seen.indexOf(id) >= 0);
+                            if (!items.length) return null;
+                            return (
+                                <div key={g.label} className="ri-group">
+                                    <div className="ri-group-label">{g.label}</div>
+                                    <div className="ri-list">
+                                        {items.map((id) => {
+                                            const spot = spotById(id);
+                                            if (!spot) return null;
+                                            const isOpen = open === id;
+                                            return (
+                                                <div key={id} className="ri-ev">
+                                                    <button
+                                                        type="button"
+                                                        className="ri-ev-head"
+                                                        aria-expanded={isOpen}
+                                                        onClick={() => {
+                                                            setOpen(isOpen ? null : id);
+                                                            play('click');
+                                                        }}
+                                                    >
+                                                        <span className="ri-ev-name">{spot.label}</span>
+                                                        <span className="ri-ev-mark">{isOpen ? '−' : '+'}</span>
+                                                    </button>
+                                                    {isOpen ? <p className="ri-body ri-ev-body">{spot.note}</p> : null}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {!found.length ? <p className="ri-hint">لسه ما بصيتيش على حاجة. ارجعي للأوضة ودوسي على الحاجات.</p> : null}
+                    </Group>
+                ) : null}
+
+                {tab === 'witnesses' ? (
+                    <Group label={`${WITNESSES.length} شاهد`} heading="الشهود">
+                        <div className="ri-list">
+                            {WITNESSES.map((w) => {
+                                const asked = save.asked[w.id] || [];
+                                return (
+                                    <div key={w.id} className="ri-ev">
+                                        <div className="ri-ev-head ri-ev-static">
+                                            <span className="ri-ev-name">{w.name}</span>
+                                            <span className="ri-ev-mark">{asked.length}</span>
+                                        </div>
+                                        {asked.length ? (
+                                            <div className="ri-ev-body">
+                                                {asked.map((qid) => {
+                                                    const q = w.questions.filter((x) => x.id === qid)[0];
+                                                    if (!q) return null;
+                                                    return (
+                                                        <p key={qid} className="ri-body">
+                                                            <bdi>{q.answer}</bdi>
+                                                        </p>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : (
+                                            <p className="ri-hint ri-ev-body">لسه ما كلمتيهوش.</p>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Group>
+                ) : null}
+
+                {tab === 'suspects' ? (
+                    <Group label={`${SUSPECTS.length} أسماء`} heading="المشتبه فيهم">
+                        <div className="ri-list">
+                            {SUSPECTS.map((s) => {
+                                const notes = s.notes.filter((n) => needMet(n.needs, save));
+                                return (
+                                    <div key={s.id} className="ri-ev">
+                                        <div className="ri-ev-head ri-ev-static">
+                                            <span className="ri-ev-name">{s.name}</span>
+                                            <span className="ri-ev-mark">{notes.length}</span>
+                                        </div>
+                                        <p className="ri-hint ri-ev-body">{s.role}</p>
+                                        {notes.length ? (
+                                            <ul className="ri-notes">
+                                                {notes.map((n) => (
+                                                    <li key={n.text}>{n.text}</li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Group>
+                ) : null}
+
+                {tab === 'timeline' ? (
+                    <Group label="من اللي لقيته" heading="الخط الزمني">
+                        {TIMELINE.filter((t) => needMet(t.needs, save)).length ? (
+                            <div className="ri-time">
+                                {TIMELINE.filter((t) => needMet(t.needs, save)).map((t) => (
+                                    <div key={t.text} className="ri-time-row">
+                                        <span className="ri-time-at">{t.at}</span>
+                                        <span className="ri-time-text">{t.text}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="ri-hint">الخط الزمني بيتكوّن من اللي بتلاقيه. لسه فاضي.</p>
+                        )}
+                    </Group>
+                ) : null}
+
+                {tab === 'questions' ? (
+                    <Group label="لسه من غير جواب" heading="أسئلة مفتوحة">
+                        <ul className="ri-notes">
+                            {QUESTIONS.filter((q) => needMet(q.needs, save)).map((q) => (
+                                <li key={q.text}>{q.text}</li>
+                            ))}
+                        </ul>
+                        {!QUESTIONS.filter((q) => needMet(q.needs, save)).length ? (
+                            <p className="ri-hint">لسه ما لقيتيش حاجة تفتح سؤال.</p>
+                        ) : null}
+                    </Group>
+                ) : null}
+            </div>
+        </FileCard>
+    );
+}
+
+export function Accuse() {
+    const { save, patch } = useGame();
+    const [rebut, setRebut] = useState<string | null>(null);
+
+    if (save.closed) return <Closed />;
+
+    const wrong = (text: string) => {
+        play('wrong');
+        setRebut(text);
+        patch({ wrongs: Math.min(save.wrongs + 1, 6) });
+    };
+
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1/room" title="الاستنتاج" />
+                <Group label={save.step === 1 ? 'الخطوة الأولى' : 'الخطوة التانية'} heading>
+                    {save.step === 1 ? (
+                        <div>
+                            <p className="ri-question">مين قفل باب الشقة من بره وقتل فتحي عبد العال؟</p>
+                            <div className="ri-options">
+                                {PEOPLE.map((p) => (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        className="ri-option"
+                                        disabled={save.triedPeople.indexOf(p.id) >= 0}
+                                        onClick={() => {
+                                            if (p.right) {
+                                                setRebut(null);
+                                                patch({ step: 2 });
+                                                play('click');
+                                                return;
+                                            }
+                                            patch({ triedPeople: save.triedPeople.concat([p.id]) });
+                                            wrong(p.rebut);
+                                        }}
+                                    >
+                                        {p.text}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <p className="ri-hint">الاسم اللي اخترتيه: عزت عبد الرحمن.</p>
+                            <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
+                            <div className="ri-options">
+                                {EVIDENCE.map((e) => (
+                                    <button
+                                        key={e.id}
+                                        type="button"
+                                        className="ri-option"
+                                        disabled={save.triedEv.indexOf(e.id) >= 0}
+                                        onClick={() => {
+                                            if (e.right) {
+                                                patch({ closed: true });
+                                                play('close');
+                                                return;
+                                            }
+                                            patch({ triedEv: save.triedEv.concat([e.id]) });
+                                            wrong(e.rebut);
+                                        }}
+                                    >
+                                        {e.text}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    {rebut ? (
+                        <Callout title="القضية مش هتقفل بالشكل ده" tone="note">
+                            <p className="ri-body">{rebut}</p>
+                        </Callout>
+                    ) : null}
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="secondary" to="/case/1/room" onClick={() => play('click')}>
+                            ارجعي للشقة
+                        </Link>
+                    </div>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
+export function Closed() {
+    const { save } = useGame();
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/case/1" title="القضية اتقفلت" />
+                <Group label="القضية اتقفلت" heading>
+                    <p className="ri-lead">
+                        عزت عبد الرحمن، الجار اللي ساكن قصاد الشقة ٦، اعترف بعد ما الشرطة لقيت المفتاح الاحتياطي في درج
+                        في محله، ملفوف في فوطة، ومعاه الشمعدان النحاس. المفتاح معلق في حلقة مكتوب عليها «٥»، وفتح باب شقة
+                        ٥ من أول مرة.
+                    </p>
+                    <p className="ri-body">
+                        اللي كسر القضية مكانش المفتاح. الوقت. راجل قال إنه سمع الباب بيتقفل الساعة ١١:٤٠ بالدقيقة، وهو
+                        بيقول إنه كان نايم من ١٠:٣٠. ومرات البواب بتقول إن نور شقته كان شغال لحد بعد ١٢. مفيش حد يعرف
+                        الوقت بالدقيقة غير اللي قفل الباب.
+                    </p>
+                    <p className="ri-body">
+                        والصوت اللي قال إنه سمعه — المفتاح بيلف في الكالون — مش بيوصل من ورا الحيطة. اللي بيوصل هو
+                        الترباس، والترباس مكانش مقفول. يعني هو سمع حاجة محدش في الشقة اللي جنبه ممكن يسمعها.
+                    </p>
+                </Group>
+                <Group label="الحاجة الناقصة" heading>
+                    <p className="ri-lead">
+                        الشقة دي مكانش فيها حاجة زيادة. ولا حاجة اتكسرت، ولا حاجة اتقلبت. الحاجة الوحيدة اللي كانت غلط،
+                        إن حاجة ناقصة.
+                    </p>
+                    <p className="ri-body">
+                        شمعدان من اتنين. والدايرة اللي سابها في التراب مش مقلوبة ولا مكسورة — اترفعت لفوق. وعلى حرف
+                        الرف، في التراب، علامة كف إيد. يعني حد وقف هنا، في الحتة دي بالظبط، ومد إيده.
+                    </p>
+                    <p className="ri-question">الشقة مش بتقول إن حد دخل. الشقة بتقول إن حد وقف.</p>
+                </Group>
+                <Group label="الحبر الأحمر" heading>
+                    <p className="ri-body">
+                        الاسم اسمه. بس الخط مش خطه. ده خط عزت، وبالظبط زي ما بيكتب توقيع حد بيزوّره: ببطء، وبإيد
+                        مستنية، وبكل حرف في مكانه. راجل قعد سنين يكتب «فتحي عبد العال» على ورق مش بتاعه. آخر مرة كتبه،
+                        كتبه على مرايته.
+                    </p>
+                    <p className="ri-question">
+                        بس الحبر الأحمر مش توقيع قاتل. في المدينة دي، فيه حد بيكتب أسماء الناس بالشكل ده. وفي القضية
+                        الجاية هتلاقي نفس الخط على حيطة تانية، والقاتل هيكون حد تاني خالص.
+                    </p>
+                    <p className="ri-body">ساعتها هتعرفي حاجة واحدة: اللي بيكتب الأسماء مش هو اللي بيقتل.</p>
+                    <div className="ri-actions">
+                        <Link className="file-button" data-variant="primary" to="/case/1/room" onClick={() => play('click')}>
+                            ارجعي للأوضة وشوفي المراية
+                        </Link>
+                        <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
+                            القضايا
+                        </Link>
+                    </div>
+                </Group>
+                <p className="ri-hint">{save.closed ? 'الملف اتقفل. تقدری ترجعي للشقة في أي وقت.' : ''}</p>
+            </div>
+        </FileCard>
+    );
+}
+
+export function Settings() {
+    const { save, patch, reset, ready } = useGame();
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <div className="ri-ar">
+                <Bar back="/" title="الإعدادات" />
+                <Group label="الصوت" heading>
+                    <ChoiceRow
+                        label="صوت اللعبة"
+                        options={[
+                            { value: 'on', label: 'شغال' },
+                            { value: 'off', label: 'مقفول' },
+                        ]}
+                        value={save.sound ? 'on' : 'off'}
+                        onChange={(v) => {
+                            patch({ sound: v === 'on' });
+                            if (v === 'on') startAmbient();
+                        }}
+                    />
+                    <p className="ri-hint">الصوت كله متولّد جوه الصفحة: همس الأوضة، دوسة، صوت المفتاح والترباس.</p>
+                </Group>
+                <Group label="الكلام" heading>
+                    <ChoiceRow
+                        label="حجم الخط"
+                        options={[
+                            { value: 'sm', label: 'صغير' },
+                            { value: 'md', label: 'عادي' },
+                            { value: 'lg', label: 'كبير' },
+                        ]}
+                        value={save.text}
+                        onChange={(v) => patch({ text: v as 'sm' | 'md' | 'lg' })}
+                    />
+                </Group>
+                <Group label="الحفظ" heading>
+                    <p className="ri-body">
+                        {ready
+                            ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
+                            : 'المتصفح ده مش بيسمح بالحفظ. اللعبة شغالة، بس لو قفلتي الصفحة هتبدأي من الأول.'}
+                    </p>
+                    <div className="ri-actions">
+                        <button
+                            type="button"
+                            className="file-button"
+                            data-variant="secondary"
+                            onClick={() => {
+                                reset();
+                                play('click');
+                            }}
+                        >
+                            ابدأي القضية من الأول
+                        </button>
+                    </div>
+                </Group>
+                <Group label="الجهاز" heading>
+                    <p className="ri-hint">
+                        الرسم ثلاثي الأبعاد بيشتغل بالـ WebGL. اللعبة بتقلل دقة الرسم لو الجهاز تعب، عشان تفضل ماشية
+                        بنفس السرعة.
+                    </p>
+                </Group>
+            </div>
+        </FileCard>
+    );
+}
+
