@@ -180,6 +180,19 @@ export function RoomScreen() {
     const [fps, setFps] = useState(0);
     const bumped = useRef(false);
 
+    // The flat changes once, and only once, on the first time she walks in after she has
+    // looked at the door, its lock and the man, and has heard eight answers from the three
+    // of them. It is checked as she arrives, so it never lands in the middle of a note.
+    useEffect(() => {
+        if (!storeReady || save.gap) return;
+        const heard = Object.keys(save.asked).reduce((n, k) => n + (save.asked[k] || []).length, 0);
+        const looked = ['door', 'lock', 'body'].every((id) => save.seen.indexOf(id) >= 0);
+        if (!looked || heard < 8) return;
+        patch({ gap: true });
+        play('gap');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // The visit count is bumped where she walks in, on the case page and on the front page,
     // so looking at her notes and coming back never counts as a new visit.
 
@@ -192,6 +205,7 @@ export function RoomScreen() {
                     ink={inkFor(save.closed, save.wrongs)}
                     visits={save.visits}
                     found={save.seen.length}
+                    gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: SpotId) => seenSpot(id)}
                     onFps={showFps ? setFps : undefined}
