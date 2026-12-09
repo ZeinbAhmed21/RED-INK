@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -416,6 +416,25 @@ export function play(kind: Kind) {
                 window.setTimeout(() => hit(c, freq * 1.9, 2.4, gain * 0.5, 0.05), at + 12);
             }
             window.setTimeout(() => blip(c, 47, 5.2, 0.045, 'sine', 36), 3400);
+        } else if (kind === 'ink') {
+            // a felt tip pulled across plaster: the drag first, then the squeak of it
+            const s = noiseSource(c);
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.Q.value = 1.4;
+            const g = c.createGain();
+            const t = c.currentTime;
+            bp.frequency.setValueAtTime(1500, t);
+            bp.frequency.linearRampToValueAtTime(700, t + 0.55);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.05, t + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+            s.connect(bp);
+            bp.connect(g);
+            g.connect(master);
+            s.start(t);
+            s.stop(t + 0.66);
+            blip(c, 2100, 0.09, 0.012, 'sine', 1500);
         } else if (kind === 'enter') {
             // Walking in: the air of a room she has not been in yet, and the floor taking her
             // weight under it. No chord, nothing that sounds like a prize.

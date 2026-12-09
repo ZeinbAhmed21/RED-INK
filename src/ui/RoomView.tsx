@@ -64,7 +64,8 @@ export function RoomView(props: Props) {
                 setNote(id);
                 setWiped(false);
                 setInspecting(id.indexOf('ink-') !== 0);
-                play('note');
+                // the mark is not a note like the others: it is written in front of her
+                play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
                 if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id);
             },
             onFps: (n: number) => propsRef.current.onFps?.(n),
@@ -310,13 +311,16 @@ export function RoomView(props: Props) {
                     <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
                         {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
                         {inkIndex >= 0 ? <div className="ri-sheet-head">حبر أحمر على الحيطة</div> : null}
-                        <p className="ri-body">
-                            {noNote
-                                ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
-                                : spot
-                                ? spot.note
-                                : `«${inkWord}»`}
-                        </p>
+                        {inkIndex >= 0 && inkWord ? <div className="ri-ink-word ri-ink-draw">{inkWord}</div> : null}
+                        {spot || noNote || (inkIndex >= 0 && !inkWord) ? (
+                            <p className="ri-body">
+                                {noNote
+                                    ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
+                                    : spot
+                                    ? spot.note
+                                    : 'حبر أحمر على الحيطة، ولسه مش مقروء من هنا.'}
+                            </p>
+                        ) : null}
                         {inkIndex === 0 ? (
                             <div>
                                 <p className="ri-hint">

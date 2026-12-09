@@ -710,3 +710,22 @@ body { background: var(--ds-page); }
 .ri-canvas.ri-enter {
     animation: ri-room-enter 1250ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
+
+/* The mark writes itself on the sheet, from the right, the way it was written on the wall. */
+@keyframes ri-ink-draw {
+    0% { clip-path: inset(0 0 0 100%); filter: blur(1.5px); }
+    70% { filter: blur(0.3px); }
+    100% { clip-path: inset(0 0 0 0); filter: blur(0); }
+}
+.ri-ink-word {
+    color: #c8262a;
+    font-size: calc(34px * var(--ri-scale));
+    line-height: 1.5;
+    font-weight: 700;
+    margin: 6px 0 14px;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 18px rgba(200, 38, 42, 0.25);
+}
+.ri-ink-word.ri-ink-draw {
+    animation: ri-ink-draw 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
