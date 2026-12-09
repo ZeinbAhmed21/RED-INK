@@ -171,13 +171,13 @@ export function buildRoom(): Room {
 
     return {
         parts: [
-            { geom: plaster, tex: 'plaster', tint: [1.18, 1.16, 1.12] },
-            { geom: floor, tex: 'floor', tint: [1.12, 1.1, 1.06] },
-            { geom: wood, tex: 'wood', tint: [1.06, 1.04, 1.0], shine: 0.12 },
+            { geom: plaster, tex: 'plaster', tint: [1.3, 1.27, 1.2] },
+            { geom: floor, tex: 'floor', tint: [1.22, 1.18, 1.1] },
+            { geom: wood, tex: 'wood', tint: [1.14, 1.1, 1.04], shine: 0.14 },
             { geom: brass, tex: 'brass', tint: [1, 1, 1], shine: 0.8 },
-            { geom: fabric, tex: 'fabric', tint: [1, 1, 1] },
+            { geom: fabric, tex: 'fabric', tint: [1.1, 1.08, 1.06] },
             { geom: metal, tex: 'metal', tint: [1, 1, 1], shine: 0.45 },
-            { geom: paper, tex: 'paper', tint: [1, 1, 1] },
+            { geom: paper, tex: 'paper', tint: [1.15, 1.14, 1.1] },
             { geom: night, tex: 'night', tint: [1, 1, 1] },
             { geom: glass, tex: 'brass', tint: [1.6, 0.5, 0.4], shine: 0.2 },
         ],
@@ -187,7 +187,13 @@ export function buildRoom(): Room {
             { part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] }, at: [-0.35, 0.18, 1.45], hideInMirror: true },
             { part: { geom: handGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] }, at: [-0.5, 0.02, 1.5], hideInMirror: true },
             // the cloth, on the shelf, until the room has been gone over
-            { part: { geom: clothGeom, tex: 'fabric', tint: [0.55, 0.55, 0.56] }, at: [-W + 0.28, 1.77, 0.0], from: 4, to: [mx0 + 0.7, 1.65, partZ - 0.16] },
+            // the red lamp, dark until the room has given up what it was keeping
+            {
+                part: { geom: (() => { const g = emptyGeom(); addSphere(g, [0, 0, 0], 0.09, 12); return g; })(), tex: 'brass', tint: [2.2, 0.45, 0.35], shine: 0.1 },
+                at: [0.5, 2.0, D - 0.2],
+                from: 6,
+            },
+            { part: { geom: clothGeom, tex: 'fabric', tint: [0.55, 0.55, 0.56] }, at: [-W + 0.28, 1.77, 0.0], from: 6, to: [mx0 + 0.7, 1.65, partZ - 0.16] },
         ],
         hots: [
             { id: 'door', center: [doorX1 + 0.44, 1.1, -D + 0.06], half: [0.46, 1.05, 0.06], eye: [doorX1 + 0.2, 1.4, -D + 1.4], look: [doorX1 + 0.44, 1.1, -D + 0.06] },
@@ -239,7 +245,7 @@ export function buildRoom(): Room {
             ],
         },
         // she comes in off the street and faces down the studio
-        spawn: { at: [-1.3, -2.9], yaw: Math.PI, pitch: -0.04 },
+        spawn: { at: [0.75, -2.8], yaw: Math.PI, pitch: -0.04 },
         contacts: [
             { pos: [W - 0.35, 0, -0.6], w: 0.9, d: 1.9 }, // the counter
             { pos: [-W + 0.3, 0, -0.2], w: 0.6, d: 1.6 }, // the shelf
@@ -247,7 +253,7 @@ export function buildRoom(): Room {
             { pos: [1.45, 0, 2.2], w: 0.9, d: 1.2 }, // the enlarger and sink
             { pos: [-0.35, 0, 1.9], w: 1.0, d: 1.2 }, // the man
         ],
-        lamp: { pos: [0.2, 2.62, -0.6], dir: [0, -1, 0] },
-        fill: { pos: [1.2, 1.0, 1.6], color: [0.95, 0.6, 0.35], range: 3.4 },
+        lamp: { pos: [0.3, 2.66, -0.9], dir: [0, -1, 0] },
+        fill: { pos: [-0.9, 1.3, 1.3], color: [1.0, 0.72, 0.45], range: 4.2 },
     };
 }
