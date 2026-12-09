@@ -199,6 +199,7 @@ export function RoomScreen() {
             <div className="ri-ar">
                 <Bar back={cp('')} title={c.title} />
                 <RoomView
+                    caseId={c.id}
                     stage={c.stageOf(save)}
                     ink={inkFor(c, save.closed, save.wrongs)}
                     visits={save.visits}

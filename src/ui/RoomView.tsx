@@ -5,6 +5,8 @@ import type { EngineHandle } from '../engine/engine';
 import { useCase } from './case';
 
 type Props = {
+    /** which case's room this is: a different case is a different place, built again */
+    caseId: number;
     stage: number;
     ink: string[];
     visits: number;
@@ -35,6 +37,10 @@ export function RoomView(props: Props) {
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
+        // nothing from the last case's room carries over into this one
+        setNote(null);
+        setWiped(false);
+        setInspecting(false);
         const engine = createEngine(canvas, c.buildRoom(), {
             onPick: (id: string) => {
                 rememberScroll();
@@ -64,7 +70,8 @@ export function RoomView(props: Props) {
             if (holder['__engine'] === engine) delete holder['__engine'];
             if (w['__redink'] === engine) delete w['__redink'];
         };
-    }, []);
+        // another case means another room: the old one is disposed and this one is built
+    }, [props.caseId]);
 
     useEffect(() => {
         const el = wrapRef.current;
