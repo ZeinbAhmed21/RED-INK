@@ -266,15 +266,15 @@ export const WITNESSES: Witness[] = [
 
 export const PEOPLE: { id: string; text: string; rebut: string; right?: boolean }[] = [
     {
+        id: 'amina',
+        text: 'أمينة، مراته، ساكنة فوق المحل.',
+        rebut: 'أمينة كانت فوق من التسعة، وسمعت صوته من تحت مرة واحدة بس. مفيش حاجة من اللي في المحل بتحطها جوه الأوضة اللي ورا.',
+    },
+    {
         id: 'monir',
         text: 'منير، الصبي اللي بيشتغل معاه في المحل.',
         rebut: '',
         right: true,
-    },
-    {
-        id: 'amina',
-        text: 'أمينة، مراته، ساكنة فوق المحل.',
-        rebut: 'أمينة كانت فوق من التسعة، وسمعت صوته من تحت مرة واحدة بس. مفيش حاجة من اللي في المحل بتحطها جوه الأوضة اللي ورا.',
     },
     {
         id: 'abdo',
@@ -290,12 +290,6 @@ export const PEOPLE: { id: string; text: string; rebut: string; right?: boolean 
 
 export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolean }[] = [
     {
-        id: 'offset',
-        text: 'إن ساعة المحل مش على الوقت، وإن اللي بنى عليه كلامه وقت مش بتاع المحل.',
-        rebut: '',
-        right: true,
-    },
-    {
         id: 'receipt',
         text: 'إيصال التوصيل، اللي عليه ٩:٢٤، واللي مكتوب تحته إن المحل كان ٩:٤٤.',
         rebut: 'الإيصال يثبت فرق الوقت، مش يثبت مين كان في المحل. الفرق ده ممكن حد يشرحه بأي طريقة تانية.',
@@ -309,6 +303,12 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
         id: 'drawer',
         text: 'الاسم المكتوب بالحبر الأحمر جوه الدرج.',
         rebut: 'اللي كتب في الدرج كتب حاجة عن الوقت، مش عن نفسه. ومفيش حاجة تربط القلم بحد.',
+    },
+    {
+        id: 'offset',
+        text: 'إن ساعة المحل مش على الوقت، وإن اللي بنى عليه كلامه وقت مش بتاع المحل.',
+        rebut: '',
+        right: true,
     },
 ];
 
