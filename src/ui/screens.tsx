@@ -153,6 +153,10 @@ export function Briefing() {
     );
 }
 
+// The frame counter is a measurement, not something the player needs. It is off unless the
+// page is opened with ?fps=1, and when it is off the engine is not even asked for numbers.
+const showFps = typeof location === 'undefined' ? false : /[?&]fps=1(?:&|$)/.test(location.search);
+
 export function RoomScreen() {
     const { save, patch, seenSpot, ready: storeReady } = useGame();
     const { done, ready } = useReady();
@@ -176,7 +180,7 @@ export function RoomScreen() {
                     visits={save.visits}
                     sound={save.sound}
                     onSeen={(id: SpotId) => seenSpot(id)}
-                    onFps={setFps}
+                    onFps={showFps ? setFps : undefined}
                 />
                 <div className="ri-bar">
                     <div className="ri-count">
@@ -205,9 +209,12 @@ export function RoomScreen() {
                         )}
                     </div>
                 </div>
-                <p className="ri-hint ri-fps">
-                    {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''} {fps ? `· ${Math.round(fps)} إطار في الثانية` : ''}
-                </p>
+                {save.visits > 1 || (showFps && fps) ? (
+                    <p className="ri-hint ri-fps">
+                        {save.visits > 1 ? `زيارة رقم ${save.visits} للشقة` : ''}
+                        {showFps && fps ? ` · ${Math.round(fps)} إطار في الثانية` : ''}
+                    </p>
+                ) : null}
             </div>
         </FileCard>
     );
