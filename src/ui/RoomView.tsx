@@ -219,7 +219,32 @@ export function RoomView(props: Props) {
                     onPointerMove={(e) => {
                         if (e.buttons || e.pointerType === 'touch') moveStick(e.clientX, e.clientY);
                     }}
-                    onPointerUp={() => {
+                    onTouchStart={(e) => {
+                        setStickPressed(true);
+                        startAmbient();
+                        const t = e.touches[0];
+                        if (t) moveStick(t.clientX, t.clientY);
+                    }}
+                    onTouchMove={(e) => {
+                        const t = e.touches[0];
+                        if (t) moveStick(t.clientX, t.clientY);
+                    }}
+                    onTouchEnd={() => {
+                        setStickPressed(false);
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                    onTouchCancel={() => {
+                        setStickPressed(false);
+                        setStick(null);
+                        engineRef.current?.setMove(0, 0);
+                    }}
+                    onPointerUp={(e) => {
+                        try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                        } catch (err) {
+                            /* the pointer is already gone */
+                        }
                         setStickPressed(false);
                         setStick(null);
                         engineRef.current?.setMove(0, 0);
