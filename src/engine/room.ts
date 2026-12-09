@@ -49,7 +49,10 @@ export type Room = {
     /** walls and other solid pieces: a tap never reaches past one of them */
     blockers?: Blocker[];
     decals: DecalSlot[];
-    mirror: { geom: Geom; plane: Vec3; normal: Vec3 };
+    /** geom, where the glass is, which way it faces, and optionally how it takes the light:
+     *  [how much of the room it takes, how dark it goes at the edges]. Left out, it is the
+     *  old bright glass. */
+    mirror: { geom: Geom; plane: Vec3; normal: Vec3; glass?: [number, number] };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
     /** the floor the player may walk on, and the pieces of furniture they cannot walk through */

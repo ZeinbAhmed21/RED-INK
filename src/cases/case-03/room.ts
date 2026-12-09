@@ -232,7 +232,7 @@ export function buildRoom(): Room {
             { pos: [1.4, 0.6, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.58, -2.6], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
         ],
-        mirror: { geom: mirrorGeom, plane: [1.05, 1.65, partZ - 0.02], normal: [0, 0, -1] },
+        mirror: { geom: mirrorGeom, plane: [1.05, 1.65, partZ - 0.02], normal: [0, 0, -1], glass: [1.42, 0.42] },
         walk: {
             bounds: { x0: -2.2, z0: -3.1, x1: 2.2, z1: 3.1 },
             obstacles: [

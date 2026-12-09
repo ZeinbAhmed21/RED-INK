@@ -336,6 +336,8 @@ in vec3 vWorld;
 uniform sampler2D uReflTex;
 uniform sampler2D uTex;
 uniform vec3 uTint;
+// x: how much of the room the glass takes; y: how dark it goes at the edges
+uniform vec2 uGlass;
 uniform vec3 uCam;
 uniform vec3 uFog;
 out vec4 frag;
@@ -344,14 +346,14 @@ void main() {
   vec3 refl = texture(uReflTex, clamp(uv, 0.001, 0.999)).rgb;
   vec3 dirt = texture(uTex, vUv).rgb;
   // a reflection is never as bright as the room it copies: silvered glass takes most of it
-  vec3 col = refl * 1.08 * dirt * uTint;
+  vec3 col = refl * uGlass.x * dirt * uTint;
   col += vec3(0.012, 0.014, 0.017);
   // the room's light grazes the top of the glass and dies towards the sill
   col *= mix(0.82, 1.1, clamp(vUv.y, 0.0, 1.0));
   // an old mirror goes dark at the edges and loses the image there first
   float d = distance(vUv, vec2(0.5));
   float edge = smoothstep(0.64, 0.28, d);
-  col = mix(col * 0.28, col, edge);
+  col = mix(col * uGlass.y, col, edge);
   // and it catches the room as a cold sheen at a grazing angle, so it reads as glass
   vec3 V = normalize(uCam - vWorld);
   col += vec3(0.05, 0.06, 0.075) * pow(clamp(1.0 - abs(V.z), 0.0, 1.0), 3.0);

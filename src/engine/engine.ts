@@ -102,6 +102,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         tint: gl.getUniformLocation(mirrorProg, 'uTint'),
         cam: gl.getUniformLocation(mirrorProg, 'uCam'),
         fog: gl.getUniformLocation(mirrorProg, 'uFog'),
+        glass: gl.getUniformLocation(mirrorProg, 'uGlass'),
     };
 
     // ---- textures ----
@@ -417,6 +418,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(M.cam, camPos);
         gl.uniform3fv(M.fog, [0.09, 0.095, 0.11]);
         gl.uniform3f(M.tint, 1, 1, 1);
+        const g = room.mirror.glass || [1.75, 1];
+        gl.uniform2f(M.glass, g[0], g[1]);
         gl.activeTexture(gl.TEXTURE1);
         bindTex(reflTex || undefined);
         gl.uniform1i(M.reflTex, 1);
