@@ -1,3 +1,8 @@
+import type { Need, Question, Spot, Witness } from '../types';
+
+export type { Question, Spot, Witness };
+
+/** This flat's own things. Another case has its own list, not this one. */
 export type SpotId =
     | 'door'
     | 'lock'
@@ -12,21 +17,7 @@ export type SpotId =
     | 'mirror'
     | 'window';
 
-export type Spot = {
-    id: SpotId;
-    label: string;
-    note: string;
-    noteAfter?: string;
-    afterWitness?: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    dx: number;
-    dy: number;
-};
-
-export const SPOTS: Spot[] = [
+export const SPOTS: (Spot & { id: SpotId })[] = [
     {
         id: 'door',
         label: 'الباب',
@@ -164,16 +155,6 @@ export const SPOTS: Spot[] = [
     },
 ];
 
-export type Question = { id: string; text: string; answer: string; needs?: string };
-
-export type Witness = {
-    id: string;
-    name: string;
-    role: string;
-    intro: string;
-    questions: Question[];
-};
-
 export const WITNESSES: Witness[] = [
     {
         id: 'ezzat',
@@ -184,7 +165,7 @@ export const WITNESSES: Witness[] = [
             {
                 id: 'night',
                 text: 'إنت شفت إيه بالليل؟',
-                answer: 'نمت الساعة ١٠:٣٠. صحيت على صوت باب فتحي بيتقفل. بصيت في الساعة، كانت ١١:٤٠. مكتبتش من السرير تاني.',
+                answer: 'نمت الساعة ١٠:٣٠. صحيت على صوت باب فتحي بيتقفل. بصيت في الساعة، كانت ١١:٤٠. مقومتش من السرير تاني.',
             },
             {
                 id: 'sound',
@@ -256,7 +237,7 @@ export const WITNESSES: Witness[] = [
             {
                 id: 'shop',
                 text: 'إنت شغال مع مين بالظبط؟',
-                answer: 'مع الأستاذ عزت، في محل الأدوات الكهربائية اللي تحت العمارة. أنا اللي بفتح وبقفل معاه.',
+                answer: 'أنا اللي بفتح المحل الصبح الساعة ٩، والأستاذ عزت بييجي بعدي بنص ساعة. القفل والمفتاح معاه هو، وأنا بستنى معاه بالليل لحد ما يقفل، وبعدها بطلع أنام.',
             },
             {
                 id: 'night',
@@ -284,15 +265,15 @@ export const WITNESSES: Witness[] = [
 
 export const PEOPLE: { id: string; text: string; rebut: string; right?: boolean }[] = [
     {
+        id: 'karim',
+        text: 'كريم، عامل المحل اللي تحت العمارة.',
+        rebut: 'كريم قعد في المحل لحد ١١، والشقة اتقفلت بعد كده. وهو مكانش يعرف حاجة عن الشقة غير اللي الناس قالته.',
+    },
+    {
         id: 'ezzat',
         text: 'عزت عبد الرحمن، الجار اللي ساكن قصاد الشقة.',
         rebut: '',
         right: true,
-    },
-    {
-        id: 'karim',
-        text: 'كريم، عامل المحل اللي تحت العمارة.',
-        rebut: 'كريم قعد في المحل لحد ١١، والشقة اتقفلت بعد كده. وهو مكانش يعرف حاجة عن الشقة غير اللي الناس قالته.',
     },
     {
         id: 'omsaber',
@@ -339,3 +320,16 @@ export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = 
     { x: 918, y: 76, text: 'الحبر مش بينشف', rot: -3 },
 ];
 
+/** The dead man's name. The shell prints it; it is this case's fact, not the engine's. */
+export const VICTIM = 'فتحي عبد العال';
+
+/** What the red ink spells, one word per mistake. */
+export const WORDS: string[] = RED_LINES.map((l) => l.text);
+
+/** What has to have been heard before an accusation may start: every question, from every
+ *  witness. The ending rests on facts all three of them hold, so all three are in the book
+ *  before she may sit down. */
+export const BEFORE_ACCUSE: Need[] = WITNESSES.reduce<Need[]>(
+    (all, w) => all.concat(w.questions.map((q) => ({ said: [w.id, q.id] as [string, string] }))),
+    [],
+);

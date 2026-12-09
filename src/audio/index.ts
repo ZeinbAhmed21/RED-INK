@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -196,6 +196,17 @@ export function play(kind: Kind) {
         } else if (kind === 'keyWall') {
             hit(c, 2400, 2.5, 0.05, 0.006);
             window.setTimeout(() => hit(c, 1800, 2.2, 0.05, 0.005), 140);
+        } else if (kind === 'gap') {
+            // Five steps coming up the room behind her, each one nearer than the last, and
+            // then nothing at all. No sting, no shout: the silence is the loud part.
+            for (let i = 0; i < 5; i++) {
+                const at = i * 640;
+                const gain = 0.032 + i * 0.014;
+                const freq = 168 - i * 9;
+                window.setTimeout(() => hit(c, freq, 1.15, gain, 0.1), at);
+                window.setTimeout(() => hit(c, freq * 1.9, 2.4, gain * 0.5, 0.05), at + 12);
+            }
+            window.setTimeout(() => blip(c, 47, 5.2, 0.045, 'sine', 36), 3400);
         } else if (kind === 'bolt') {
             hit(c, 900, 1.1, 0.3, 0.05);
             window.setTimeout(() => hit(c, 420, 1.6, 0.16, 0.045), 120);
@@ -204,4 +215,3 @@ export function play(kind: Kind) {
         /* ignore */
     }
 }
-

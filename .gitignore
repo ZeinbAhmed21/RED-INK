@@ -1,5 +1,7 @@
+# The three production React files are committed under src/vendor on purpose: the
+# build must not need a host module, and the page must not need the network at
+# play time. node_modules is not committed.
 node_modules/
 .DS_Store
 *.log
 preview/
-

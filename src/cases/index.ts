@@ -21,4 +21,3 @@ export function getCase(n: number): Case | null {
 }
 
 export const CASE_ONE = caseOne;
-

@@ -1,3 +1,15 @@
+/* The project's own colours. The game carries its own theme, it does not borrow the host's. */
+:root {
+    --ds-page: #131110;
+    --ds-raised: #1c1917;
+    --ds-ink: #f0e8dc;
+    --ds-ink-2: #b8afa2;
+    --ds-ink-4: #6d655b;
+    --ds-hairline: #2f2a25;
+    --ds-teal: #5c9a93;
+    color-scheme: dark;
+}
+
 html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
@@ -16,6 +28,8 @@ body { background: var(--ds-page); }
     font-size: calc(15px * var(--ri-scale));
     line-height: 1.9;
     color: var(--ds-ink);
+    /* the last line of a long page should not sit against the bottom edge */
+    padding-bottom: 24px;
 }
 
 .ri-body { margin: 0 0 14px; color: var(--ds-ink-2); font-size: calc(15px * var(--ri-scale)); }
@@ -95,6 +109,23 @@ body { background: var(--ds-page); }
     display: flex;
     align-items: center;
     justify-content: center;
+    /* The drawn circle is 96px; a thumb needs more than that, so the press area is a
+       wider circle around it. It sits on top of the canvas, so nothing steals the press. */
+    z-index: 3;
+}
+.ri-stick::before {
+    content: '';
+    position: absolute;
+    inset: -22px;
+    border-radius: 50%;
+}
+.ri-stick.is-pressed {
+    background: rgba(10, 12, 15, 0.62);
+    border-color: rgba(255, 255, 255, 0.34);
+}
+.ri-stick.is-pressed .ri-stick-nub {
+    background: rgba(226, 222, 216, 0.82);
+    border-color: rgba(255, 255, 255, 0.75);
 }
 .ri-stick-nub {
     width: 40px;
@@ -106,23 +137,35 @@ body { background: var(--ds-page); }
     pointer-events: none;
 }
 
-.ri-whisper {
+/* The two lines at the top of the stage. They were both pinned to the same top edge,
+   one from each side, so a long hint and the room's own line ended up drawn on top of
+   each other. They are rows now: each line gets its own row and wraps inside it. */
+.ri-topline {
     position: absolute;
-    inset-inline-start: 12px;
+    inset-inline: 12px;
     top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    pointer-events: none;
+}
+.ri-whisper {
     margin: 0;
-    max-width: 62%;
+    max-width: 88%;
     color: rgba(233, 229, 223, 0.82);
     font-size: calc(12px * var(--ri-scale));
     line-height: 1.6;
-    pointer-events: none;
 }
-.ri-whisper-hint { inset-inline-start: auto; inset-inline-end: 12px; text-align: end; max-width: 46%; }
+.ri-whisper-hint { align-self: flex-end; text-align: end; }
 
 .ri-sheet {
     position: absolute;
     inset-inline: 0;
     bottom: 0;
+    /* The card sits above the movement stick. A joystick drawn over the page she is
+       reading looks unfinished, and nothing on the card should be under a control. */
+    z-index: 4;
     max-height: 74%;
     overflow-y: auto;
     padding: 14px 16px 16px;
@@ -317,3 +360,18 @@ body { background: var(--ds-page); }
     .ri-whisper { font-size: 13px; }
 }
 
+/* ---------- the page parts ---------- */
+.ri-file { padding: 18px 16px 34px; max-width: 640px; margin: 0 auto; }
+.ri-file-head { margin: 0 0 22px; }
+.ri-file-title { font-size: calc(30px * var(--ri-scale)); margin: 0 0 4px; letter-spacing: 0.08em; color: var(--ds-ink); }
+.ri-file-fact { margin: 0 0 12px; font-size: calc(13px * var(--ri-scale)); color: var(--ds-teal); letter-spacing: 0.04em; }
+.ri-facts { margin: 0 0 16px; }
+.ri-fact { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--ds-hairline); }
+.ri-fact dt { color: var(--ds-ink-2); font-size: calc(13px * var(--ri-scale)); }
+.ri-fact dd { margin: 0; color: var(--ds-ink); font-size: calc(15px * var(--ri-scale)); line-height: 1.75; }
+.ri-callout { border: 1px solid var(--ds-hairline); border-inline-start: 3px solid var(--ds-teal); background: var(--ds-raised); padding: 12px 14px; margin: 0 0 16px; border-radius: 8px; }
+.ri-callout-title { margin: 0 0 8px; font-size: calc(14px * var(--ri-scale)); color: var(--ds-ink); }
+.ri-closing { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--ds-hairline); color: var(--ds-ink-4); font-size: calc(13px * var(--ri-scale)); }
+.ri-choice { margin: 0 0 18px; }
+.ri-choice-label { margin: 0 0 8px; font-size: calc(15px * var(--ri-scale)); color: var(--ds-ink); }
+.ri-option[data-on="1"] { border-color: var(--ds-ink); color: var(--ds-ink); }

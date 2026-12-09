@@ -103,7 +103,7 @@ export function buildRoom(): Room {
         addBox(wood, [lx, 0, lz], [lx + 0.06, 0.62, lz + 0.06], 0.3);
     }
     // the open hole the drawer slides out of
-    addBox(metal, [-0.86, 0.46, 0.24], [-0.04, 0.7, 0.27], 0.3);
+    addBox(metal, [-0.02, 0.46, 0.24], [0.34, 0.7, 0.27], 0.3);
 
     // two cups
     addCylinder(metal, -0.62, 0.52, 0.8, 0.88, 0.035, 10, 0.15);
@@ -130,20 +130,17 @@ export function buildRoom(): Room {
     // desk edge, head hanging, one arm down, one arm on the desk, legs under the desk.
     // Local origin is the floor under the chair. Everything is in metres.
     addBox(bodyGeom, [-0.17, 0.44, -0.16], [0.17, 0.6, 0.16], 0.3); // hips on the seat, sat back
-    addBox(bodyGeom, [-0.18, 0.58, -0.2], [0.18, 0.78, 0.06], 0.3); // lower back against the chair
-    addBox(bodyGeom, [-0.19, 0.74, -0.18], [0.19, 0.94, 0.12], 0.3); // chest
-    addBox(bodyGeom, [-0.26, 0.88, -0.16], [0.26, 1.0, 0.1], 0.3); // shoulder line, wider than the chest
-    addSphere(bodyGeom, [-0.25, 0.94, 0.0], 0.07, 8, 6); // left shoulder
-    addSphere(bodyGeom, [0.25, 0.94, 0.0], 0.07, 8, 6); // right shoulder
+    addBox(bodyGeom, [-0.15, 0.58, -0.2], [0.15, 0.78, 0.06], 0.3); // lower back against the chair
+    addBox(bodyGeom, [-0.16, 0.74, -0.18], [0.16, 0.94, 0.12], 0.3); // chest
+    addBox(bodyGeom, [-0.22, 0.9, -0.16], [0.22, 1.0, 0.1], 0.3); // shoulder line, wider than the chest
+    addSphere(bodyGeom, [-0.26, 0.99, 0.0], 0.075, 8, 6); // left shoulder, riding higher
+    addSphere(bodyGeom, [0.25, 0.89, 0.0], 0.07, 8, 6); // right shoulder, dropped
     addBox(bodyGeom, [-0.06, 0.96, -0.1], [0.06, 1.08, 0.02], 0.2); // neck
-    addSphere(bodyGeom, [0, 1.12, -0.04], 0.115, 12, 8); // head, lolled back
-    addBox(bodyGeom, [-0.1, 1.16, -0.14], [0.1, 1.22, 0.02], 0.2); // crown and hair
-    addBox(bodyGeom, [-0.07, 1.06, 0.02], [0.07, 1.16, 0.1], 0.2); // face, tipped down
     addBox(bodyGeom, [-0.32, 0.62, -0.1], [-0.2, 0.92, 0.08], 0.25); // left upper arm
     addBox(bodyGeom, [-0.3, 0.44, 0.0], [-0.19, 0.64, 0.24], 0.25); // left forearm, down to the thigh
     addBox(bodyGeom, [-0.29, 0.42, 0.2], [-0.19, 0.52, 0.36], 0.2); // left hand on the thigh
-    addBox(bodyGeom, [0.2, 0.5, -0.08], [0.32, 0.92, 0.1], 0.25); // right arm, hanging off the chair
-    addBox(bodyGeom, [0.2, 0.36, -0.08], [0.31, 0.5, 0.08], 0.2); // right hand
+    addBox(bodyGeom, [0.34, 0.42, -0.2], [0.46, 0.9, 0.0], 0.25); // right arm, hanging clear of the chair
+    addBox(bodyGeom, [0.34, 0.26, -0.22], [0.45, 0.42, -0.04], 0.2); // right hand, in the gap
     addBox(bodyGeom, [-0.18, 0.4, 0.1], [-0.02, 0.54, 0.5], 0.3); // left thigh
     addBox(bodyGeom, [0.02, 0.4, 0.1], [0.18, 0.54, 0.5], 0.3); // right thigh
     addBox(bodyGeom, [-0.18, 0.06, 0.44], [-0.02, 0.42, 0.56], 0.3); // left shin
@@ -151,11 +148,17 @@ export function buildRoom(): Room {
     addBox(bodyGeom, [-0.18, 0.0, 0.54], [-0.01, 0.08, 0.7], 0.2); // left shoe
     addBox(bodyGeom, [0.01, 0.0, 0.54], [0.18, 0.08, 0.7], 0.2); // right shoe
 
+    // the head and hands are their own part, so they can carry skin rather than coat
+    const headGeom = emptyGeom();
+    addSphere(headGeom, [0.03, 1.15, -0.02], 0.14, 12, 8); // head, lolled back
+    addBox(headGeom, [-0.09, 1.2, -0.14], [0.15, 1.28, 0.04], 0.2); // crown and hair
+    addBox(headGeom, [-0.04, 1.05, 0.06], [0.11, 1.17, 0.15], 0.2); // face, tipped down and turned
+
     // ---- the drawer, pulled out later in the case ----
     const drawerGeom = emptyGeom();
-    addBox(drawerGeom, [-0.41, -0.11, -0.2], [0.41, 0.11, 0.2], 0.4);
-    addBox(drawerGeom, [-0.11, -0.03, 0.19], [0.11, 0.05, 0.24], 0.2);
-    addBox(drawerGeom, [-0.08, 0.0, 0.24], [0.08, 0.03, 0.28], 0.1);
+    addBox(drawerGeom, [-0.17, -0.11, -0.2], [0.17, 0.11, 0.2], 0.4);
+    addBox(drawerGeom, [-0.06, -0.03, 0.19], [0.06, 0.05, 0.24], 0.2);
+    addBox(drawerGeom, [-0.04, 0.0, 0.24], [0.04, 0.03, 0.28], 0.1);
 
     // ---- the mirror on the far wall: a real reflection, drawn by the engine ----
     const mirrorGeom = emptyGeom();
@@ -184,13 +187,21 @@ export function buildRoom(): Room {
                 at: [-0.32, 0, -0.06],
                 from: 2,
                 to: [-0.32, -0.0024, -0.06],
+                hideInMirror: true,
+            },
+            // the head, in skin
+            {
+                part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] },
+                at: [-0.32, 0, -0.06],
+                hideInMirror: true,
+                faceCamera: true,
             },
             // the drawer, pulled out later in the case
             {
                 part: { geom: drawerGeom, tex: 'wood', tint: [1, 1, 1] },
-                at: [-0.45, 0.58, 0.235],
+                at: [0.16, 0.58, 0.235],
                 from: 3,
-                to: [-0.45, 0.58, -0.025],
+                to: [0.16, 0.58, -0.025],
             },
         ],
         hots: [
@@ -198,11 +209,11 @@ export function buildRoom(): Room {
             { id: 'lock', center: [-1.1, 1.08, -D + 0.08], half: [0.1, 0.12, 0.08], eye: [-1.12, 1.18, -1.62], look: [-1.1, 1.08, -D + 0.08] },
             { id: 'coat', center: [-0.62, 1.38, -D + 0.16], half: [0.24, 0.48, 0.18], eye: [-0.62, 1.44, -1.32], look: [-0.62, 1.34, -D + 0.16] },
             { id: 'photo', center: [0.39, 1.66, -D + 0.04], half: [0.24, 0.19, 0.06], eye: [0.39, 1.66, -1.5], look: [0.39, 1.66, -D + 0.04] },
-            { id: 'body', center: [-0.32, 0.78, -0.06], half: [0.4, 0.62, 0.42], eye: [-1.9, 1.3, 0.1], look: [-0.34, 1.0, -0.04] },
-            { id: 'desk', center: [-0.3, 0.82, 0.6], half: [0.72, 0.12, 0.38], eye: [-0.3, 1.42, 1.62], look: [-0.3, 0.84, 0.6] },
-            { id: 'drawer', center: [-0.45, 0.58, 0.22], half: [0.44, 0.14, 0.1], eye: [-1.0, 1.02, -0.62], look: [-0.45, 0.58, 0.22] },
-            { id: 'phone', center: [0.2, 0.86, 0.56], half: [0.16, 0.08, 0.12], eye: [0.2, 1.28, 1.24], look: [0.2, 0.85, 0.56] },
-            { id: 'shelf', center: [-1.2, 1.52, D - 0.12], half: [0.54, 0.16, 0.14], eye: [-1.2, 1.58, 1.32], look: [-1.2, 1.5, D - 0.12] },
+            { id: 'body', center: [-0.32, 0.76, -0.12], half: [0.3, 0.46, 0.26], eye: [-1.9, 1.3, 0.1], look: [-0.34, 1.0, -0.04] },
+            { id: 'desk', center: [-0.3, 0.82, 0.6], half: [0.78, 0.18, 0.44], eye: [-0.3, 1.42, 1.62], look: [-0.3, 0.84, 0.6] },
+            { id: 'drawer', center: [0.16, 0.57, 0.25], half: [0.24, 0.15, 0.12], eye: [0.16, 1.06, -0.62], look: [0.16, 0.58, 0.24] },
+            { id: 'phone', center: [0.2, 0.95, 0.56], half: [0.16, 0.09, 0.12], eye: [0.2, 1.28, 1.24], look: [0.2, 0.95, 0.56] },
+            { id: 'shelf', center: [-1.2, 1.52, D - 0.12], half: [0.58, 0.22, 0.2], eye: [-1.2, 1.58, 1.32], look: [-1.2, 1.5, D - 0.12] },
             { id: 'wardrobe', center: [W - 0.24, 1.1, 1.14], half: [0.26, 1.06, 0.66], eye: [1.02, 1.4, 1.14], look: [W - 0.24, 1.16, 1.14] },
             { id: 'mirror', center: [0.45, 1.52, D - 0.04], half: [0.34, 0.46, 0.08], eye: [0.45, 1.56, 1.24], look: [0.45, 1.5, D - 0.04] },
             { id: 'window', center: [W - 0.04, 1.5, -1.2], half: [0.1, 0.58, 0.52], eye: [1.12, 1.52, -1.2], look: [W - 0.04, 1.5, -1.2] },
@@ -219,6 +230,21 @@ export function buildRoom(): Room {
             { pos: [-1.3, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
         ],
         mirror: { geom: mirrorGeom, plane: [0.45, 1.52, D - 0.07], normal: [0, 0, -1] },
+        // where the player may walk: the floor of this flat, minus the furniture in it
+        walk: {
+            bounds: { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 },
+            obstacles: [
+                // the desk keeps her a stride back, not against it: the drawer face and the
+                // desk edge have to stay inside the frame when she walks up and taps
+                { x0: -1.08, z0: -0.85, x1: 0.48, z1: 1.02 }, // desk
+                { x0: -0.68, z0: -0.44, x1: 0.04, z1: 0.32 }, // chair
+                { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 }, // wardrobe
+                { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 }, // dresser
+                { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 }, // shelf
+            ],
+        },
+        // the player comes in at the door and faces into the room
+        spawn: { at: [0.15, -1.72], yaw: Math.PI, pitch: -0.04 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },
@@ -227,6 +253,7 @@ export function buildRoom(): Room {
             { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
         ],
         lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
+        // a small warm light on the desk itself, so the man is lit from the front
+        fill: { pos: [-0.5, 1.3, 0.95], color: [0.95, 0.66, 0.42], range: 2.8 },
     };
 }
-

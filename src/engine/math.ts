@@ -110,4 +110,3 @@ export function forward(yaw: number, pitch: number): Vec3 {
     const cp = Math.cos(pitch);
     return [Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp];
 }
-

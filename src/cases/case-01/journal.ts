@@ -1,11 +1,7 @@
+import type { Need, QuestionItem, Suspect, SuspectNote, TimelineItem } from '../types';
 import type { SpotId } from './data';
 
-export type Need = { spot?: SpotId; said?: [string, string] };
-
-export type TimelineItem = { at: string; text: string; needs: Need };
-export type QuestionItem = { text: string; needs: Need };
-export type SuspectNote = { text: string; needs: Need };
-export type Suspect = { id: string; name: string; role: string; notes: SuspectNote[] };
+export type { Need, QuestionItem, Suspect, SuspectNote, TimelineItem };
 
 export const EVIDENCE_GROUPS: { label: string; spots: SpotId[] }[] = [
     { label: 'المدخل', spots: ['door', 'lock', 'window'] },
@@ -82,11 +78,19 @@ export const SUSPECTS: Suspect[] = [
 
 
 /** what the room says on the way back in: it changes between visits */
+/** What the room says over her shoulder. One line per thing she has looked at, never per
+ *  visit: the flat does not change between visits, so nothing here may say that it did. */
 export const WHISPERS = [
-    'الشقة زي ما سبتيها.',
-    'الأوضة زي ما هي. تقريبًا.',
-    'حاجة صغيرة اتغيرت، ومش عارفة إيه هي.',
-    'مش نفس الأوضة اللي سبتيها.',
-    'الحيطة بقت أهدى من الأول.',
+    'الأوضة زي ما هي.',
+    'بصيتي على حاجة، وبقت في دماغك.',
+    'بقيتي تعرفي عن الأوضة دي حاجات مش مكتوبة في أي ورقة.',
+    'كل حاجة بصيتي عليها بتقرّبك من اللي حصل فيها.',
+    'فاضل حاجات قليلة، وبعدها مش هتقدري تقولي إنك ما شفتيهاش.',
+    'خلاص. مفيش حاجة تانية في الأوضة.',
 ];
 
+/** The line for how much of the flat she has actually looked at. */
+export function whisperFor(found: number): string {
+    const i = found === 0 ? 0 : found <= 2 ? 1 : found <= 5 ? 2 : found <= 8 ? 3 : found <= 11 ? 4 : 5;
+    return WHISPERS[Math.min(i, WHISPERS.length - 1)];
+}
