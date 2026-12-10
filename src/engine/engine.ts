@@ -227,6 +227,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // because it is the room's furniture and the room's walls, not the engine's
     const obstacles = room.walk.obstacles;
     const BOUND = room.walk.bounds;
+    // how close she may come to a piece: her own width unless the piece says otherwise
+    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? RADIUS : o.clear);
     const RADIUS = 0.3;
 
     function collide(p: Vec3) {
@@ -236,13 +238,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const dx = p[0] - cx;
             const dz = p[2] - cz;
             const d2 = dx * dx + dz * dz;
-            if (d2 < RADIUS * RADIUS) {
+            const r = clearOf(o);
+            if (d2 < r * r) {
                 const d = Math.sqrt(d2) || 0.0001;
                 if (d2 < 1e-6) {
-                    p[0] = clamp(p[0], o.x0 - RADIUS, o.x1 + RADIUS);
+                    p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
                 } else {
-                    p[0] = cx + (dx / d) * RADIUS;
-                    p[2] = cz + (dz / d) * RADIUS;
+                    p[0] = cx + (dx / d) * r;
+                    p[2] = cz + (dz / d) * r;
                 }
             }
         }
@@ -268,7 +271,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const cz = clamp(z, o.z0, o.z1);
             const dx = x - cx;
             const dz = z - cz;
-            if (dx * dx + dz * dz < RADIUS * RADIUS) return false;
+            const r = clearOf(o);
+            if (dx * dx + dz * dz < r * r) return false;
         }
         return true;
     }

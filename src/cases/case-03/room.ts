@@ -251,7 +251,7 @@ export function buildRoom(): Room {
                 { x0: drX1, z0: 0.93, x1: W, z1: 1.15 }, // the wall, east side
                 { x0: 0.85, z0: 1.3, x1: W, z1: 2.4 }, // the sink
                 { x0: 1.35, z0: 2.4, x1: 1.6, z1: 2.6 }, // the enlarger's column
-                { x0: -0.75, z0: 1.3, x1: 0.05, z1: 2.7 }, // the man on the floor
+                { x0: -0.75, z0: 1.3, x1: 0.05, z1: 2.7, clear: 0.1 }, // the man on the floor
             ],
         },
         // she comes in off the street and faces down the studio

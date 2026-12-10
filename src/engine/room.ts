@@ -41,6 +41,7 @@ export type Prop = {
 
 /** A rectangle on the floor, in the room's own metres. */
 export type Footprint = { x0: number; z0: number; x1: number; z1: number };
+export type Obstacle = Footprint & { clear?: number };
 
 /** A solid piece that stops a tap: whatever sits behind one of these cannot be tapped through
  *  it. A room with more than one space in it needs them, or a tap reaches the far room. */
@@ -65,8 +66,10 @@ export type Room = {
     /** the same light seen from the other side of the door: it sits in the opening and lies on
      *  the floor at the threshold, so the room in front knows the room behind has changed */
     spill?: { pos: Vec3; color: Vec3; range: number };
-    /** the floor the player may walk on, and the pieces of furniture they cannot walk through */
-    walk: { bounds: Footprint; obstacles: Footprint[] };
+    /** the floor the player may walk on, and the pieces of furniture they cannot walk through.
+     *  `clear` is how close she may come to a piece: a thing lying on the floor is not a wall,
+     *  and a room can be too narrow to walk if every piece keeps her a full body away */
+    walk: { bounds: Footprint; obstacles: Obstacle[] };
     /** where the player stands when the room opens: [x, z], and which way they face */
     spawn: { at: [number, number]; yaw: number; pitch: number };
     fill: { pos: Vec3; color: Vec3; range: number };
