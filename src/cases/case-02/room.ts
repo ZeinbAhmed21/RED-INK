@@ -283,7 +283,7 @@ export function buildRoom(): Room {
                 { x0: 1.78, z0: -1.8, x1: W, z1: -0.2 }, // the counter
                 { x0: -W, z0: 0.94, x1: -0.7, z1: 1.12 }, // the partition, west side
                 { x0: 0.3, z0: 0.94, x1: W, z1: 1.12 }, // the partition, east side
-                { x0: 0.1, z0: 1.6, x1: 1.0, z1: 2.6 }, // the man on the floor
+                { x0: 0.1, z0: 1.6, x1: 1.0, z1: 2.6, clear: 0.1 }, // the man on the floor
             ],
         },
         // she comes in off the street and faces down the shop
