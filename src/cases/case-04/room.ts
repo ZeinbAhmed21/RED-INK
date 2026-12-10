@@ -128,7 +128,7 @@ export function buildRoom(): Room {
     addBox(glass, [1.7, 1.23, 2.24], [1.94, 1.25, 2.36], 0.3); // the cassette window
     addBox(metal, [1.56, 1.06, 2.6], [1.72, 1.3, 2.66], 0.12); // the speaker
     // the drain in the middle of the bathroom floor, and the tiles around it
-    addBox(metal, [-1.0, 0.0, 1.8], [-0.6, 0.02, 2.2], 0.1);
+    addBox(metal, [0.35, 0.0, 2.1], [0.75, 0.02, 2.5], 0.1);
 
     // ---- the woman on the floor by the basin ----
     const bodyGeom = emptyGeom();
@@ -169,11 +169,11 @@ export function buildRoom(): Room {
             { id: 'table', center: [0.25, 0.79, -1.0], half: [0.7, 0.08, 0.55], eye: [0.2, 1.45, -0.15], look: [0.25, 0.79, -1.0] },
             { id: 'tapes', center: [-W + 0.2, 1.28, -0.95], half: [0.22, 0.08, 0.4], eye: [-1.2, 1.5, -0.95], look: [-W + 0.2, 1.28, -0.95] },
             { id: 'photo', center: [1.31, 1.63, -D + 0.04], half: [0.19, 0.23, 0.04], eye: [1.25, 1.5, -1.7], look: [1.31, 1.63, -D + 0.04] },
-            { id: 'phone', center: [W - 0.18, 1.3, -1.8], half: [0.16, 0.1, 0.15], eye: [1.4, 1.45, -1.4], look: [W - 0.18, 1.3, -1.8] },
+            { id: 'phone', center: [W - 0.18, 1.3, -1.8], half: [0.24, 0.15, 0.24], eye: [1.4, 1.45, -1.4], look: [W - 0.18, 1.3, -1.8] },
             { id: 'window', center: [0.75, 1.5, -D + 0.04], half: [0.9, 0.58, 0.04], eye: [0.7, 1.5, -1.8], look: [0.75, 1.5, -D + 0.04] },
             { id: 'bathdoor', center: [bdX1 / 2, 1.05, partZ + 0.06], half: [0.43, 1.05, 0.07], eye: [0.42, 1.4, -0.55], look: [bdX1 / 2, 1.05, partZ + 0.06] },
             { id: 'shower', center: [-1.8, 1.7, 2.4], half: [0.4, 0.62, 0.4], eye: [-0.9, 1.5, 1.7], look: [-1.8, 1.7, 2.4] },
-            { id: 'drain', center: [-0.8, 0.03, 2.0], half: [0.22, 0.05, 0.22], eye: [-0.8, 1.4, 1.35], look: [-0.8, 0.03, 2.0] },
+            { id: 'drain', center: [0.55, 0.03, 2.3], half: [0.24, 0.05, 0.24], eye: [0.55, 1.4, 1.5], look: [0.55, 0.03, 2.3] },
             { id: 'sink', center: [-0.6, 0.8, D - 0.24], half: [0.4, 0.12, 0.24], eye: [-0.6, 1.4, 1.9], look: [-0.6, 0.8, D - 0.24] },
             { id: 'bathmirror', center: [-0.6, 1.55, D - 0.04], half: [0.46, 0.42, 0.05], eye: [-0.6, 1.5, 1.7], look: [-0.6, 1.55, D - 0.04] },
             { id: 'recorder', center: [1.84, 1.15, 2.37], half: [0.3, 0.16, 0.24], eye: [1.0, 1.4, 2.2], look: [1.84, 1.15, 2.37] },
