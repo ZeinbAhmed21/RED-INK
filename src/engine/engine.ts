@@ -993,9 +993,53 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         }, 1300);
     }
 
+    // A thumb is not a pixel. Within a thumb's width of where she touched, the nearest thing she
+    // can see is the thing she meant: a hook twelve pixels across, a desk whose middle is covered
+    // by the man in the chair, a backdrop in front of the mirror. The radius is in screen pixels
+    // and becomes an angle through the vertical field of view, so the reach is the same on a phone
+    // and on a larger screen. Nothing behind a wall counts.
+    //
+    // It stays local on purpose. Making "nearest wins" the rule for the whole room changed what a
+    // tap meant everywhere: a walked round went from no walks to fifty and from 79 s to 192 s,
+    // because taps that used to refuse or open started walking to something across the room.
+    const THUMB_PX = () => Math.max(16, Math.min(30, Math.round(cssH / 22)));
+    const NEAR_MARGIN = 0.25;
+    function thumbPick(cx: number, cy: number, radiusPx: number): { id: string; t: number } | null {
+        const { o, d } = rayFrom(cx, cy);
+        const fov = mirrorView ? FOV_MIRROR : FOV;
+        const thresh = Math.cos((radiusPx / Math.max(1, cssH)) * fov);
+        let near: { id: string; t: number } | null = null;
+        for (const h of room.hots) {
+            if (h.onlyMirror && !mirrorView) continue;
+            const to = sub(h.center, o);
+            const dist = len(to);
+            if (dist < 0.05) continue;
+            if (dot(mulS(to, 1 / dist), d) < thresh) continue;
+            let blocked = false;
+            if (room.blockers) {
+                for (const b of room.blockers) {
+                    const bt = hitBox(o, mulS(to, 1 / dist), b.center, b.half);
+                    if (bt !== null && bt < dist - 0.15) {
+                        blocked = true;
+                        break;
+                    }
+                }
+            }
+            if (blocked) continue;
+            if (!near || dist < near.t) near = { id: h.id, t: dist };
+        }
+        return near;
+    }
+
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
-        const best = pickAt(cx, cy);
+        let best = pickAt(cx, cy);
+        // the thumb reaches only what is beside the tap, and takes it only when it is nearer
+        const near = thumbPick(cx, cy, THUMB_PX());
+        if (near) {
+            if (!best) best = { id: near.id, t: near.t };
+            else if (near.id !== best.id && near.t < best.t - NEAR_MARGIN) best = { id: near.id, t: near.t };
+        }
         // standing at the glass she does not walk to what she sees: it is behind her
         if (mirrorView) {
             if (best) opts.onPick(best.id);
