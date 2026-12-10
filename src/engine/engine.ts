@@ -28,6 +28,9 @@ export type EngineHandle = {
 };
 
 const FOV = 68 * (Math.PI / 180);
+/** A glass takes in more of the room than her own eyes do: the view from the mirror is the
+ *  wide one, which is also what lets it hold the counter wall and the card on it. */
+const FOV_MIRROR = 94 * (Math.PI / 180);
 const EYE_H = 1.58;
 const SPEED = 1.15;
 
@@ -181,6 +184,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let pitch = room.spawn.pitch;
     // When the glass stops agreeing with the room, the reflection pass drops the props
     // the case marked as hidden there. Off until the case asks for it.
+    let aspect = 1;
     let mirrorGap = false;
     // she is standing at the glass, looking back into the room through it
     let mirrorView = false;
@@ -264,6 +268,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.height = h;
         }
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
+        aspect = cssW / cssH;
         dirty = true;
     }
 
@@ -445,7 +450,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // with the picture flipped, so the writing on the walls runs backwards.
         let projMain: Mat4 = proj;
         if (mirrorView) {
-            projMain = proj.slice() as Mat4;
+            projMain = perspective(FOV_MIRROR, aspect, 0.05, 40);
             projMain[0] = -projMain[0];
         }
         // the mirror pass narrows the viewport to its own 256 square. If a frame dies between
@@ -715,7 +720,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         const f = forward(yaw, pitch);
         const r = norm(cross(f, [0, 1, 0]));
         const u = cross(r, f);
-        const tanY = Math.tan(FOV / 2);
+        const tanY = Math.tan((mirrorView ? FOV_MIRROR : FOV) / 2);
         const aspect = rect.width / rect.height;
         const d = norm(add(f, add(mulS(r, nx * tanY * aspect), mulS(u, ny * tanY))));
         return { o: eyePos, d };
@@ -922,7 +927,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const c = hot ? hot.center : q ? q.center : null;
             if (!c) return null;
             const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
-            const m = mul(proj, view);
+            const m = mul(mirrorView ? perspective(FOV_MIRROR, aspect, 0.05, 40) : proj, view);
             const x = m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12];
             const y = m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13];
             const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
