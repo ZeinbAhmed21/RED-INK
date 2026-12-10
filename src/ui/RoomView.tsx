@@ -228,7 +228,8 @@ export function RoomView(props: Props) {
         if (active && active.blur) active.blur();
         setNote(null);
         setInspecting(false);
-        engineRef.current?.leave();
+        // closing a note from inside the glass leaves her standing at the glass
+        if (!mirrorMode) engineRef.current?.leave();
         restoreScroll();
         play('click');
     };

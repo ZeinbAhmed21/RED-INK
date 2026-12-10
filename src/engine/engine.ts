@@ -878,6 +878,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (mirrorView === on) return;
             mirrorView = on;
             dirty = true;
+            // the glass is a way of standing, not something to lean into: whatever she was
+            // looking at up close is dropped, and the camera is free to move to the glass
+            inspectTarget = null;
             const mp = room.mirror.plane;
             const mn = norm(room.mirror.normal);
             blendFrom = { eye: eyePos, yaw, pitch };
