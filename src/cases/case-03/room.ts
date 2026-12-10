@@ -154,9 +154,9 @@ export function buildRoom(): Room {
     addBox(clothGeom, [-0.15, 0.13, -0.11], [0.15, 0.2, 0.1], 0.4);
 
     // ---- the darkroom: the sink and the enlarger along its east side ----
-    addBox(metal, [0.7, 0, 1.35], [W, 0.9, 2.35], 0.4); // the sink's body
+    addBox(metal, [0.85, 0, 1.35], [W, 0.9, 2.35], 0.4); // the sink's body
     addBox(metal, [0.74, 0.9, 1.4], [W - 0.04, 0.96, 2.3], 0.25); // its rim
-    addBox(metal, [0.8, 0.96, 1.5], [W - 0.1, 0.98, 2.2], 0.2); // the wet tray inside
+    addBox(metal, [0.95, 0.96, 1.5], [W - 0.1, 0.98, 2.2], 0.2); // the wet tray inside
     addBox(paper, [0.86, 0.96, 1.58], [W - 0.18, 0.985, 2.12], 0.3); // the print in it
     addBox(metal, [1.4, 0, 2.45], [1.5, 1.9, 2.55], 0.2); // the enlarger's column
     addBox(metal, [1.3, 1.55, 1.9], [1.6, 1.75, 2.5], 0.2); // its head
@@ -249,7 +249,7 @@ export function buildRoom(): Room {
                 { x0: -0.6, z0: -0.6, x1: -0.05, z1: -0.0 }, // the chair
                 { x0: -W, z0: 0.93, x1: drX0, z1: 1.15 }, // the wall, west side
                 { x0: drX1, z0: 0.93, x1: W, z1: 1.15 }, // the wall, east side
-                { x0: 0.65, z0: 1.3, x1: W, z1: 2.4 }, // the sink
+                { x0: 0.85, z0: 1.3, x1: W, z1: 2.4 }, // the sink
                 { x0: 1.35, z0: 2.4, x1: 1.6, z1: 2.6 }, // the enlarger's column
                 { x0: -0.75, z0: 1.3, x1: 0.05, z1: 2.7 }, // the man on the floor
             ],
