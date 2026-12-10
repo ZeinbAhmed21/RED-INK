@@ -883,7 +883,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             blendFrom = { eye: eyePos, yaw, pitch };
             if (on) {
                 // the eye sits at the glass itself, looking back the way she came
-                const eye: Vec3 = [mp[0] + mn[0] * 0.14, EYE_H, mp[2] + mn[2] * 0.14];
+                // far enough off the wall that the glass and its frame are behind her, not
+                // in front of the near plane
+                const eye: Vec3 = [mp[0] + mn[0] * 0.62, EYE_H, mp[2] + mn[2] * 0.62];
                 blendTo = { eye, yaw: Math.atan2(mn[0], -mn[2]), pitch: -0.02 };
             } else {
                 blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
