@@ -60,6 +60,8 @@ export type Room = {
     mirror: { geom: Geom; plane: Vec3; normal: Vec3; glass?: [number, number] };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
+    /** a second light that is dark until the place changes: the safelight in the darkroom */
+    safelight?: { pos: Vec3; color: Vec3; range: number };
     /** the floor the player may walk on, and the pieces of furniture they cannot walk through */
     walk: { bounds: Footprint; obstacles: Footprint[] };
     /** where the player stands when the room opens: [x, z], and which way they face */

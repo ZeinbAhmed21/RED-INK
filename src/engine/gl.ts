@@ -219,6 +219,9 @@ uniform vec3 uLampPos;
 uniform vec3 uFillPos;
 uniform vec3 uFillColor;
 uniform float uFillRange;
+uniform vec3 uSafePos;
+uniform vec3 uSafeColor;
+uniform float uSafeRange;
 uniform vec3 uLampDir;
 uniform vec3 uLampColor;
 uniform float uLampRange;
@@ -256,6 +259,15 @@ void main() {
   float fatt = clamp(1.0 - fd / uFillRange, 0.0, 1.0);
   fatt *= fatt;
   lit += uFillColor * fatt * max(dot(N, FL), 0.0);
+
+  // the safelight, once the room has something to show: a red light in the darkroom, low
+  // enough that it comes out through the doorway and lies on the floor of the front room
+  vec3 Sd = uSafePos - vWorld;
+  float sd = length(Sd);
+  vec3 SL = Sd / max(sd, 0.001);
+  float satt = clamp(1.0 - sd / uSafeRange, 0.0, 1.0);
+  satt *= satt;
+  lit += uSafeColor * satt * max(dot(N, SL), 0.0);
 
   float win = max(dot(N, normalize(uWinDir)), 0.0);
   lit += uWinColor * win;

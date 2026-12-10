@@ -264,6 +264,8 @@ export function buildRoom(): Room {
             { pos: [-0.35, 0, 1.9], w: 1.0, d: 1.2 }, // the man
         ],
         lamp: { pos: [0.3, 2.66, -0.9], dir: [0, -1, 0] },
+        // the safelight in the darkroom: off until the room has given up what it was keeping
+        safelight: { pos: [0.5, 2.0, D - 0.22], color: [1.0, 0.2, 0.14], range: 6.2 },
         fill: { pos: [-0.9, 1.3, 1.3], color: [1.0, 0.72, 0.45], range: 4.2 },
     };
 }

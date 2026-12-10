@@ -80,6 +80,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         fillPos: gl.getUniformLocation(lit, 'uFillPos'),
         fillColor: gl.getUniformLocation(lit, 'uFillColor'),
         fillRange: gl.getUniformLocation(lit, 'uFillRange'),
+        safePos: gl.getUniformLocation(lit, 'uSafePos'),
+        safeColor: gl.getUniformLocation(lit, 'uSafeColor'),
+        safeRange: gl.getUniformLocation(lit, 'uSafeRange'),
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
@@ -337,6 +340,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.fillPos, room.fill.pos);
         gl.uniform3fv(L.fillColor, mulS(room.fill.color, fillK));
         gl.uniform1f(L.fillRange, room.fill.range);
+        // the safelight is dark until the room changes, and then it is the only warm thing in it
+        const safe = room.safelight;
+        const safeOn = !!safe && mirrorGap;
+        gl.uniform3fv(L.safePos, safe ? safe.pos : [0, -50, 0]);
+        gl.uniform3fv(L.safeColor, safeOn && safe ? safe.color : [0, 0, 0]);
+        gl.uniform1f(L.safeRange, safe ? safe.range : 1);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
         gl.uniform3f(L.amb, 0.82 * ambK, 0.84 * ambK, 0.9 * ambK);
