@@ -56,6 +56,9 @@ export type CaseData = {
     /** what the player must have heard before an accusation is allowed to start */
     beforeAccuse: Need[];
     spots: Spot[];
+    /** things that only exist inside the case's own mechanic, such as what the glass shows.
+     *  They are tappable and have their own note, and they are not part of the count. */
+    extraSpots?: Spot[];
     witnesses: Witness[];
     people: { id: string; text: string; rebut: string; right?: boolean }[];
     evidence: { id: string; text: string; rebut: string; right?: boolean }[];

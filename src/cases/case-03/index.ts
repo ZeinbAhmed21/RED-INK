@@ -1,6 +1,6 @@
 // Case 3: the studio whose mirror could not show the room. Its room, its papers and its people.
 
-import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, MIRROR_CARD, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS, whisperFor } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -31,6 +31,7 @@ export const caseThree: Case = {
         words: WORDS,
         beforeAccuse: BEFORE_ACCUSE,
         spots: SPOTS,
+        extraSpots: MIRROR_CARD,
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,

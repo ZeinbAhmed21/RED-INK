@@ -750,3 +750,18 @@ body { background: var(--ds-page); }
     opacity: 0.92;
     animation: ri-stamp-land 430ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
+
+/* The way back out of the glass. It sits where the hint would be, and it is the only
+   thing to press while the room is the wrong way round. */
+.ri-glass-back {
+    display: inline-block;
+    padding: 6px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ece8e3;
+    font: inherit;
+    font-size: calc(13px * var(--ri-scale));
+    cursor: pointer;
+}
+.ri-glass-back:active { background: rgba(255, 255, 255, 0.14); }

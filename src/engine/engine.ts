@@ -17,6 +17,8 @@ export type EngineHandle = {
     setMirrorGap: (on: boolean) => void;
     setDim: (on: boolean) => void;
     setWatching: (on: boolean) => void;
+    /** look back into the room from the glass, as the glass would show it */
+    setMirrorView: (on: boolean) => void;
     inspect: (id: string) => void;
     leave: () => void;
     fps: () => number;
@@ -180,6 +182,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // When the glass stops agreeing with the room, the reflection pass drops the props
     // the case marked as hidden there. Off until the case asks for it.
     let mirrorGap = false;
+    // she is standing at the glass, looking back into the room through it
+    let mirrorView = false;
     // A room that has lost its light. Off until the case asks for it.
     let dimmed = false;
     // A room that has started watching back: the props marked faceCamera turn to follow her.
@@ -437,6 +441,13 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function render() {
         const camPos = eyePos;
         const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
+        // In the glass the room is the wrong way round: everything she is shown is drawn
+        // with the picture flipped, so the writing on the walls runs backwards.
+        let projMain: Mat4 = proj;
+        if (mirrorView) {
+            projMain = proj.slice() as Mat4;
+            projMain[0] = -projMain[0];
+        }
         // the mirror pass narrows the viewport to its own 256 square. If a frame dies between
         // that and the main pass, everything after it keeps drawing into that square: the
         // magnified mirror full-frame with black bands down the sides, and it never heals.
@@ -475,10 +486,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // main pass
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawLitScene(proj, view, camPos, NO_CLIP, false);
-        drawMirror(proj, view, camPos, reflMat);
-        drawContacts(proj, view, camPos);
-        drawInk(proj, view, camPos);
+        drawLitScene(projMain, view, camPos, NO_CLIP, false);
+        drawMirror(projMain, view, camPos, reflMat);
+        drawContacts(projMain, view, camPos);
+        drawInk(projMain, view, camPos);
         gl.bindVertexArray(null);
     }
 
@@ -697,7 +708,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     function rayFrom(clientX: number, clientY: number): { o: Vec3; d: Vec3 } {
         const rect = canvas.getBoundingClientRect();
-        const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+        let nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+        // the picture is flipped, so a tap on the left of the glass is a tap on the right
+        if (mirrorView) nx = -nx;
         const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
         const f = forward(yaw, pitch);
         const r = norm(cross(f, [0, 1, 0]));
@@ -753,6 +766,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             return false;
         };
         for (const h of room.hots) {
+            if (h.onlyMirror && !mirrorView) continue;
             const t = hitBox(o, d, h.center, h.half);
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
@@ -768,6 +782,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
         const best = pickAt(cx, cy);
+        // standing at the glass she does not walk to what she sees: it is behind her
+        if (mirrorView) {
+            if (best) opts.onPick(best.id);
+            return;
+        }
         if (best) {
             // the red ink is written on the glass, so a tap on the writing belongs to the thing
             // it is written on: the mirror has to open wherever it is touched. Reading the quad
@@ -835,6 +854,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     const self: EngineHandle = {
         setMove(x: number, y: number) {
+            if (mirrorView) {
+                moveX = 0;
+                moveY = 0;
+                return;
+            }
             moveX = x;
             moveY = y;
             dirty = true;
@@ -849,6 +873,22 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             inkWords = words.slice();
             rebuildInk();
             dirty = true;
+        },
+        setMirrorView(on: boolean) {
+            if (mirrorView === on) return;
+            mirrorView = on;
+            dirty = true;
+            const mp = room.mirror.plane;
+            const mn = norm(room.mirror.normal);
+            blendFrom = { eye: eyePos, yaw, pitch };
+            if (on) {
+                // the eye sits at the glass itself, looking back the way she came
+                const eye: Vec3 = [mp[0] + mn[0] * 0.14, EYE_H, mp[2] + mn[2] * 0.14];
+                blendTo = { eye, yaw: Math.atan2(mn[0], -mn[2]), pitch: -0.02 };
+            } else {
+                blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
+            }
+            blend = 0;
         },
         setMirrorGap(on: boolean) {
             if (mirrorGap === on) return;

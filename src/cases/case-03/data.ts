@@ -17,6 +17,23 @@ export type SpotId =
     | 'enlarger'
     | 'body';
 
+/** The card behind the counter: it is not one of the twelve, and it only answers in the glass. */
+export const MIRROR_CARD: Spot[] = [
+    {
+        id: 'mirrorcard',
+        label: 'كارت ملزوق ورا الاستقبال',
+        note: 'كارت صغير ملزوق في الحيطة ورا الكاونتر، مستخبي ورا ظهر الكاونتر ومحدش بيقدر يقراه من الأوضة. من المراية بيتقري عادي: «الاستوديو مفتوح من ٩ الصبح لـ ١٠ بالليل». وتحت بخط إيد كمال، بالحبر الأحمر: «المراية تتغطى قبل أي تحميض».',
+        noteAfter:
+            'الكارت لسه ورا الكاونتر. الخط الأحمر تحت المواعيد لسه زي ما هو: المراية تتغطى قبل أي تحميض.',
+        x: 300,
+        y: 120,
+        w: 44,
+        h: 32,
+        dx: 308,
+        dy: 126,
+    },
+];
+
 export const SPOTS: (Spot & { id: SpotId })[] = [
     {
         id: 'door',

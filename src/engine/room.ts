@@ -17,6 +17,9 @@ export type Hot = {
     half: Vec3;
     eye: Vec3;
     look: Vec3;
+    /** only reachable while she is looking through the mirror: a thing behind the counter
+     *  that no one standing in the room can read */
+    onlyMirror?: boolean;
 };
 
 /** A surface a case can write on: a flat patch at a position and angle. */

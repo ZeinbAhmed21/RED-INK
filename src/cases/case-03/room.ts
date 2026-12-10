@@ -112,6 +112,8 @@ export function buildRoom(): Room {
     addBox(paper, [W - 0.48, 1.14, -0.88], [W - 0.14, 1.145, -0.62], 0.32);
     addBox(paper, [W - 0.46, 1.08, -0.3], [W - 0.16, 1.13, -0.04], 0.34);
     addBox(metal, [W - 0.42, 1.13, -0.24], [W - 0.2, 1.16, -0.08], 0.1);
+    // the card taped to the wall behind the counter: out of reach from the room
+    addBox(paper, [W - 0.05, 1.44, -0.5], [W - 0.03, 1.58, -0.34], 0.4);
     // the chair in front of the counter, pulled out, with a shawl over it
     addBox(wood, [-0.55, 0.44, -0.5], [-0.1, 0.5, -0.05], 0.35);
     addBox(wood, [-0.55, 0.5, -0.55], [-0.1, 1.0, -0.48], 0.35);
@@ -202,6 +204,7 @@ export function buildRoom(): Room {
         hots: [
             { id: 'door', center: [doorX1 + 0.44, 1.1, -D + 0.06], half: [0.46, 1.05, 0.06], eye: [doorX1 + 0.2, 1.4, -D + 1.4], look: [doorX1 + 0.44, 1.1, -D + 0.06] },
             { id: 'counter', center: [W - 0.35, 1.05, -0.6], half: [0.35, 0.1, 0.9], eye: [1.2, 1.5, -0.6], look: [W - 0.35, 1.05, -0.6] },
+            { id: 'mirrorcard', center: [W - 0.06, 1.51, -0.42], half: [0.05, 0.08, 0.09], eye: [1.2, 1.5, -0.6], look: [W - 0.06, 1.51, -0.42], onlyMirror: true },
             { id: 'mirror', center: [1.05, 1.65, partZ - 0.04], half: [0.72, 0.72, 0.06], eye: [1.05, 1.55, -0.9], look: [1.05, 1.65, partZ - 0.04] },
             { id: 'hook', center: [mx0 + 0.02, my1 + 0.07, partZ - 0.13], half: [0.08, 0.09, 0.05], eye: [0.75, 1.9, -0.2], look: [mx0 + 0.02, my1 + 0.07, partZ - 0.13] },
             { id: 'cloth', center: [-W + 0.28, 1.86, 0.0], half: [0.18, 0.1, 0.14], eye: [-1.2, 1.8, 0.0], look: [-W + 0.28, 1.86, 0.0] },

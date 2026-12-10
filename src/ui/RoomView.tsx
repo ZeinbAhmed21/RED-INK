@@ -22,7 +22,9 @@ type Props = {
 
 export function RoomView(props: Props) {
     const c = useCase();
-    const spotById = (id: string) => c.data.spots.filter((s) => s.id === id)[0];
+    // the twelve, and whatever only exists inside this case's own mechanic
+    const allSpots = c.data.spots.concat(c.data.extraSpots || []);
+    const spotById = (id: string) => allSpots.filter((s) => s.id === id)[0];
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const wrapRef = useRef<HTMLDivElement | null>(null);
     const [stageH, setStageH] = useState(420);
@@ -31,6 +33,8 @@ export function RoomView(props: Props) {
     const [inspecting, setInspecting] = useState(false);
     const [wiped, setWiped] = useState(false);
     const [failed, setFailed] = useState(false);
+    // she is standing at the mirror, looking back into the room through it
+    const [mirrorMode, setMirrorMode] = useState(false);
     const [stickPressed, setStickPressed] = useState(false);
     const [stick, setStick] = useState<{ x: number; y: number } | null>(null);
     const stickRef = useRef<HTMLDivElement | null>(null);
@@ -45,6 +49,7 @@ export function RoomView(props: Props) {
         if (!canvas) return;
         // nothing from the last case's room carries over into this one
         setRoomTone(c.tone || '');
+        setMirrorMode(false);
         // The first time she walks into a case the room is not simply there: it comes up out
         // of the dark, and the air of it arrives before anything else does. It happens once
         // per case, and coming back from her notes is not walking in for the first time.
@@ -58,6 +63,12 @@ export function RoomView(props: Props) {
         const engine = createEngine(canvas, c.buildRoom(), {
             onPick: (id: string) => {
                 rememberScroll();
+                // the glass is a way of standing, not a note: the room turns round
+                if (id === 'mirror') {
+                    engineRef.current?.setMirrorView(true);
+                    setMirrorMode(true);
+                    play('keyWall');
+                }
                 engineRef.current?.setMove(0, 0);
                 setStick(null);
                 setStickPressed(false);
@@ -206,6 +217,12 @@ export function RoomView(props: Props) {
         requestAnimationFrame(put);
     };
 
+    const leaveMirror = () => {
+        engineRef.current?.setMirrorView(false);
+        setMirrorMode(false);
+        play('click');
+    };
+
     const closeNote = () => {
         const active = document.activeElement as HTMLElement | null;
         if (active && active.blur) active.blur();
@@ -238,7 +255,7 @@ export function RoomView(props: Props) {
                     </div>
                 ) : null}
 
-                {note ? null : (
+                {note || mirrorMode ? null : (
                 <div
                     ref={stickRef}
                     className={stickPressed ? 'ri-stick is-pressed' : 'ri-stick'}
@@ -301,8 +318,14 @@ export function RoomView(props: Props) {
                 )}
 
                 <div className="ri-topline">
-                    <p className="ri-whisper">{whisper}</p>
-                    {note ? null : (
+                    {mirrorMode && !note ? (
+                        <button type="button" className="ri-glass-back" onClick={leaveMirror}>
+                            ارجعي تقفي في الاستوديو
+                        </button>
+                    ) : (
+                        <p className="ri-whisper">{whisper}</p>
+                    )}
+                    {note || mirrorMode ? null : (
                         <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
                     )}
                 </div>
