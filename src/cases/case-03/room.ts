@@ -266,6 +266,8 @@ export function buildRoom(): Room {
         lamp: { pos: [0.3, 2.66, -0.9], dir: [0, -1, 0] },
         // the safelight in the darkroom: off until the room has given up what it was keeping
         safelight: { pos: [0.5, 2.0, D - 0.22], color: [1.25, 0.24, 0.16], range: 8.0 },
+        // and the same red light where it comes out of the doorway and lies on the boards
+        spill: { pos: [-0.9, 0.45, partZ - 0.38], color: [1.35, 0.25, 0.16], range: 2.1 },
         fill: { pos: [-0.9, 1.3, 1.3], color: [1.0, 0.72, 0.45], range: 4.2 },
     };
 }

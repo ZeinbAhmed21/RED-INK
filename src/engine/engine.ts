@@ -83,6 +83,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         safePos: gl.getUniformLocation(lit, 'uSafePos'),
         safeColor: gl.getUniformLocation(lit, 'uSafeColor'),
         safeRange: gl.getUniformLocation(lit, 'uSafeRange'),
+        spillPos: gl.getUniformLocation(lit, 'uSpillPos'),
+        spillColor: gl.getUniformLocation(lit, 'uSpillColor'),
+        spillRange: gl.getUniformLocation(lit, 'uSpillRange'),
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
@@ -346,6 +349,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.safePos, safe ? safe.pos : [0, -50, 0]);
         gl.uniform3fv(L.safeColor, safeOn && safe ? safe.color : [0, 0, 0]);
         gl.uniform1f(L.safeRange, safe ? safe.range : 1);
+        // and the same light as it arrives in front of the door
+        const spill = room.spill;
+        const spillOn = !!spill && mirrorGap;
+        gl.uniform3fv(L.spillPos, spill ? spill.pos : [0, -50, 0]);
+        gl.uniform3fv(L.spillColor, spillOn && spill ? spill.color : [0, 0, 0]);
+        gl.uniform1f(L.spillRange, spill ? spill.range : 1);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
         gl.uniform3f(L.amb, 0.82 * ambK, 0.84 * ambK, 0.9 * ambK);

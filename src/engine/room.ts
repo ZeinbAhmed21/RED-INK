@@ -62,6 +62,9 @@ export type Room = {
     lamp: { pos: Vec3; dir: Vec3 };
     /** a second light that is dark until the place changes: the safelight in the darkroom */
     safelight?: { pos: Vec3; color: Vec3; range: number };
+    /** the same light seen from the other side of the door: it sits in the opening and lies on
+     *  the floor at the threshold, so the room in front knows the room behind has changed */
+    spill?: { pos: Vec3; color: Vec3; range: number };
     /** the floor the player may walk on, and the pieces of furniture they cannot walk through */
     walk: { bounds: Footprint; obstacles: Footprint[] };
     /** where the player stands when the room opens: [x, z], and which way they face */

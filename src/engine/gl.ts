@@ -222,6 +222,9 @@ uniform float uFillRange;
 uniform vec3 uSafePos;
 uniform vec3 uSafeColor;
 uniform float uSafeRange;
+uniform vec3 uSpillPos;
+uniform vec3 uSpillColor;
+uniform float uSpillRange;
 uniform vec3 uLampDir;
 uniform vec3 uLampColor;
 uniform float uLampRange;
@@ -268,6 +271,15 @@ void main() {
   float satt = clamp(1.0 - sd / uSafeRange, 0.0, 1.0);
   satt *= satt;
   lit += uSafeColor * satt * max(dot(N, SL), 0.0);
+
+  // the same light where it lands in front of the door: no shadowing in this shader, so it is
+  // kept short and low, which leaves it on the floor and off the door leaf standing behind the wall
+  vec3 Pd = uSpillPos - vWorld;
+  float pd = length(Pd);
+  vec3 PL = Pd / max(pd, 0.001);
+  float patt = clamp(1.0 - pd / uSpillRange, 0.0, 1.0);
+  patt *= patt;
+  lit += uSpillColor * patt * max(dot(N, PL), 0.0);
 
   float win = max(dot(N, normalize(uWinDir)), 0.0);
   lit += uWinColor * win;
