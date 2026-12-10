@@ -112,8 +112,10 @@ export function buildRoom(): Room {
     addBox(paper, [W - 0.48, 1.14, -0.88], [W - 0.14, 1.145, -0.62], 0.32);
     addBox(paper, [W - 0.46, 1.08, -0.3], [W - 0.16, 1.13, -0.04], 0.34);
     addBox(metal, [W - 0.42, 1.13, -0.24], [W - 0.2, 1.16, -0.08], 0.1);
-    // the card taped to the wall behind the counter: out of reach from the room
-    addBox(paper, [W - 0.05, 1.44, -1.12], [W - 0.03, 1.58, -0.96], 0.4);
+    // the card taped to the wall behind the counter: out of reach from the room, and its own
+    // piece so the light can catch along it as she moves, which is how it is meant to be found
+    const cardGeom = emptyGeom();
+    addBox(cardGeom, [W - 0.05, 1.44, -1.12], [W - 0.03, 1.58, -0.96], 0.4);
     // the chair in front of the counter, pulled out, with a shawl over it
     addBox(wood, [-0.55, 0.44, -0.5], [-0.1, 0.5, -0.05], 0.35);
     addBox(wood, [-0.55, 0.5, -0.55], [-0.1, 1.0, -0.48], 0.35);
@@ -184,6 +186,7 @@ export function buildRoom(): Room {
             { geom: fabric, tex: 'fabric', tint: [1.1, 1.08, 1.06] },
             { geom: metal, tex: 'metal', tint: [1, 1, 1], shine: 0.45 },
             { geom: paper, tex: 'paper', tint: [1.15, 1.14, 1.1] },
+            { geom: cardGeom, tex: 'paper', tint: [1.2, 1.19, 1.12], shine: 0.5 },
             { geom: night, tex: 'night', tint: [1, 1, 1] },
             { geom: glass, tex: 'brass', tint: [1.6, 0.5, 0.4], shine: 0.2 },
         ],
