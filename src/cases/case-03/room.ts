@@ -199,7 +199,7 @@ export function buildRoom(): Room {
                 at: [0.5, 2.0, D - 0.2],
                 from: 6,
             },
-            { part: { geom: clothGeom, tex: 'fabric', tint: [0.55, 0.55, 0.56] }, at: [-W + 0.28, 1.77, 0.0], from: 6, to: [mx0 + 0.7, 1.65, partZ - 0.16] },
+            { part: { geom: clothGeom, tex: 'fabric', tint: [0.55, 0.55, 0.56] }, at: [-W + 0.28, 1.77, 0.0] },
         ],
         hots: [
             { id: 'door', center: [doorX1 + 0.44, 1.1, -D + 0.06], half: [0.46, 1.05, 0.06], eye: [doorX1 + 0.2, 1.4, -D + 1.4], look: [doorX1 + 0.44, 1.1, -D + 0.06] },
