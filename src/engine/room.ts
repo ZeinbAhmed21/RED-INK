@@ -31,6 +31,8 @@ export type Prop = {
     at: Vec3;
     from?: number;
     to?: Vec3;
+    /** not drawn at all until the story reaches this step: a lamp that is off is not a lamp */
+    shownFrom?: number;
     /** left out of the mirror's reflection, so the glass can show a room without it */
     hideInMirror?: boolean;
     /** turns on its own axis to keep facing the player, once the room starts watching back */

@@ -197,7 +197,7 @@ export function buildRoom(): Room {
             {
                 part: { geom: (() => { const g = emptyGeom(); addSphere(g, [0, 0, 0], 0.09, 12); return g; })(), tex: 'brass', tint: [2.2, 0.45, 0.35], shine: 0.1 },
                 at: [0.5, 2.0, D - 0.2],
-                from: 6,
+                shownFrom: 6,
             },
             { part: { geom: clothGeom, tex: 'fabric', tint: [0.55, 0.55, 0.56] }, at: [-W + 0.28, 1.77, 0.0] },
         ],

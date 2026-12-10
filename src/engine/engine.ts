@@ -355,6 +355,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
         for (const p of propMeshes) {
             if (inMirror && p.prop.hideInMirror) continue;
+            if (p.prop.shownFrom !== undefined && stage < p.prop.shownFrom) continue;
             drawPart(p.prop.part, p.mesh, propModel(p.prop));
         }
     }
