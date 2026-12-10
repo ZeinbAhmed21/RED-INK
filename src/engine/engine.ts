@@ -1003,22 +1003,46 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // tap meant everywhere: a walked round went from no walks to fifty and from 79 s to 192 s,
     // because taps that used to refuse or open started walking to something across the room.
     const THUMB_PX = () => Math.max(16, Math.min(30, Math.round(cssH / 22)));
-    const NEAR_MARGIN = 0.25;
-    function thumbPick(cx: number, cy: number, radiusPx: number): { id: string; t: number } | null {
-        const { o, d } = rayFrom(cx, cy);
-        const fov = mirrorView ? FOV_MIRROR : FOV;
-        const thresh = Math.cos((radiusPx / Math.max(1, cssH)) * fov);
-        let near: { id: string; t: number } | null = null;
+    // How far the middle of a hotspot sits from the tap, in screen pixels. A prop in front of it
+    // does not change this: the backdrop standing in front of the hook hides its body, not its
+    // middle, and her thumb is on the hook's middle.
+    function projPx(cx: number, cy: number, id: string): number {
+        const rect = canvas.getBoundingClientRect();
+        const f = forward(yaw, pitch);
+        const r = norm(cross(f, [0, 1, 0]));
+        const u = cross(r, f);
+        const tanY = Math.tan((mirrorView ? FOV_MIRROR : FOV) / 2);
+        const aspect = rect.width / rect.height;
+        for (const h of room.hots) {
+            if (h.id !== id) continue;
+            if (h.onlyMirror && !mirrorView) return Infinity;
+            const to = sub(h.center, eyePos);
+            const dist = len(to);
+            if (dist < 0.05) return Infinity;
+            const dir = mulS(to, 1 / dist);
+            const z = dot(dir, f);
+            if (z <= 0.05) return Infinity;
+            const nx = dot(dir, r) / (z * tanY * aspect);
+            const ny = dot(dir, u) / (z * tanY);
+            return Math.hypot((nx * rect.width) / 2, (ny * rect.height) / 2);
+        }
+        return Infinity;
+    }
+    // The nearest hotspot whose middle falls inside a thumb's width of the tap, and which she can
+    // see: nothing behind a wall counts.
+    function thumbPick(cx: number, cy: number, radiusPx: number): { id: string; t: number; px: number } | null {
+        let near: { id: string; t: number; px: number } | null = null;
         for (const h of room.hots) {
             if (h.onlyMirror && !mirrorView) continue;
-            const to = sub(h.center, o);
+            const px = projPx(cx, cy, h.id);
+            if (px > radiusPx) continue;
+            const to = sub(h.center, eyePos);
             const dist = len(to);
             if (dist < 0.05) continue;
-            if (dot(mulS(to, 1 / dist), d) < thresh) continue;
             let blocked = false;
             if (room.blockers) {
                 for (const b of room.blockers) {
-                    const bt = hitBox(o, mulS(to, 1 / dist), b.center, b.half);
+                    const bt = hitBox(eyePos, mulS(to, 1 / dist), b.center, b.half);
                     if (bt !== null && bt < dist - 0.15) {
                         blocked = true;
                         break;
@@ -1026,7 +1050,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 }
             }
             if (blocked) continue;
-            if (!near || dist < near.t) near = { id: h.id, t: dist };
+            if (!near || px < near.px) near = { id: h.id, t: dist, px };
         }
         return near;
     }
@@ -1034,11 +1058,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
         let best = pickAt(cx, cy);
-        // the thumb reaches only what is beside the tap, and takes it only when it is nearer
-        const near = thumbPick(cx, cy, THUMB_PX());
-        if (near) {
-            if (!best) best = { id: near.id, t: near.t };
-            else if (near.id !== best.id && near.t < best.t - NEAR_MARGIN) best = { id: near.id, t: near.t };
+        // The tightest box stays the rule, except where her thumb is on something's middle. If the
+        // middle of the thing the tightest box found is itself inside the thumb radius, that box
+        // wins and nothing is substituted. If it is not, the nearest middle inside the radius wins:
+        // the hook is what she aimed at, and the roll in front of it is scenery.
+        const radius = THUMB_PX();
+        const near = thumbPick(cx, cy, radius);
+        if (near && (!best || near.id !== best.id)) {
+            const bestPx = best ? projPx(cx, cy, best.id) : Infinity;
+            if (!best || bestPx > radius) best = { id: near.id, t: near.t };
         }
         // standing at the glass she does not walk to what she sees: it is behind her
         if (mirrorView) {
