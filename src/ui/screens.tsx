@@ -855,7 +855,10 @@ export function Accuse() {
                                         onClick={() => {
                                             if (e.right) {
                                                 patch({ closed: true });
-                                                play('close');
+                                                // the case file is shut and stamped before the room
+                                                // says anything about it
+                                                play('stamp');
+                                                window.setTimeout(() => play('close'), 260);
                                                 return;
                                             }
                                             patch((prev) => ({ triedEv: prev.triedEv.concat([e.id]) }));
@@ -892,6 +895,9 @@ export function Closed() {
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
                 <Bar back={cp('')} title="القضية اتقفلت" />
+                <div className="ri-stamp" aria-hidden="true">
+                    اتقفلت
+                </div>
                 <c.ending closed={save.closed} />
             </div>
         </FileCard>

@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink' | 'stamp';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -416,6 +416,10 @@ export function play(kind: Kind) {
                 window.setTimeout(() => hit(c, freq * 1.9, 2.4, gain * 0.5, 0.05), at + 12);
             }
             window.setTimeout(() => blip(c, 47, 5.2, 0.045, 'sine', 36), 3400);
+        } else if (kind === 'stamp') {
+            // the heel of a hand coming down on a file: one thump, no ring to it
+            hit(c, 160, 1.1, 0.14, 0.085);
+            blip(c, 72, 0.28, 0.06, 'sine', 44);
         } else if (kind === 'ink') {
             // a felt tip pulled across plaster: the drag first, then the squeak of it
             const s = noiseSource(c);
