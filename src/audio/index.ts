@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink' | 'stamp';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink' | 'stamp' | 'refuse';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -390,6 +390,11 @@ export function play(kind: Kind) {
         } else if (kind === 'note') {
             hit(c, 2600, 0.8, 0.09, 0.03);
             window.setTimeout(() => hit(c, 1900, 0.8, 0.07, 0.02), 60);
+        } else if (kind === 'refuse') {
+            // a tap that goes nowhere still makes a sound: the scuff of a shoe on the floor,
+            // small enough to read as her own foot and not as the game complaining
+            hit(c, 220, 1.4, 0.16, 0.05);
+            blip(c, 74, 0.14, 0.05, 'sine', 60);
         } else if (kind === 'ask') {
             blip(c, 300, 0.12, 0.03, 'sine', 260);
         } else if (kind === 'wrong') {

@@ -8,6 +8,8 @@ import * as tex from './textures';
 export type EngineOpts = {
     onPick: (id: string) => void;
     onFps?: (fps: number) => void;
+    /** a tap that moves her nowhere and opens nothing still has to say something */
+    onRefuse?: (reason: 'nothing' | 'noway') => void;
 };
 
 export type EngineHandle = {
@@ -964,12 +966,40 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         return best ? { id: best.id, t: best.t } : null;
     }
 
+    // Silence is the one answer a tap may not get. If a tap opens no note and moves her
+    // nowhere, she hears her own shoe on the floor and reads a line saying why.
+    let refuseEl: HTMLDivElement | null = null;
+    let refuseTimer = 0;
+    function refuse(reason: 'nothing' | 'noway') {
+        opts.onRefuse?.(reason);
+        const host = canvas.parentElement;
+        if (!host) return;
+        if (!refuseEl) {
+            refuseEl = document.createElement('div');
+            refuseEl.className = 'ri-refuse';
+            refuseEl.setAttribute('aria-live', 'polite');
+            refuseEl.style.cssText =
+                'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);' +
+                'padding:6px 12px;border-radius:14px;background:rgba(12,8,8,0.72);' +
+                'color:#e8dcc8;font:14px/1.5 system-ui,sans-serif;pointer-events:none;' +
+                'opacity:0;transition:opacity 160ms ease;white-space:nowrap;z-index:5';
+            host.appendChild(refuseEl);
+        }
+        refuseEl.textContent = reason === 'noway' ? 'مش قادر أوصل هناك من هنا' : 'مفيش حاجة هنا';
+        refuseEl.style.opacity = '1';
+        window.clearTimeout(refuseTimer);
+        refuseTimer = window.setTimeout(() => {
+            if (refuseEl) refuseEl.style.opacity = '0';
+        }, 1300);
+    }
+
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
         const best = pickAt(cx, cy);
         // standing at the glass she does not walk to what she sees: it is behind her
         if (mirrorView) {
             if (best) opts.onPick(best.id);
+            else refuse('nothing');
             return;
         }
         if (best) {
@@ -987,7 +1017,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 : undefined;
             const hot = room.hots.filter((h) => h.id === best!.id)[0] || host;
             const target = hot ? hot.center : quad ? quad.center : null;
-            if (!target) return;
+            if (!target) {
+                refuse('nothing');
+                return;
+            }
             const dist = len(sub(target, eyePos));
             if (dist < 2.0) {
                 if (hot) openInspect(hot.id);
@@ -1000,7 +1033,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const way = planWalk(p);
                 // no way to walk there: she stays where she is. A short walk that stops at the
                 // wall reads as a broken room, and opening the note from across a wall is worse
-                if (!way) return;
+                if (!way) {
+                    refuse('noway');
+                    return;
+                }
                 walkPath = way.slice(1);
                 walkTo = way[0];
                 pendingPick = hot ? hot.id : null;
@@ -1012,19 +1048,30 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // floor tap: walk there. The ray is cast here because pickAt casts its own and
         // keeps it to itself, which is how this branch came to read an undefined `d`.
         const { o, d } = rayFrom(cx, cy);
+        if (Math.abs(d[1]) <= 0.15) {
+            refuse('nothing');
+            return;
+        }
         if (Math.abs(d[1]) > 0.15) {
             const t = (0.02 - o[1]) / d[1];
+            if (t <= 0) refuse('nothing');
             if (t > 0) {
                 const fx = o[0] + d[0] * t;
                 const fz = o[2] + d[2] * t;
                 // a tap whose ray meets the floor past the floor she may walk on was a tap on a
                 // wall or on something beyond the room. Walking to the nearest allowed point
                 // leaves her nose to the plaster with nothing else in frame, so this does nothing.
-                if (fx < BOUND.x0 || fx > BOUND.x1 || fz < BOUND.z0 || fz > BOUND.z1) return;
+                if (fx < BOUND.x0 || fx > BOUND.x1 || fz < BOUND.z0 || fz > BOUND.z1) {
+                    refuse('nothing');
+                    return;
+                }
                 const p: Vec3 = [fx, EYE_H, fz];
                 collide(p);
                 const way = planWalk(p);
-                if (!way) return;
+                if (!way) {
+                    refuse('noway');
+                    return;
+                }
                 walkPath = way.slice(1);
                 walkTo = way[0];
                 pendingPick = null;

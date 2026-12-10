@@ -80,6 +80,7 @@ export function RoomView(props: Props) {
                 if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id);
             },
             onFps: (n: number) => propsRef.current.onFps?.(n),
+            onRefuse: () => play('refuse'),
         });
         if (!engine) {
             setFailed(true);
