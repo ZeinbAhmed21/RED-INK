@@ -928,8 +928,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
             if (w <= 0) return null;
             const rect = canvas.getBoundingClientRect();
+            // the picture is flipped in the glass, so a thing's place on screen is flipped too
+            const fx = mirrorView ? 1 - (x / w + 1) / 2 : (x / w + 1) / 2;
             return {
-                x: rect.left + ((x / w + 1) / 2) * rect.width,
+                x: rect.left + fx * rect.width,
                 y: rect.top + ((1 - y / w) / 2) * rect.height,
             };
         },
