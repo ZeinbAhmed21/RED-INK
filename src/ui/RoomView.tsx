@@ -1,26 +1,30 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { SPOTS } from '../cases/case-01/data';
-import type { SpotId } from '../cases/case-01/data';
-import { play, setMuted, startAmbient } from '../audio';
-import { buildRoom } from '../cases/case-01/room';
+import { play, setMuted, setRoomTone, startAmbient } from '../audio';
 import { createEngine } from '../engine/engine';
 import type { EngineHandle } from '../engine/engine';
-import { whisperFor } from '../cases/case-01/journal';
+import { useCase } from './case';
 
 type Props = {
+    /** which case's room this is: a different case is a different place, built again */
+    caseId: number;
     stage: number;
     ink: string[];
     visits: number;
     found: number;
     gap: boolean;
     sound: boolean;
-    onSeen: (id: SpotId) => void;
+    onSeen: (id: string) => void;
+    /** she has been in this room before: no first walk, no door coming up */
+    entered: boolean;
+    onEnter: () => void;
     onFps?: (n: number) => void;
 };
 
-const spotById = (id: string) => SPOTS.filter((s) => s.id === id)[0];
-
 export function RoomView(props: Props) {
+    const c = useCase();
+    // the twelve, and whatever only exists inside this case's own mechanic
+    const allSpots = c.data.spots.concat(c.data.extraSpots || []);
+    const spotById = (id: string) => allSpots.filter((s) => s.id === id)[0];
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const wrapRef = useRef<HTMLDivElement | null>(null);
     const [stageH, setStageH] = useState(420);
@@ -29,28 +33,54 @@ export function RoomView(props: Props) {
     const [inspecting, setInspecting] = useState(false);
     const [wiped, setWiped] = useState(false);
     const [failed, setFailed] = useState(false);
+    // she is standing at the mirror, looking back into the room through it
+    const [mirrorMode, setMirrorMode] = useState(false);
     const [stickPressed, setStickPressed] = useState(false);
     const [stick, setStick] = useState<{ x: number; y: number } | null>(null);
     const stickRef = useRef<HTMLDivElement | null>(null);
     const propsRef = useRef(props);
     propsRef.current = props;
+    // Read once, when the room is built: the animation must not be cancelled halfway by the
+    // save saying she has now walked in.
+    const firstWalk = useRef(props.entered !== true);
 
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const engine = createEngine(canvas, buildRoom(), {
+        // nothing from the last case's room carries over into this one
+        setRoomTone(c.tone || '');
+        setMirrorMode(false);
+        // The first time she walks into a case the room is not simply there: it comes up out
+        // of the dark, and the air of it arrives before anything else does. It happens once
+        // per case, and coming back from her notes is not walking in for the first time.
+        if (!props.entered) {
+            play('enter');
+            props.onEnter();
+        }
+        setNote(null);
+        setWiped(false);
+        setInspecting(false);
+        const engine = createEngine(canvas, c.buildRoom(), {
             onPick: (id: string) => {
                 rememberScroll();
+                // the glass is a way of standing, not a note: the room turns round
+                if (id === 'mirror') {
+                    engineRef.current?.setMirrorView(true);
+                    setMirrorMode(true);
+                    play('keyWall');
+                }
                 engineRef.current?.setMove(0, 0);
                 setStick(null);
                 setStickPressed(false);
                 setNote(id);
                 setWiped(false);
                 setInspecting(id.indexOf('ink-') !== 0);
-                play('note');
-                if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id as SpotId);
+                // the mark is not a note like the others: it is written in front of her
+                play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
+                if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id);
             },
             onFps: (n: number) => propsRef.current.onFps?.(n),
+            onRefuse: () => play('refuse'),
         });
         if (!engine) {
             setFailed(true);
@@ -62,12 +92,14 @@ export function RoomView(props: Props) {
         const w = window as unknown as Record<string, unknown>;
         w['__redink'] = engine;
         return () => {
+            setRoomTone('');
             engine.dispose();
             engineRef.current = null;
             if (holder['__engine'] === engine) delete holder['__engine'];
             if (w['__redink'] === engine) delete w['__redink'];
         };
-    }, []);
+        // another case means another room: the old one is disposed and this one is built
+    }, [props.caseId]);
 
     useEffect(() => {
         const el = wrapRef.current;
@@ -186,12 +218,19 @@ export function RoomView(props: Props) {
         requestAnimationFrame(put);
     };
 
+    const leaveMirror = () => {
+        engineRef.current?.setMirrorView(false);
+        setMirrorMode(false);
+        play('click');
+    };
+
     const closeNote = () => {
         const active = document.activeElement as HTMLElement | null;
         if (active && active.blur) active.blur();
         setNote(null);
         setInspecting(false);
-        engineRef.current?.leave();
+        // closing a note from inside the glass leaves her standing at the glass
+        if (!mirrorMode) engineRef.current?.leave();
         restoreScroll();
         play('click');
     };
@@ -202,19 +241,23 @@ export function RoomView(props: Props) {
     // A hotspot with nothing written about it yet: the case will have them, and a player who
     // taps one should get a line in the game's own voice, not an empty sheet.
     const noNote = !!note && !spot && inkIndex < 0;
-    const whisper = whisperFor(props.found);
+    const whisper = c.whisperFor(props.found);
 
     return (
         <div className="ri-room">
             <div className="ri-stage" ref={wrapRef} style={{ height: stageH }}>
-                <canvas ref={canvasRef} className="ri-canvas" aria-label="أوضة فتحي عبد العال، ثلاثي الأبعاد" />
+                <canvas
+                    ref={canvasRef}
+                    className={firstWalk.current ? 'ri-canvas ri-enter' : 'ri-canvas'}
+                    aria-label={c.roomLabel}
+                />
                 {failed ? (
                     <div className="ri-fallback">
                         المتصفح ده مش شغال فيه الرسم ثلاثي الأبعاد. جرّبي متصفح تاني، أو افتحي اللينك من كروم.
                     </div>
                 ) : null}
 
-                {note ? null : (
+                {note || mirrorMode ? null : (
                 <div
                     ref={stickRef}
                     className={stickPressed ? 'ri-stick is-pressed' : 'ri-stick'}
@@ -277,8 +320,14 @@ export function RoomView(props: Props) {
                 )}
 
                 <div className="ri-topline">
-                    <p className="ri-whisper">{whisper}</p>
-                    {note ? null : (
+                    {mirrorMode && !note ? (
+                        <button type="button" className="ri-glass-back" onClick={leaveMirror}>
+                            {'ارجعي تقفي في ' + c.placeName}
+                        </button>
+                    ) : (
+                        <p className="ri-whisper">{whisper}</p>
+                    )}
+                    {note || mirrorMode ? null : (
                         <p className="ri-whisper ri-whisper-hint">اسحبي بإيدك تبصي حوالين، واقربي من أي حاجة ودوسي عليها.</p>
                     )}
                 </div>
@@ -287,13 +336,16 @@ export function RoomView(props: Props) {
                     <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
                         {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
                         {inkIndex >= 0 ? <div className="ri-sheet-head">حبر أحمر على الحيطة</div> : null}
-                        <p className="ri-body">
-                            {noNote
-                                ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
-                                : spot
-                                ? spot.note
-                                : `«${inkWord}»`}
-                        </p>
+                        {inkIndex >= 0 && inkWord ? <div className="ri-ink-word ri-ink-draw">{inkWord}</div> : null}
+                        {spot || noNote || (inkIndex >= 0 && !inkWord) ? (
+                            <p className="ri-body">
+                                {noNote
+                                    ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
+                                    : spot
+                                    ? spot.note
+                                    : 'حبر أحمر على الحيطة، ولسه مش مقروء من هنا.'}
+                            </p>
+                        ) : null}
                         {inkIndex === 0 ? (
                             <div>
                                 <p className="ri-hint">
@@ -317,7 +369,7 @@ export function RoomView(props: Props) {
                         ) : null}
                         {inspecting ? <p className="ri-hint">اسحبي على الحاجة بإيدك عشان تلفيها وتشوفيها من كل ناحية.</p> : null}
                         <button type="button" className="file-button ri-btn" data-variant="secondary" onClick={closeNote}>
-                            ارجعي للأوضة
+                            {c.returnLabel}
                         </button>
                     </div>
                 ) : null}

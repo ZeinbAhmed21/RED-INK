@@ -190,20 +190,9 @@ body { background: var(--ds-page); }
 }
 .ri-count { display: flex; gap: 14px; font-size: calc(13px * var(--ri-scale)); color: var(--ds-ink-2); }
 .ri-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.ri-actions-wide { gap: 10px; }
 .ri-progress-hint { color: var(--ds-ink-2); font-size: calc(13px * var(--ri-scale)); }
 .ri-btn { height: auto; min-height: 44px; padding: 10px 20px; font-family: inherit; font-size: 15px; line-height: 1.4; }
 .ri-fps { color: var(--ds-ink-4); font-size: 11px; margin-top: -4px; }
-.ri-linkbtn {
-    font-family: inherit;
-    font-size: 12px;
-    color: var(--ds-ink-4);
-    background: none;
-    border: none;
-    padding: 8px 0;
-    min-height: 40px;
-    cursor: pointer;
-}
 
 /* lists */
 .ri-list { display: grid; gap: 10px; margin: 0 0 14px; }
@@ -290,6 +279,14 @@ body { background: var(--ds-page); }
     border-bottom: 1px solid var(--ds-hairline);
 }
 .ri-time-at { font-weight: 600; font-size: calc(13px * var(--ri-scale)); color: var(--ds-teal); }
+/* the time the case really was, once she can prove it, set beside the time it was given */
+.ri-time-fix {
+    font-weight: 600;
+    font-size: calc(13px * var(--ri-scale));
+    color: var(--ds-ink);
+    border-bottom: 1px dashed currentColor;
+}
+.ri-time-row.two { grid-template-columns: 84px 84px 1fr; }
 .ri-time-text { font-size: calc(14px * var(--ri-scale)); line-height: 1.7; }
 
 /* tabs */
@@ -375,3 +372,384 @@ body { background: var(--ds-page); }
 .ri-choice { margin: 0 0 18px; }
 .ri-choice-label { margin: 0 0 8px; font-size: calc(15px * var(--ri-scale)); color: var(--ds-ink); }
 .ri-option[data-on="1"] { border-color: var(--ds-ink); color: var(--ds-ink); }
+
+/* ---------- the front page: the mark, the sheet, the way in ---------- */
+
+.ri-front { padding-top: 2px; }
+
+.ri-masthead {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 10px;
+}
+.ri-mark { flex: 0 0 auto; display: block; }
+.ri-mark-frame {
+    display: block;
+    width: 62px;
+    height: 74px;
+    padding: 5px 5px 16px;
+    background: #e9e2d6;
+    border: 1px solid #b9b0a2;
+    transform: rotate(-3.5deg);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+.ri-mark-photo {
+    display: block;
+    height: 100%;
+    background:
+        radial-gradient(ellipse 42% 30% at 52% 46%, #8e1a13 0%, #5e0f0b 42%, rgba(60, 10, 8, 0.55) 66%, rgba(0, 0, 0, 0) 78%),
+        radial-gradient(circle at 30% 78%, rgba(143, 29, 20, 0.5) 0%, rgba(0, 0, 0, 0) 46%),
+        radial-gradient(circle at 72% 24%, rgba(120, 24, 18, 0.4) 0%, rgba(0, 0, 0, 0) 40%),
+        linear-gradient(160deg, #1a1614 0%, #0d0b0a 100%);
+    border: 1px solid #221d1a;
+}
+.ri-masthead-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ri-wordmark {
+    display: block;
+    font-size: calc(34px * var(--ri-scale));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    color: #f3ece1;
+    text-shadow: 0 0 22px rgba(168, 36, 27, 0.35);
+}
+.ri-wordmark-ar {
+    display: block;
+    font-size: calc(14px * var(--ri-scale));
+    letter-spacing: 0.06em;
+    color: #b8332a;
+}
+.ri-rule {
+    display: block;
+    height: 3px;
+    margin: 0 0 14px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(122, 20, 16, 0) 0%, #8f1d18 10%, #c0392b 46%, #7a1410 84%, rgba(122, 20, 16, 0) 100%);
+    filter: blur(0.4px);
+    transform: scaleY(0.9) rotate(-0.35deg);
+}
+.ri-kicker {
+    margin: 0 0 12px;
+    font-size: calc(12px * var(--ri-scale));
+    letter-spacing: 0.03em;
+    color: var(--ds-teal);
+}
+
+/* the case she was last in */
+.ri-continue {
+    margin: 0 0 20px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--ds-hairline);
+    border-inline-start: 3px solid #a3231b;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #201b18 0%, #171312 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+.ri-continue-label {
+    margin: 0 0 6px;
+    font-size: calc(11px * var(--ri-scale));
+    letter-spacing: 0.06em;
+    color: var(--ds-teal);
+}
+.ri-continue-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: calc(19px * var(--ri-scale));
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ds-ink);
+}
+.ri-continue-n {
+    font-size: calc(12px * var(--ri-scale));
+    color: #b8332a;
+    border: 1px solid rgba(184, 51, 42, 0.45);
+    border-radius: 4px;
+    padding: 0 5px;
+    flex: 0 0 auto;
+}
+.ri-continue-line {
+    margin: 0 0 14px;
+    font-size: calc(13px * var(--ri-scale));
+    color: var(--ds-ink-2);
+}
+.ri-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #a3231b;
+    background: linear-gradient(180deg, #8f1d18 0%, #6c1511 100%);
+    color: #f7efe6;
+    font-size: calc(16px * var(--ri-scale));
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(120, 20, 16, 0.28);
+}
+.ri-go:active { background: linear-gradient(180deg, #7a1712 0%, #5c110d 100%); }
+
+/* the sheet of cases */
+.ri-progress { margin: 0 0 18px; }
+.ri-sheet-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 0 0 10px;
+}
+.ri-frame {
+    display: block;
+    min-height: 64px;
+    padding: 4px 4px 3px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 6px;
+    background: #151211;
+    text-decoration: none;
+    color: var(--ds-ink-2);
+    text-align: center;
+}
+.ri-frame-in { display: contents; }
+.ri-frame-n {
+    display: block;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ds-ink-4);
+}
+.ri-frame-photo {
+    display: block;
+    height: 26px;
+    margin: 2px 0 3px;
+    border: 1px solid #241f1c;
+    background: #0e0c0b;
+}
+.ri-frame-st {
+    display: block;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--ds-ink-4);
+}
+.ri-frame.is-fresh .ri-frame-n { color: var(--ds-ink-2); }
+.ri-frame.is-fresh .ri-frame-photo {
+    background: linear-gradient(150deg, #201b18 0%, #12100f 100%);
+    box-shadow: inset 0 0 0 1px rgba(92, 154, 147, 0.14);
+}
+.ri-frame.is-fresh .ri-frame-st { color: var(--ds-teal); }
+.ri-frame.is-open .ri-frame-photo {
+    background:
+        radial-gradient(ellipse 60% 44% at 50% 50%, rgba(168, 36, 27, 0.42) 0%, rgba(0, 0, 0, 0) 72%),
+        linear-gradient(150deg, #241d1a 0%, #131010 100%);
+}
+.ri-frame.is-open .ri-frame-n { color: var(--ds-ink); }
+.ri-frame.is-open .ri-frame-st { color: #c9705f; }
+.ri-frame.is-done .ri-frame-photo {
+    background:
+        radial-gradient(circle at 44% 40%, #b8332a 0%, #6d130e 58%, #2a0b09 100%);
+    border-color: #4a1310;
+}
+.ri-frame.is-done .ri-frame-n { color: var(--ds-ink-2); }
+.ri-frame.is-done .ri-frame-st { color: var(--ds-ink-2); }
+.ri-frame.is-locked {
+    background: repeating-linear-gradient(135deg, #131110 0 5px, #100e0d 5px 10px);
+}
+.ri-frame.is-locked .ri-frame-photo {
+    background: repeating-linear-gradient(135deg, #161311 0 4px, #0f0d0c 4px 8px);
+    border-style: dashed;
+    border-color: #2b2521;
+}
+.ri-front-links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 0 0 4px;
+}
+.ri-front-links a {
+    color: var(--ds-ink-2);
+    text-decoration: none;
+    font-size: calc(14px * var(--ri-scale));
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    border-bottom: 1px solid var(--ds-hairline);
+}
+.ri-front-links a:hover { color: var(--ds-ink); }
+
+/* the case rows on the cases page */
+.ri-case.is-done { border-color: rgba(184, 51, 42, 0.35); }
+.ri-case-meta {
+    display: block;
+    font-size: calc(11px * var(--ri-scale));
+    color: var(--ds-ink-4);
+    margin-top: 2px;
+}
+.ri-case.is-open-row { border-inline-start: 3px solid #a3231b; }
+
+/* a case that is written but not open yet: a door with no handle */
+.ri-frame.is-shut .ri-frame-photo {
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.55) 100%),
+        repeating-linear-gradient(135deg, #171412 0 5px, #12100f 5px 10px);
+    border-color: #2a2420;
+}
+.ri-frame.is-shut .ri-frame-st { color: #8a5a4f; }
+
+/* ---------- the game's hand: buttons, press, and the way a screen arrives ---------- */
+
+/* every screen comes in the way a page is put down, instead of cutting */
+@keyframes ri-page-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.ri-file { animation: ri-page-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* a real button inside the game, not an underlined word */
+.ri-file .file-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--ds-hairline);
+    background: #1d1917;
+    color: var(--ds-ink);
+    font-size: calc(15px * var(--ri-scale));
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    transition: transform 90ms ease, background 140ms ease, border-color 140ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.ri-file .file-button[data-variant="primary"] {
+    border-color: #a3231b;
+    background: linear-gradient(180deg, #8f1d18 0%, #6c1511 100%);
+    color: #f7efe6;
+    box-shadow: 0 6px 18px rgba(120, 20, 16, 0.26);
+}
+.ri-file .file-button[data-variant="secondary"] {
+    border-color: #3a332d;
+    background: linear-gradient(180deg, #221d1a 0%, #1a1614 100%);
+}
+.ri-file .file-button[data-variant="ghost"] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ds-ink-2);
+    font-weight: 500;
+}
+.ri-file .file-button:active {
+    transform: translateY(1px) scale(0.995);
+    filter: brightness(0.92);
+}
+
+.ri-actions { display: grid; gap: 10px; margin: 0 0 16px; }
+
+/* the top bar reads as a chip you can hit, not a word */
+.ri-back {
+    padding: 0 12px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 999px;
+    background: #1a1614;
+    transition: transform 90ms ease, background 140ms ease;
+}
+.ri-back:active { transform: translateY(1px); background: #221d1a; }
+
+/* the case file's own facts read like a form filled in by hand */
+.ri-facts { border-inline-start: 2px solid rgba(163, 35, 27, 0.55); padding-inline-start: 12px; }
+
+/* people are doors too */
+.ri-person { transition: transform 90ms ease, border-color 140ms ease, background 140ms ease; }
+.ri-person:active { transform: translateY(1px); border-color: rgba(163, 35, 27, 0.5); }
+
+/* the case rows and the sheet answer the finger */
+.ri-case, .ri-frame { transition: transform 90ms ease, border-color 140ms ease, background 140ms ease; -webkit-tap-highlight-color: transparent; }
+.ri-case:active, .ri-frame:active { transform: translateY(1px); }
+.ri-case:not(.is-locked):active { border-color: rgba(163, 35, 27, 0.55); }
+.ri-go { transition: transform 90ms ease, filter 140ms ease; -webkit-tap-highlight-color: transparent; }
+.ri-go:active { transform: translateY(1px) scale(0.995); }
+
+/* the ink arrives, it does not fade in as a colour change */
+@keyframes ri-ink-in {
+    0% { opacity: 0; filter: blur(6px); transform: scale(0.9); }
+    60% { opacity: 1; filter: blur(1px); transform: scale(1.02); }
+    100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+
+/* a note opens like a sheet of paper being lifted off the floor, not like a div appearing */
+@keyframes ri-paper-in {
+    0% { opacity: 0; transform: translateY(14px) rotate(-0.8deg) scale(0.97); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
+    55% { opacity: 1; transform: translateY(-2px) rotate(0.2deg) scale(1.005); }
+    100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+}
+.ri-sheet {
+    animation: ri-paper-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    transform-origin: 50% 90%;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    border-radius: 3px;
+}
+
+/* The first walk into a case: the room is not switched on, it arrives. */
+@keyframes ri-room-enter {
+    0% { opacity: 0; transform: scale(1.05); filter: brightness(0.12); }
+    55% { opacity: 1; filter: brightness(0.7); }
+    100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+.ri-canvas.ri-enter {
+    animation: ri-room-enter 1250ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* The mark writes itself on the sheet, from the right, the way it was written on the wall. */
+@keyframes ri-ink-draw {
+    0% { clip-path: inset(0 0 0 100%); filter: blur(1.5px); }
+    70% { filter: blur(0.3px); }
+    100% { clip-path: inset(0 0 0 0); filter: blur(0); }
+}
+.ri-ink-word {
+    color: #c8262a;
+    font-size: calc(34px * var(--ri-scale));
+    line-height: 1.5;
+    font-weight: 700;
+    margin: 6px 0 14px;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 9px rgba(200, 38, 42, 0.1);
+}
+.ri-ink-word.ri-ink-draw {
+    animation: ri-ink-draw 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+/* The stamp is the record that the case is shut: it lands, and then it stays. */
+@keyframes ri-stamp-land {
+    0% { opacity: 0; transform: rotate(-7deg) scale(1.9); }
+    55% { opacity: 1; transform: rotate(-7deg) scale(0.96); }
+    78% { transform: rotate(-7deg) scale(1.02); }
+    100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+.ri-stamp {
+    display: inline-block;
+    margin: 2px 0 16px;
+    padding: 5px 20px 7px;
+    border: 3px solid #c8262a;
+    border-radius: 4px;
+    color: #c8262a;
+    font-size: calc(21px * var(--ri-scale));
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    opacity: 0.92;
+    animation: ri-stamp-land 430ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* The way back out of the glass. It sits where the hint would be, and it is the only
+   thing to press while the room is the wrong way round. */
+.ri-glass-back {
+    display: inline-block;
+    padding: 6px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ece8e3;
+    font: inherit;
+    font-size: calc(13px * var(--ri-scale));
+    cursor: pointer;
+}
+.ri-glass-back:active { background: rgba(255, 255, 255, 0.14); }

@@ -8,6 +8,8 @@ import * as tex from './textures';
 export type EngineOpts = {
     onPick: (id: string) => void;
     onFps?: (fps: number) => void;
+    /** a tap that moves her nowhere and opens nothing still has to say something */
+    onRefuse?: (reason: 'nothing' | 'noway') => void;
 };
 
 export type EngineHandle = {
@@ -17,6 +19,8 @@ export type EngineHandle = {
     setMirrorGap: (on: boolean) => void;
     setDim: (on: boolean) => void;
     setWatching: (on: boolean) => void;
+    /** look back into the room from the glass, as the glass would show it */
+    setMirrorView: (on: boolean) => void;
     inspect: (id: string) => void;
     leave: () => void;
     fps: () => number;
@@ -26,6 +30,9 @@ export type EngineHandle = {
 };
 
 const FOV = 68 * (Math.PI / 180);
+/** A glass takes in more of the room than her own eyes do: the view from the mirror is the
+ *  wide one, which is also what lets it hold the counter wall and the card on it. */
+const FOV_MIRROR = 94 * (Math.PI / 180);
 const EYE_H = 1.58;
 const SPEED = 1.15;
 
@@ -75,6 +82,12 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         fillPos: gl.getUniformLocation(lit, 'uFillPos'),
         fillColor: gl.getUniformLocation(lit, 'uFillColor'),
         fillRange: gl.getUniformLocation(lit, 'uFillRange'),
+        safePos: gl.getUniformLocation(lit, 'uSafePos'),
+        safeColor: gl.getUniformLocation(lit, 'uSafeColor'),
+        safeRange: gl.getUniformLocation(lit, 'uSafeRange'),
+        spillPos: gl.getUniformLocation(lit, 'uSpillPos'),
+        spillColor: gl.getUniformLocation(lit, 'uSpillColor'),
+        spillRange: gl.getUniformLocation(lit, 'uSpillRange'),
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
@@ -102,6 +115,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         tint: gl.getUniformLocation(mirrorProg, 'uTint'),
         cam: gl.getUniformLocation(mirrorProg, 'uCam'),
         fog: gl.getUniformLocation(mirrorProg, 'uFog'),
+        glass: gl.getUniformLocation(mirrorProg, 'uGlass'),
     };
 
     // ---- textures ----
@@ -178,7 +192,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let pitch = room.spawn.pitch;
     // When the glass stops agreeing with the room, the reflection pass drops the props
     // the case marked as hidden there. Off until the case asks for it.
+    let aspect = 1;
     let mirrorGap = false;
+    // she is standing at the glass, looking back into the room through it
+    let mirrorView = false;
     // A room that has lost its light. Off until the case asks for it.
     let dimmed = false;
     // A room that has started watching back: the props marked faceCamera turn to follow her.
@@ -186,6 +203,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
+    // the rest of the way, when getting there means going round something. A walk is a short
+    // list of points she takes in turn, so a doorway is a point she walks through rather than a
+    // line she presses into the wall
+    let walkPath: Vec3[] = [];
     let pendingPick: string | null = null;
     // A walk can stop short when the furniture gets in the way. Once it stops making
     // progress the walk is over, so the thing she tapped still opens instead of leaving
@@ -208,6 +229,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // because it is the room's furniture and the room's walls, not the engine's
     const obstacles = room.walk.obstacles;
     const BOUND = room.walk.bounds;
+    // how close she may come to a piece: her own width unless the piece says otherwise
+    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? RADIUS : o.clear);
     const RADIUS = 0.3;
 
     function collide(p: Vec3) {
@@ -217,18 +240,149 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const dx = p[0] - cx;
             const dz = p[2] - cz;
             const d2 = dx * dx + dz * dz;
-            if (d2 < RADIUS * RADIUS) {
+            const r = clearOf(o);
+            if (d2 < r * r) {
                 const d = Math.sqrt(d2) || 0.0001;
                 if (d2 < 1e-6) {
-                    p[0] = clamp(p[0], o.x0 - RADIUS, o.x1 + RADIUS);
+                    p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
                 } else {
-                    p[0] = cx + (dx / d) * RADIUS;
-                    p[2] = cz + (dz / d) * RADIUS;
+                    p[0] = cx + (dx / d) * r;
+                    p[2] = cz + (dz / d) * r;
                 }
             }
         }
         p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
         p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
+    }
+
+    // ---- getting there ----
+    // Walking straight at what she tapped presses her into the plaster when a wall stands
+    // between them, and the doorway is the only way through. The room already says which floor
+    // she has and what she cannot walk through, so the way there is a search over that floor:
+    // a doorway is a hole the search may pass through, and it needs no special case here.
+    const CELL = 0.1;
+    const TURN_SPEED = 2.6;
+    let navGrid: Uint8Array | null = null;
+    let navW = 0;
+    let navH = 0;
+
+    function standable(x: number, z: number) {
+        if (x < BOUND.x0 || x > BOUND.x1 || z < BOUND.z0 || z > BOUND.z1) return false;
+        for (const o of obstacles) {
+            const cx = clamp(x, o.x0, o.x1);
+            const cz = clamp(z, o.z0, o.z1);
+            const dx = x - cx;
+            const dz = z - cz;
+            const r = clearOf(o);
+            if (dx * dx + dz * dz < r * r) return false;
+        }
+        return true;
+    }
+
+    function navBuild() {
+        if (navGrid) return;
+        navW = Math.max(2, Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1);
+        navH = Math.max(2, Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1);
+        navGrid = new Uint8Array(navW * navH);
+        for (let j = 0; j < navH; j++) {
+            for (let i = 0; i < navW; i++) {
+                navGrid[j * navW + i] = standable(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL) ? 1 : 0;
+            }
+        }
+    }
+
+    // whether a straight walk would press into anything. Sampled, because the furniture is
+    // boxes and the step is short: a line that stays her own width clear of every box the whole
+    // way is a line she can walk
+    function walkable(ax: number, az: number, bx: number, bz: number) {
+        const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.07));
+        for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            if (!standable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+        }
+        return true;
+    }
+
+    /** The way to a point: straight there when the room is open, round by whatever is in the
+     *  way when it is not. Null when there is no way to walk it, so a tap on something she
+     *  cannot reach does nothing rather than moving her a little way and stopping. */
+    function planWalk(to: Vec3): Vec3[] | null {
+        if (walkable(eyePos[0], eyePos[2], to[0], to[2])) return [to];
+        navBuild();
+        const grid = navGrid!;
+        const at = (x: number, z: number) => [
+            Math.min(navW - 1, Math.max(0, Math.round((x - BOUND.x0) / CELL))),
+            Math.min(navH - 1, Math.max(0, Math.round((z - BOUND.z0) / CELL))),
+        ];
+        const [si, sj] = at(eyePos[0], eyePos[2]);
+        let [gi, gj] = at(to[0], to[2]);
+        // the point she tapped can sit a hair inside the furniture: take the nearest floor to it
+        if (!grid[gj * navW + gi]) {
+            let bestD = Infinity;
+            for (let r = 1; r <= 8 && bestD === Infinity; r++) {
+                for (let j = gj - r; j <= gj + r; j++) {
+                    for (let i = gi - r; i <= gi + r; i++) {
+                        if (i < 0 || j < 0 || i >= navW || j >= navH) continue;
+                        if (!grid[j * navW + i]) continue;
+                        const d = Math.hypot(i - gi, j - gj);
+                        if (d < bestD) { bestD = d; gi = i; gj = j; }
+                    }
+                }
+            }
+            if (bestD === Infinity) return null;
+        }
+        const start = sj * navW + si;
+        const goal = gj * navW + gi;
+        const cameFrom = new Int32Array(navW * navH).fill(-1);
+        const seen = new Uint8Array(navW * navH);
+        const queue = new Int32Array(navW * navH);
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = start;
+        seen[start] = 1;
+        let found = false;
+        while (head < tail) {
+            const cur = queue[head++];
+            if (cur === goal) { found = true; break; }
+            const ci = cur % navW;
+            const cj = (cur - ci) / navW;
+            for (let k = 0; k < 4; k++) {
+                const ni = ci + (k === 0 ? 1 : k === 1 ? -1 : 0);
+                const nj = cj + (k === 2 ? 1 : k === 3 ? -1 : 0);
+                if (ni < 0 || nj < 0 || ni >= navW || nj >= navH) continue;
+                const n = nj * navW + ni;
+                if (seen[n] || !grid[n]) continue;
+                seen[n] = 1;
+                cameFrom[n] = cur;
+                queue[tail++] = n;
+            }
+        }
+        if (!found) return null;
+        const cells: Vec3[] = [];
+        for (let c = goal; c !== -1; c = cameFrom[c]) {
+            const ci = c % navW;
+            const cj = (c - ci) / navW;
+            cells.push([BOUND.x0 + ci * CELL, EYE_H, BOUND.z0 + cj * CELL]);
+        }
+        cells.reverse();
+        // she does not need every step of the grid: keep the furthest point she can see from
+        // where she is, so the walk is a few long strides instead of a shuffle
+        const route: Vec3[] = [];
+        let from: Vec3 = [eyePos[0], EYE_H, eyePos[2]];
+        let i = 0;
+        while (i < cells.length) {
+            let far = i;
+            for (let j = cells.length - 1; j > i; j--) {
+                if (walkable(from[0], from[2], cells[j][0], cells[j][2])) { far = j; break; }
+            }
+            route.push(cells[far]);
+            from = cells[far];
+            if (far === cells.length - 1) break;
+            i = far + 1;
+        }
+        if (!route.length) return null;
+        route[route.length - 1] = to;
+        return route;
     }
 
     // ---- sizing ----
@@ -259,6 +413,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.height = h;
         }
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
+        aspect = cssW / cssH;
         dirty = true;
     }
 
@@ -327,6 +482,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.fillPos, room.fill.pos);
         gl.uniform3fv(L.fillColor, mulS(room.fill.color, fillK));
         gl.uniform1f(L.fillRange, room.fill.range);
+        // the safelight is dark until the room changes, and then it is the only warm thing in it
+        const safe = room.safelight;
+        const safeOn = !!safe && mirrorGap;
+        gl.uniform3fv(L.safePos, safe ? safe.pos : [0, -50, 0]);
+        gl.uniform3fv(L.safeColor, safeOn && safe ? safe.color : [0, 0, 0]);
+        gl.uniform1f(L.safeRange, safe ? safe.range : 1);
+        // and the same light as it arrives in front of the door
+        const spill = room.spill;
+        const spillOn = !!spill && mirrorGap;
+        gl.uniform3fv(L.spillPos, spill ? spill.pos : [0, -50, 0]);
+        gl.uniform3fv(L.spillColor, spillOn && spill ? spill.color : [0, 0, 0]);
+        gl.uniform1f(L.spillRange, spill ? spill.range : 1);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
         gl.uniform3f(L.amb, 0.82 * ambK, 0.84 * ambK, 0.9 * ambK);
@@ -345,6 +512,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
         for (const p of propMeshes) {
             if (inMirror && p.prop.hideInMirror) continue;
+            if (p.prop.shownFrom !== undefined && stage < p.prop.shownFrom) continue;
             drawPart(p.prop.part, p.mesh, propModel(p.prop));
         }
     }
@@ -417,6 +585,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(M.cam, camPos);
         gl.uniform3fv(M.fog, [0.09, 0.095, 0.11]);
         gl.uniform3f(M.tint, 1, 1, 1);
+        const g = room.mirror.glass || [1.75, 1];
+        gl.uniform2f(M.glass, g[0], g[1]);
         gl.activeTexture(gl.TEXTURE1);
         bindTex(reflTex || undefined);
         gl.uniform1i(M.reflTex, 1);
@@ -434,6 +604,13 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function render() {
         const camPos = eyePos;
         const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
+        // In the glass the room is the wrong way round: everything she is shown is drawn
+        // with the picture flipped, so the writing on the walls runs backwards.
+        let projMain: Mat4 = proj;
+        if (mirrorView) {
+            projMain = perspective(FOV_MIRROR, aspect, 0.05, 40);
+            projMain[0] = -projMain[0];
+        }
         // the mirror pass narrows the viewport to its own 256 square. If a frame dies between
         // that and the main pass, everything after it keeps drawing into that square: the
         // magnified mirror full-frame with black bands down the sides, and it never heals.
@@ -472,10 +649,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // main pass
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawLitScene(proj, view, camPos, NO_CLIP, false);
-        drawMirror(proj, view, camPos, reflMat);
-        drawContacts(proj, view, camPos);
-        drawInk(proj, view, camPos);
+        drawLitScene(projMain, view, camPos, NO_CLIP, false);
+        drawMirror(projMain, view, camPos, reflMat);
+        drawContacts(projMain, view, camPos);
+        drawInk(projMain, view, camPos);
         gl.bindVertexArray(null);
     }
 
@@ -560,23 +737,47 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                     dz /= l;
                 }
                 walkTo = null;
+                walkPath = [];
                 pendingPick = null;
             } else if (walkTo) {
                 const d = Math.hypot(walkTo[0] - eyePos[0], walkTo[2] - eyePos[2]);
                 if (d < 0.18) {
-                    walkTo = null;
-                } else if (d < walkBest - 0.002) {
-                    walkBest = d;
-                    walkStall = 0;
-                    dx = (walkTo[0] - eyePos[0]) / d;
-                    dz = (walkTo[2] - eyePos[2]) / d;
-                    if (d < 0.6) {
-                        dx *= d / 0.6;
-                        dz *= d / 0.6;
+                    // the next point of the way, or the end of it
+                    if (walkPath.length) {
+                        walkTo = walkPath.shift()!;
+                        walkBest = Infinity;
+                        walkStall = 0;
+                    } else {
+                        walkTo = null;
                     }
                 } else {
-                    walkStall += dt;
-                    if (walkStall > 0.5) walkTo = null;
+                    const wx = (walkTo[0] - eyePos[0]) / d;
+                    const wz = (walkTo[2] - eyePos[2]) / d;
+                    // she turns to face where she is going before she goes, so a walk that has
+                    // to go round by a doorway looks like walking and not like sliding sideways
+                    const want = Math.atan2(wx, -wz);
+                    let diff = want - yaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    const turn = TURN_SPEED * dt;
+                    yaw = Math.abs(diff) <= turn ? yaw + diff : yaw + Math.sign(diff) * turn;
+                    if (Math.abs(diff) > 0.5) {
+                        // still turning on the spot: the walk has not begun, so it is not stalled
+                        walkBest = d;
+                        walkStall = 0;
+                    } else if (d < walkBest - 0.002) {
+                        walkBest = d;
+                        walkStall = 0;
+                        dx = wx;
+                        dz = wz;
+                        if (d < 0.6) {
+                            dx *= d / 0.6;
+                            dz *= d / 0.6;
+                        }
+                    } else {
+                        walkStall += dt;
+                        if (walkStall > 0.5) walkTo = null;
+                    }
                 }
             }
             if (dx || dz) {
@@ -694,12 +895,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     function rayFrom(clientX: number, clientY: number): { o: Vec3; d: Vec3 } {
         const rect = canvas.getBoundingClientRect();
-        const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+        let nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+        // the picture is flipped, so a tap on the left of the glass is a tap on the right
+        if (mirrorView) nx = -nx;
         const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
         const f = forward(yaw, pitch);
         const r = norm(cross(f, [0, 1, 0]));
         const u = cross(r, f);
-        const tanY = Math.tan(FOV / 2);
+        const tanY = Math.tan((mirrorView ? FOV_MIRROR : FOV) / 2);
         const aspect = rect.width / rect.height;
         const d = norm(add(f, add(mulS(r, nx * tanY * aspect), mulS(u, ny * tanY))));
         return { o: eyePos, d };
@@ -732,6 +935,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     function pickAt(cx: number, cy: number): { id: string; t: number } | null {
         const { o, d } = rayFrom(cx, cy);
         let best: { id: string; t: number; v: number } | null = null;
+        // how far the ray gets before it runs into something solid: nothing past that can be
+        // tapped, so a room with a wall in the middle of it does not hand out the far side
+        let blockT = Infinity;
+        if (room.blockers) {
+            for (const b of room.blockers) {
+                const bt = hitBox(o, d, b.center, b.half);
+                if (bt !== null && bt < blockT) blockT = bt;
+            }
+        }
         const tighter = (t: number | null, half: Vec3) => {
             if (t === null) return false;
             const v = half[0] * half[1] * half[2];
@@ -741,19 +953,127 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             return false;
         };
         for (const h of room.hots) {
+            if (h.onlyMirror && !mirrorView) continue;
             const t = hitBox(o, d, h.center, h.half);
+            if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
         for (const q of inkQuads) {
             const t = hitBox(o, d, q.center, q.half);
+            if (t !== null && t > blockT) continue;
             if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
         }
         return best ? { id: best.id, t: best.t } : null;
     }
 
+    // Silence is the one answer a tap may not get. If a tap opens no note and moves her
+    // nowhere, she hears her own shoe on the floor and reads a line saying why.
+    let refuseEl: HTMLDivElement | null = null;
+    let refuseTimer = 0;
+    function refuse(reason: 'nothing' | 'noway') {
+        opts.onRefuse?.(reason);
+        const host = canvas.parentElement;
+        if (!host) return;
+        if (!refuseEl) {
+            refuseEl = document.createElement('div');
+            refuseEl.className = 'ri-refuse';
+            refuseEl.setAttribute('aria-live', 'polite');
+            refuseEl.style.cssText =
+                'position:absolute;left:50%;bottom:12%;transform:translateX(-50%);' +
+                'padding:6px 12px;border-radius:14px;background:rgba(12,8,8,0.72);' +
+                'color:#e8dcc8;font:14px/1.5 system-ui,sans-serif;pointer-events:none;' +
+                'opacity:0;transition:opacity 160ms ease;white-space:nowrap;z-index:5';
+            host.appendChild(refuseEl);
+        }
+        refuseEl.textContent = reason === 'noway' ? 'مش قادر أوصل هناك من هنا' : 'مفيش حاجة هنا';
+        refuseEl.style.opacity = '1';
+        window.clearTimeout(refuseTimer);
+        refuseTimer = window.setTimeout(() => {
+            if (refuseEl) refuseEl.style.opacity = '0';
+        }, 1300);
+    }
+
+    // A thumb is not a pixel. Within a thumb's width of where she touched, the nearest thing she
+    // can see is the thing she meant: a hook twelve pixels across, a desk whose middle is covered
+    // by the man in the chair, a backdrop in front of the mirror. The radius is in screen pixels
+    // and becomes an angle through the vertical field of view, so the reach is the same on a phone
+    // and on a larger screen. Nothing behind a wall counts.
+    //
+    // It stays local on purpose. Making "nearest wins" the rule for the whole room changed what a
+    // tap meant everywhere: a walked round went from no walks to fifty and from 79 s to 192 s,
+    // because taps that used to refuse or open started walking to something across the room.
+    const THUMB_PX = () => Math.max(16, Math.min(30, Math.round(cssH / 22)));
+    // How far the middle of a hotspot sits from the tap, in screen pixels. A prop in front of it
+    // does not change this: the backdrop standing in front of the hook hides its body, not its
+    // middle, and her thumb is on the hook's middle.
+    function projPx(cx: number, cy: number, id: string): number {
+        const rect = canvas.getBoundingClientRect();
+        const f = forward(yaw, pitch);
+        const r = norm(cross(f, [0, 1, 0]));
+        const u = cross(r, f);
+        const tanY = Math.tan((mirrorView ? FOV_MIRROR : FOV) / 2);
+        const aspect = rect.width / rect.height;
+        for (const h of room.hots) {
+            if (h.id !== id) continue;
+            if (h.onlyMirror && !mirrorView) return Infinity;
+            const to = sub(h.center, eyePos);
+            const dist = len(to);
+            if (dist < 0.05) return Infinity;
+            const dir = mulS(to, 1 / dist);
+            const z = dot(dir, f);
+            if (z <= 0.05) return Infinity;
+            const nx = dot(dir, r) / (z * tanY * aspect);
+            const ny = dot(dir, u) / (z * tanY);
+            return Math.hypot((nx * rect.width) / 2, (ny * rect.height) / 2);
+        }
+        return Infinity;
+    }
+    // The nearest hotspot whose middle falls inside a thumb's width of the tap, and which she can
+    // see: nothing behind a wall counts.
+    function thumbPick(cx: number, cy: number, radiusPx: number): { id: string; t: number; px: number } | null {
+        let near: { id: string; t: number; px: number } | null = null;
+        for (const h of room.hots) {
+            if (h.onlyMirror && !mirrorView) continue;
+            const px = projPx(cx, cy, h.id);
+            if (px > radiusPx) continue;
+            const to = sub(h.center, eyePos);
+            const dist = len(to);
+            if (dist < 0.05) continue;
+            let blocked = false;
+            if (room.blockers) {
+                for (const b of room.blockers) {
+                    const bt = hitBox(eyePos, mulS(to, 1 / dist), b.center, b.half);
+                    if (bt !== null && bt < dist - 0.15) {
+                        blocked = true;
+                        break;
+                    }
+                }
+            }
+            if (blocked) continue;
+            if (!near || px < near.px) near = { id: h.id, t: dist, px };
+        }
+        return near;
+    }
+
     function handleTap(cx: number, cy: number) {
         if (inspectTarget) return;
-        const best = pickAt(cx, cy);
+        let best = pickAt(cx, cy);
+        // The tightest box stays the rule, except where her thumb is on something's middle. If the
+        // middle of the thing the tightest box found is itself inside the thumb radius, that box
+        // wins and nothing is substituted. If it is not, the nearest middle inside the radius wins:
+        // the hook is what she aimed at, and the roll in front of it is scenery.
+        const radius = THUMB_PX();
+        const near = thumbPick(cx, cy, radius);
+        if (near && (!best || near.id !== best.id)) {
+            const bestPx = best ? projPx(cx, cy, best.id) : Infinity;
+            if (!best || bestPx > radius) best = { id: near.id, t: near.t };
+        }
+        // standing at the glass she does not walk to what she sees: it is behind her
+        if (mirrorView) {
+            if (best) opts.onPick(best.id);
+            else refuse('nothing');
+            return;
+        }
         if (best) {
             // the red ink is written on the glass, so a tap on the writing belongs to the thing
             // it is written on: the mirror has to open wherever it is touched. Reading the quad
@@ -769,7 +1089,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 : undefined;
             const hot = room.hots.filter((h) => h.id === best!.id)[0] || host;
             const target = hot ? hot.center : quad ? quad.center : null;
-            if (!target) return;
+            if (!target) {
+                refuse('nothing');
+                return;
+            }
             const dist = len(sub(target, eyePos));
             if (dist < 2.0) {
                 if (hot) openInspect(hot.id);
@@ -779,7 +1102,15 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
                 const p = stop.slice() as Vec3;
                 collide(p);
-                walkTo = p;
+                const way = planWalk(p);
+                // no way to walk there: she stays where she is. A short walk that stops at the
+                // wall reads as a broken room, and opening the note from across a wall is worse
+                if (!way) {
+                    refuse('noway');
+                    return;
+                }
+                walkPath = way.slice(1);
+                walkTo = way[0];
                 pendingPick = hot ? hot.id : null;
                 walkBest = Infinity;
                 walkStall = 0;
@@ -789,18 +1120,32 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // floor tap: walk there. The ray is cast here because pickAt casts its own and
         // keeps it to itself, which is how this branch came to read an undefined `d`.
         const { o, d } = rayFrom(cx, cy);
+        if (Math.abs(d[1]) <= 0.15) {
+            refuse('nothing');
+            return;
+        }
         if (Math.abs(d[1]) > 0.15) {
             const t = (0.02 - o[1]) / d[1];
+            if (t <= 0) refuse('nothing');
             if (t > 0) {
                 const fx = o[0] + d[0] * t;
                 const fz = o[2] + d[2] * t;
                 // a tap whose ray meets the floor past the floor she may walk on was a tap on a
                 // wall or on something beyond the room. Walking to the nearest allowed point
                 // leaves her nose to the plaster with nothing else in frame, so this does nothing.
-                if (fx < BOUND.x0 || fx > BOUND.x1 || fz < BOUND.z0 || fz > BOUND.z1) return;
+                if (fx < BOUND.x0 || fx > BOUND.x1 || fz < BOUND.z0 || fz > BOUND.z1) {
+                    refuse('nothing');
+                    return;
+                }
                 const p: Vec3 = [fx, EYE_H, fz];
                 collide(p);
-                walkTo = p;
+                const way = planWalk(p);
+                if (!way) {
+                    refuse('noway');
+                    return;
+                }
+                walkPath = way.slice(1);
+                walkTo = way[0];
                 pendingPick = null;
             }
         }
@@ -821,6 +1166,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
 
     const self: EngineHandle = {
         setMove(x: number, y: number) {
+            if (mirrorView) {
+                moveX = 0;
+                moveY = 0;
+                return;
+            }
             moveX = x;
             moveY = y;
             dirty = true;
@@ -835,6 +1185,27 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             inkWords = words.slice();
             rebuildInk();
             dirty = true;
+        },
+        setMirrorView(on: boolean) {
+            if (mirrorView === on) return;
+            mirrorView = on;
+            dirty = true;
+            // the glass is a way of standing, not something to lean into: whatever she was
+            // looking at up close is dropped, and the camera is free to move to the glass
+            inspectTarget = null;
+            const mp = room.mirror.plane;
+            const mn = norm(room.mirror.normal);
+            blendFrom = { eye: eyePos, yaw, pitch };
+            if (on) {
+                // the eye sits at the glass itself, looking back the way she came
+                // far enough off the wall that the glass and its frame are behind her, not
+                // in front of the near plane
+                const eye: Vec3 = [mp[0] + mn[0] * 0.62, EYE_H, mp[2] + mn[2] * 0.62];
+                blendTo = { eye, yaw: Math.atan2(mn[0], -mn[2]), pitch: -0.02 };
+            } else {
+                blendTo = { eye: walking.eye, yaw: walking.yaw, pitch: walking.pitch };
+            }
+            blend = 0;
         },
         setMirrorGap(on: boolean) {
             if (mirrorGap === on) return;
@@ -863,14 +1234,16 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const c = hot ? hot.center : q ? q.center : null;
             if (!c) return null;
             const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
-            const m = mul(proj, view);
+            const m = mul(mirrorView ? perspective(FOV_MIRROR, aspect, 0.05, 40) : proj, view);
             const x = m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12];
             const y = m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13];
             const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
             if (w <= 0) return null;
             const rect = canvas.getBoundingClientRect();
+            // the picture is flipped in the glass, so a thing's place on screen is flipped too
+            const fx = mirrorView ? 1 - (x / w + 1) / 2 : (x / w + 1) / 2;
             return {
-                x: rect.left + ((x / w + 1) / 2) * rect.width,
+                x: rect.left + fx * rect.width,
                 y: rect.top + ((1 - y / w) / 2) * rect.height,
             };
         },

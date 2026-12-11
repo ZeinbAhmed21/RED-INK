@@ -5,6 +5,7 @@
 // Nothing in this file may name case one: these are the shapes every case shares,
 // and a case's own spot ids are its own strings, not a union of case one's ids.
 
+import type React from '../vendor/react';
 import type { Room } from '../engine/room';
 
 export type CaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -39,7 +40,10 @@ export type Witness = {
 /** What a journal line waits for: a spot the player has looked at, or an answer they have heard. */
 export type Need = { spot?: string; said?: [string, string] };
 
-export type TimelineItem = { at: string; text: string; needs: Need };
+/** One line of the case's timeline. `at` is the time its own source gave; `fixed` is the time
+ *  it really was, once the case's own proof is in hand, and `fixedNeeds` is that proof. A case
+ *  with no proof to correct anything leaves both out. */
+export type TimelineItem = { at: string; text: string; needs: Need; fixed?: string; fixedNeeds?: Need[] };
 export type QuestionItem = { text: string; needs: Need };
 export type SuspectNote = { text: string; needs: Need };
 export type Suspect = { id: string; name: string; role: string; notes: SuspectNote[] };
@@ -52,6 +56,9 @@ export type CaseData = {
     /** what the player must have heard before an accusation is allowed to start */
     beforeAccuse: Need[];
     spots: Spot[];
+    /** things that only exist inside the case's own mechanic, such as what the glass shows.
+     *  They are tappable and have their own note, and they are not part of the count. */
+    extraSpots?: Spot[];
     witnesses: Witness[];
     people: { id: string; text: string; rebut: string; right?: boolean }[];
     evidence: { id: string; text: string; rebut: string; right?: boolean }[];
@@ -69,6 +76,31 @@ export type CaseJournal = {
 export type Case = {
     id: CaseId;
     title: string;
+    /** how the case names itself in its own bar, in its own words */
+    caseLabel: string;
+    /** what the detective is asked to answer when she sits down to accuse */
+    ask: string;
+    /** this case's own words for the place she works in, so no screen has to name it */
+    placeName: string;
+    /** the room's own sound under the street: 'studio' is a sealed room with no window */
+    tone?: string;
+    roomWord: string;
+    enterLabel: string;
+    returnLabel: string;
+    whoLabel: string;
+    whoHint: string;
+    /** what the room is called to a screen reader */
+    roomLabel: string;
+    /** the line the room says over her shoulder, for how much of it she has looked at */
+    whisperFor: (found: number) => string;
+    /** the one moment the room changes: what she must have looked at, and how many answers she
+     *  must have heard, for it to happen the next time she walks in */
+    setPiece: { needs: Need[]; answers: number };
+    /** how far the room has moved along its own changes, from this case's progress */
+    stageOf: (save: { wrongs: number; visits: number; gap: boolean }) => number;
+    /** the file as she reads it before going in, and the last page once it is closed */
+    brief: () => React.ReactNode;
+    ending: (props: { closed: boolean }) => React.ReactNode;
     buildRoom: () => Room;
     data: CaseData;
     journal: CaseJournal;

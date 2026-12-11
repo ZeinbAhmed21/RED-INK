@@ -1,6 +1,6 @@
 /* Game audio: all of it generated in the page. No files, no network. */
 
-type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap';
+type Kind = 'click' | 'note' | 'wrong' | 'close' | 'key' | 'keyWall' | 'bolt' | 'ask' | 'gap' | 'enter' | 'ink' | 'stamp' | 'refuse';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -62,12 +62,218 @@ function distantCar() {
         bp.frequency.linearRampToValueAtTime(260, t + 5.4);
         s.connect(bp);
         bp.connect(g);
-        g.connect(master);
+        g.connect(streetGain || (master as GainNode));
         s.start(t);
         s.stop(t + 5.6);
     } catch (e) {
         /* ignore */
     }
+}
+
+let toneKind = '';
+let toneStop: (() => void) | null = null;
+let streetGain: GainNode | null = null;
+let streetLp: BiquadFilterNode | null = null;
+
+/** How much of the street is left once she is inside a room, and how far away it sits.
+ *  A room always speaks first; the city is only the bed under it. */
+const STREET: Record<string, [number, number]> = {
+    '': [1, 380],
+    flat: [0.34, 300],
+    shop: [0.24, 240],
+    studio: [0.05, 170],
+};
+
+function roomFlat(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    // a flat that is lived in: the mains through the wall, and a fridge that breathes
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 50;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 190;
+    const g = c.createGain();
+    g.gain.value = 0.016;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    const h2 = c.createOscillator();
+    h2.type = 'sine';
+    h2.frequency.value = 100;
+    const g2 = c.createGain();
+    g2.gain.value = 0.006;
+    h2.connect(g2);
+    g2.connect(out);
+    h2.start();
+    stops.push(() => h2.stop());
+
+    const breath = c.createOscillator();
+    breath.frequency.value = 0.07;
+    const bg = c.createGain();
+    bg.gain.value = 0.008;
+    breath.connect(bg);
+    bg.connect(g.gain);
+    breath.start();
+    stops.push(() => breath.stop());
+
+    const air = noiseSource(c);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 320;
+    bp.Q.value = 0.6;
+    const ag = c.createGain();
+    ag.gain.value = 0.012;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(out);
+    air.start();
+    stops.push(() => air.stop());
+    return stops;
+}
+
+function roomShop(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 50;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 150;
+    const g = c.createGain();
+    g.gain.value = 0.013;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    const air = noiseSource(c);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 700;
+    bp.Q.value = 0.5;
+    const ag = c.createGain();
+    ag.gain.value = 0.009;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(out);
+    air.start();
+    stops.push(() => air.stop());
+
+    // the clocks, and not one of them agreeing with another
+    const clock = (period: number, gain: number) => {
+        let id = 0;
+        const step = () => {
+            try {
+                const s = noiseSource(c);
+                const hp = c.createBiquadFilter();
+                hp.type = 'bandpass';
+                hp.frequency.value = 2400 + Math.random() * 900;
+                hp.Q.value = 3;
+                const tg = c.createGain();
+                const t = c.currentTime;
+                tg.gain.setValueAtTime(0.0001, t);
+                tg.gain.exponentialRampToValueAtTime(gain, t + 0.004);
+                tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+                s.connect(hp);
+                hp.connect(tg);
+                tg.connect(out);
+                s.start(t);
+                s.stop(t + 0.07);
+            } catch (e) {
+                /* ignore */
+            }
+            id = window.setTimeout(step, period * 1000 + (Math.random() * 40 - 20));
+        };
+        step();
+        return () => window.clearTimeout(id);
+    };
+    stops.push(clock(1.0, 0.012), clock(0.86, 0.009), clock(1.17, 0.007));
+    return stops;
+}
+
+function roomStudio(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    // a sealed room: mains hum through a wall, and a fan that turns slow
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 49;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 130;
+    const g = c.createGain();
+    g.gain.value = 0.012;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    const fan = c.createOscillator();
+    fan.frequency.value = 0.13;
+    const fg = c.createGain();
+    fg.gain.value = 0.005;
+    fan.connect(fg);
+    fg.connect(g.gain);
+    fan.start();
+    stops.push(() => fan.stop());
+    return stops;
+}
+
+/** The room's own sound, laid over the street: every room speaks first, and the city
+ *  underneath it is only as loud as the room lets it be. */
+export function setRoomTone(kind: string) {
+    if (kind === toneKind) return;
+    const c = ensure();
+    if (!c || !master) return;
+    if (toneStop) {
+        try {
+            toneStop();
+        } catch (e) {
+            /* ignore */
+        }
+        toneStop = null;
+    }
+    toneKind = kind;
+    try {
+        if (c.state === 'suspended') c.resume();
+    } catch (e) {
+        /* ignore */
+    }
+    const [level, cutoff] = STREET[kind] || STREET[''];
+    if (streetGain && streetLp) {
+        streetGain.gain.setTargetAtTime(0.05 * level, c.currentTime, 0.9);
+        streetLp.frequency.setTargetAtTime(cutoff, c.currentTime, 0.9);
+    }
+    const out = c.createGain();
+    out.gain.value = 1;
+    out.connect(master);
+    let stops: (() => void)[] = [];
+    try {
+        if (kind === 'flat') stops = roomFlat(c, out);
+        else if (kind === 'shop') stops = roomShop(c, out);
+        else if (kind === 'studio') stops = roomStudio(c, out);
+    } catch (e) {
+        /* ignore */
+    }
+    toneStop = () => {
+        stops.forEach((f) => {
+            try {
+                f();
+            } catch (e) {
+                /* ignore */
+            }
+        });
+        try {
+            out.disconnect();
+        } catch (e) {
+            /* ignore */
+        }
+    };
 }
 
 export function startAmbient() {
@@ -86,6 +292,9 @@ export function startAmbient() {
         lp.connect(g);
         g.connect(master);
         bed.start();
+        // kept in hand so a room can put a wall between her and the street
+        streetGain = g;
+        streetLp = lp;
 
         const lfo = c.createOscillator();
         lfo.frequency.value = 0.05;
@@ -121,17 +330,6 @@ export function setMuted(next: boolean) {
         master.gain.setTargetAtTime(next ? 0 : 1, c.currentTime, 0.08);
     } catch (e) {
         /* ignore */
-    }
-}
-
-export function isMuted() {
-    return muted;
-}
-
-export function stopAmbient() {
-    if (carTimer !== null) {
-        window.clearInterval(carTimer);
-        carTimer = null;
     }
 }
 
@@ -181,6 +379,11 @@ export function play(kind: Kind) {
         } else if (kind === 'note') {
             hit(c, 2600, 0.8, 0.09, 0.03);
             window.setTimeout(() => hit(c, 1900, 0.8, 0.07, 0.02), 60);
+        } else if (kind === 'refuse') {
+            // a tap that goes nowhere still makes a sound: the scuff of a shoe on the floor,
+            // small enough to read as her own foot and not as the game complaining
+            hit(c, 220, 1.4, 0.16, 0.05);
+            blip(c, 74, 0.14, 0.05, 'sine', 60);
         } else if (kind === 'ask') {
             blip(c, 300, 0.12, 0.03, 'sine', 260);
         } else if (kind === 'wrong') {
@@ -207,6 +410,48 @@ export function play(kind: Kind) {
                 window.setTimeout(() => hit(c, freq * 1.9, 2.4, gain * 0.5, 0.05), at + 12);
             }
             window.setTimeout(() => blip(c, 47, 5.2, 0.045, 'sine', 36), 3400);
+        } else if (kind === 'stamp') {
+            // the heel of a hand coming down on a file: one thump, no ring to it
+            hit(c, 160, 1.1, 0.14, 0.085);
+            blip(c, 72, 0.28, 0.06, 'sine', 44);
+        } else if (kind === 'ink') {
+            // a felt tip pulled across plaster: the drag first, then the squeak of it
+            const s = noiseSource(c);
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.Q.value = 1.4;
+            const g = c.createGain();
+            const t = c.currentTime;
+            bp.frequency.setValueAtTime(1500, t);
+            bp.frequency.linearRampToValueAtTime(700, t + 0.55);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.05, t + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+            s.connect(bp);
+            bp.connect(g);
+            g.connect(master);
+            s.start(t);
+            s.stop(t + 0.66);
+            blip(c, 2100, 0.09, 0.012, 'sine', 1500);
+        } else if (kind === 'enter') {
+            // Walking in: the air of a room she has not been in yet, and the floor taking her
+            // weight under it. No chord, nothing that sounds like a prize.
+            const s = noiseSource(c);
+            const lp = c.createBiquadFilter();
+            lp.type = 'lowpass';
+            const g = c.createGain();
+            const t = c.currentTime;
+            lp.frequency.setValueAtTime(190, t);
+            lp.frequency.linearRampToValueAtTime(760, t + 1.1);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.055, t + 0.4);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+            s.connect(lp);
+            lp.connect(g);
+            g.connect(master);
+            s.start(t);
+            s.stop(t + 1.8);
+            blip(c, 62, 0.9, 0.045, 'sine', 42);
         } else if (kind === 'bolt') {
             hit(c, 900, 1.1, 0.3, 0.05);
             window.setTimeout(() => hit(c, 420, 1.6, 0.16, 0.045), 120);

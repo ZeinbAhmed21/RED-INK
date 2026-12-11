@@ -219,6 +219,12 @@ uniform vec3 uLampPos;
 uniform vec3 uFillPos;
 uniform vec3 uFillColor;
 uniform float uFillRange;
+uniform vec3 uSafePos;
+uniform vec3 uSafeColor;
+uniform float uSafeRange;
+uniform vec3 uSpillPos;
+uniform vec3 uSpillColor;
+uniform float uSpillRange;
 uniform vec3 uLampDir;
 uniform vec3 uLampColor;
 uniform float uLampRange;
@@ -256,6 +262,24 @@ void main() {
   float fatt = clamp(1.0 - fd / uFillRange, 0.0, 1.0);
   fatt *= fatt;
   lit += uFillColor * fatt * max(dot(N, FL), 0.0);
+
+  // the safelight, once the room has something to show: a red light in the darkroom, low
+  // enough that it comes out through the doorway and lies on the floor of the front room
+  vec3 Sd = uSafePos - vWorld;
+  float sd = length(Sd);
+  vec3 SL = Sd / max(sd, 0.001);
+  float satt = clamp(1.0 - sd / uSafeRange, 0.0, 1.0);
+  satt *= satt;
+  lit += uSafeColor * satt * max(dot(N, SL), 0.0);
+
+  // the same light where it lands in front of the door: no shadowing in this shader, so it is
+  // kept short and low, which leaves it on the floor and off the door leaf standing behind the wall
+  vec3 Pd = uSpillPos - vWorld;
+  float pd = length(Pd);
+  vec3 PL = Pd / max(pd, 0.001);
+  float patt = clamp(1.0 - pd / uSpillRange, 0.0, 1.0);
+  patt *= patt;
+  lit += uSpillColor * patt * max(dot(N, PL), 0.0);
 
   float win = max(dot(N, normalize(uWinDir)), 0.0);
   lit += uWinColor * win;
@@ -336,6 +360,8 @@ in vec3 vWorld;
 uniform sampler2D uReflTex;
 uniform sampler2D uTex;
 uniform vec3 uTint;
+// x: how much of the room the glass takes; y: how dark it goes at the edges
+uniform vec2 uGlass;
 uniform vec3 uCam;
 uniform vec3 uFog;
 out vec4 frag;
@@ -343,10 +369,18 @@ void main() {
   vec2 uv = vRefl.xy / max(vRefl.w, 0.001);
   vec3 refl = texture(uReflTex, clamp(uv, 0.001, 0.999)).rgb;
   vec3 dirt = texture(uTex, vUv).rgb;
-  vec3 col = refl * 1.75 * dirt * uTint;
-  col += vec3(0.018, 0.02, 0.024);
+  // a reflection is never as bright as the room it copies: silvered glass takes most of it
+  vec3 col = refl * uGlass.x * dirt * uTint;
+  col += vec3(0.012, 0.014, 0.017);
+  // the room's light grazes the top of the glass and dies towards the sill
+  col *= mix(0.82, 1.1, clamp(vUv.y, 0.0, 1.0));
+  // an old mirror goes dark at the edges and loses the image there first
+  float d = distance(vUv, vec2(0.5));
+  float edge = smoothstep(0.64, 0.28, d);
+  col = mix(col * uGlass.y, col, edge);
+  // and it catches the room as a cold sheen at a grazing angle, so it reads as glass
   vec3 V = normalize(uCam - vWorld);
-  col += vec3(0.06, 0.07, 0.085) * pow(1.0 - max(V.z, 0.0), 2.0);
+  col += vec3(0.05, 0.06, 0.075) * pow(clamp(1.0 - abs(V.z), 0.0, 1.0), 3.0);
   float fog = clamp(1.0 - length(uCam - vWorld) / 15.0, 0.0, 1.0);
   col = mix(uFog, col, fog);
   frag = vec4(col, 1.0);
