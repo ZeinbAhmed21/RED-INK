@@ -132,9 +132,3 @@ export const WHISPERS = [
     'فاضل حاجات قليلة، وبعدها مش هتقدري تقولي إنك ما شفتيهاش.',
     'خلاص. مفيش حاجة تانية في المحل.',
 ];
-
-/** The line for how much of the shop she has actually looked at. */
-export function whisperFor(found: number): string {
-    const i = found === 0 ? 0 : found <= 2 ? 1 : found <= 5 ? 2 : found <= 8 ? 3 : found <= 11 ? 4 : 5;
-    return WHISPERS[Math.min(i, WHISPERS.length - 1)];
-}

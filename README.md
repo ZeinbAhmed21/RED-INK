@@ -16,6 +16,7 @@ its own ending. Cases five to eight are planned and not built yet.
     src/audio/index.ts
     src/cases/index.ts
     src/cases/types.ts
+    src/cases/whispers.ts
     src/cases/case-01/brief.tsx
     src/cases/case-01/data.ts
     src/cases/case-01/ending.tsx
@@ -52,8 +53,8 @@ its own ending. Cases five to eight are planned and not built yet.
   surfaces, `room.ts` holds the types, and `engine.ts` is the render loop, the camera,
   walking, tapping and the mirror.
 - `src/cases/` holds every case. `types.ts` says what a case has to provide,
-  `index.ts` is the registry and the order the cases open in, and each case is a folder
-  of its own.
+  `index.ts` is the registry and the order the cases open in, `whispers.ts` decides which of
+  a case's whisper lines is due, and each case is a folder of its own.
 - `src/cases/case-01/` is the first case, and the other three have the same shape:
   `room.ts` builds its room, `data.ts` holds its hotspots, witnesses, people, evidence
   and the red lines, `journal.ts` holds its timeline, questions, suspects and the notes

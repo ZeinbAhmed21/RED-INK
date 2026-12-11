@@ -2,10 +2,11 @@
 // its people.
 
 import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
-import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS, whisperFor } from './journal';
+import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
 import { buildRoom } from './room';
+import { whisperFor } from '../whispers';
 import type { Case } from '../types';
 
 export const caseFour: Case = {
@@ -20,7 +21,7 @@ export const caseFour: Case = {
     setPiece: { needs: [{ spot: 'drain' }, { spot: 'recorder' }, { spot: 'body' }], answers: 4 },
     stageOf: (s) => (s.gap ? 6 : Math.min(4, s.wrongs + Math.max(0, s.visits - 2))),
     roomLabel: 'شقة سعاد حلمي، ثلاثي الأبعاد',
-    whisperFor,
+    whisperFor: (found: number) => whisperFor(WHISPERS, found),
     whoLabel: 'اللي عندهم كلام',
     whoHint: 'تلاتة عندهم كلام. اسأليهم، وقارني اللي بيقولوه.',
     ask: 'إيه اللي عمل الصوت اللي سمعه الجيران، ومين كان في الشقة؟',
