@@ -4,9 +4,10 @@ A first-person investigation game that runs in the browser. It is played on a ph
 works offline, and is meant to be wrapped as an Android app later. The player stands in
 a room, turns it with a thumb, walks with one thumb, and reads what the room says.
 
-Four cases are built and playable: a locked flat, a shop, a photography studio, and a
-flat above a street. Each one has its own room, its own witnesses, its own deduction and
-its own ending. Cases five to eight are planned and not built yet.
+Five cases are built and playable: a locked flat, a shop, a photography studio, a flat above
+a street, and a carpentry workshop where a man confessed to a killing the room says never
+happened that way. Each one has its own room, its own witnesses, its own deduction and its
+own ending. Cases six to eight are planned and not built yet.
 
 ## Tree
 
@@ -28,6 +29,7 @@ its own ending. Cases five to eight are planned and not built yet.
     src/cases/case-02/  (the same six files)
     src/cases/case-03/  (the same six files)
     src/cases/case-04/  (the same six files)
+    src/cases/case-05/  (the same six files)
     src/engine/engine.ts
     src/engine/gl.ts
     src/engine/math.ts

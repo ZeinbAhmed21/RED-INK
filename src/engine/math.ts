@@ -15,7 +15,6 @@ export const norm = (a: Vec3): Vec3 => {
     const l = len(a) || 1;
     return [a[0] / l, a[1] / l, a[2] / l];
 };
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
 export function mul(a: Mat4, b: Mat4): Mat4 {

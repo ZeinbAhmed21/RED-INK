@@ -2,6 +2,8 @@
 // so the game carries its own interface instead of borrowing the host's.
 
 import React from '../vendor/react';
+import { play } from '../audio';
+import { Link } from './router';
 
 export function FileCard({ lang, dir, children }: { lang?: string; dir?: string; children?: React.ReactNode }) {
     return (
@@ -86,6 +88,21 @@ export function ChoiceRow({
                     </button>
                 ))}
             </div>
+        </div>
+    );
+}
+
+/** The two ways out of a case's last page: back into the room it happened in, or back to the
+ *  list of cases. Every case ends with the same pair, and only the words differ. */
+export function EndingActions({ backTo, backLabel }: { backTo: string; backLabel: string }) {
+    return (
+        <div className="ri-actions">
+            <Link className="file-button" data-variant="primary" to={backTo} onClick={() => play('click')}>
+                {backLabel}
+            </Link>
+            <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
+                القضايا
+            </Link>
         </div>
     );
 }
