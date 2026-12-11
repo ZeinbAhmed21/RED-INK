@@ -322,7 +322,7 @@ export function RoomView(props: Props) {
                 <div className="ri-topline">
                     {mirrorMode && !note ? (
                         <button type="button" className="ri-glass-back" onClick={leaveMirror}>
-                            ارجعي تقفي في الاستوديو
+                            {'ارجعي تقفي في ' + c.placeName}
                         </button>
                     ) : (
                         <p className="ri-whisper">{whisper}</p>
