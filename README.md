@@ -50,6 +50,9 @@ its own ending. Cases five to eight are planned and not built yet.
 
 ## What each folder is for
 
+- `src/main.tsx` mounts the game on the page, `src/App.tsx` is the route table: which
+  address shows which screen. `src/style.css` is the whole stylesheet. Every screen is drawn
+  by it, and it holds no logic.
 - `src/engine/` draws a room and nothing else. `math.ts` is vectors and matrices,
   `gl.ts` is the WebGL plumbing (geometry, shaders, buffers), `textures.ts` paints the
   surfaces, `room.ts` holds the types, and `engine.ts` is the render loop, the camera,
