@@ -29,6 +29,22 @@ imports. Nothing in a case imports another case.
 - `whispers.ts` is the one rule every case shares: how many pieces she has found decides
   which whisper line is due. The lines are the case's; the rule is not.
 
+## What each case does differently
+
+Every case is the same six files; these are the places where they differ, so a reader knows
+what to look for when opening one.
+
+| case | its own mechanic | its set piece | its extra spots |
+| --- | --- | --- | --- |
+| 1, the locked flat | the red ink on the wall, wiped by hand | the ink reads once the flat has given up what it kept | none |
+| 2, the shop | the clock that runs ahead, and a timeline she has to correct | the shop's back light | the till's slip |
+| 3, the studio | the mirror: one thing is only readable through it | the safelight in the darkroom | the card behind the counter |
+| 4, the flat above a street | sound: a shower heard in a building with no water | the bulb over the basin | the notice on the building door, the basin |
+| 5, the workshop | the confession: every claim in it is a line the journal holds against a spot | the yard light over the gate | the order book, the insurance paper |
+
+A case's extra spots are tappable and have their own note, and they are not counted in the
+`SPOTS` total that the journal and the progress line use.
+
 ## Adding a case
 
 1. Make `src/cases/case-0N/` and write the six files. The cheapest way is to copy the
