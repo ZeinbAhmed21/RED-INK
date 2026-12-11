@@ -92,8 +92,33 @@ person or a piece of evidence lives under `src/cases/`.
 
 ## Language
 
-The game is Arabic for the player. Player-facing text lives only in the case folders.
-Code, file names, folder names, comments, commit messages and this README are English.
+The game speaks Arabic to the player, and that Arabic has two jobs that live in two
+different places.
+
+**Case text** is everything that names a place, a person, an object or an event inside a
+case: what a thing is called when she taps it, what it says, what a witness answers, what
+the journal writes down, what the brief and the ending say. All of it lives in that case's
+folder under `src/cases/`, and nowhere else.
+
+**Interface chrome** is the words that would be the same in any case: screen titles, buttons,
+"go back", the settings labels, the two refusals the room gives when a tap goes nowhere, and
+the two things that are true of her in every case, her name and the city she works in. That
+lives in `src/ui/`, with the two refusals in `src/engine/engine.ts`. Chrome may say room,
+place, case. It may not name a case's place, person or object.
+
+In practice:
+
+- A spot's Arabic is in its case's `data.ts`: the label on its note, the lines it says, the
+  red line it crosses. What the journal adds when she finds it is in that case's `journal.ts`.
+- When a screen has to name the room, it reads the case rather than writing the word:
+  `placeName` for the place, `roomWord` for the room, `returnLabel` for the way back. That is
+  why the mirror's way back says the studio in the studio and the flat in the flat, from one
+  line of shell code.
+- Adding a case never means adding a word to the shell. If a new case needs a word the shell
+  does not have, the word belongs in the case.
+
+Code, file names, folder names, comments, commit messages and this README are English, and so
+are the type names and everything the engine calls things.
 
 ## Vendored runtime
 
@@ -105,6 +130,34 @@ vendored React, so the two always load together.
 
 ## Building
 
-The project is built by the hosted File builder, which bundles the source into one page.
-No local build toolchain is committed yet. At play time the page requests exactly two
-things, its own script and its own stylesheet: no CDN, no font, no network.
+The source is TypeScript and JSX with one entry, one stylesheet, and React vendored, so any
+bundler that compiles TypeScript and JSX and can import a stylesheet will build it. With
+esbuild, one command:
+
+```
+npx esbuild src/main.tsx --bundle --minify --outfile=app.js
+```
+
+That writes `app.js` (about 513 KB, both React files inside it) and `app.css` (about 18 KB)
+next to it. Then one page that loads them:
+
+```html
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="app.css">
+</head>
+<body><div id="root"></div><script src="app.js"></script></body>
+</html>
+```
+
+The page carries no `lang` or `dir`: every screen sets its own, so the host page cannot get
+the Arabic direction wrong. At play time the page requests its own script and its own
+stylesheet and nothing else: no CDN, no font, no network.
+
+Two things are worth knowing before changing that recipe. The tree has no `package.json` and
+no `tsconfig.json`, so a build strips the types rather than checking them; `src/vendor` is
+committed on purpose and must not be replaced by a package. And the same two files are what a
+hosted builder produces, so a build made this way is the same page.
