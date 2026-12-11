@@ -14,6 +14,7 @@ its own ending. Cases five to eight are planned and not built yet.
     README.md
     src/App.tsx
     src/audio/index.ts
+    src/cases/README.md
     src/cases/index.ts
     src/cases/types.ts
     src/cases/whispers.ts
@@ -52,7 +53,8 @@ its own ending. Cases five to eight are planned and not built yet.
   `gl.ts` is the WebGL plumbing (geometry, shaders, buffers), `textures.ts` paints the
   surfaces, `room.ts` holds the types, and `engine.ts` is the render loop, the camera,
   walking, tapping and the mirror.
-- `src/cases/` holds every case. `types.ts` says what a case has to provide,
+- `src/cases/` holds every case, and `src/cases/README.md` says what a case is made of,
+  file by file, and how to add one. `types.ts` says what a case has to provide,
   `index.ts` is the registry and the order the cases open in, `whispers.ts` decides which of
   a case's whisper lines is due, and each case is a folder of its own.
 - `src/cases/case-01/` is the first case, and the other three have the same shape:
@@ -73,6 +75,8 @@ its own ending. Cases five to eight are planned and not built yet.
   none of those still plays, it just does not remember.
 
 ## Adding a case
+
+`src/cases/README.md` is the full version of this; these are the steps.
 
 1. Make a folder `src/cases/case-05/` with `room.ts`, `data.ts`, `journal.ts`,
    `brief.tsx`, `ending.tsx` and `index.ts`, the same shape as `case-01`.
