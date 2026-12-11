@@ -254,11 +254,11 @@ export function buildRoom(): Room {
             { pos: [-2.15, 0, 0.15], w: 0.6, d: 1.2 }, // the wardrobe
             { pos: [-0.87, 0, -0.99], w: 0.45, d: 0.45 }, // the chair
         ],
-        lamp: { pos: [0.2, 2.6, -0.9], dir: [0, -1, 0] },
+        lamp: { pos: [0.2, 2.6, -0.9], dir: [0.16, -1, 0.28] },
         // the bulb over the basin: dark until the flat has given up what it was keeping
         safelight: { pos: [0.2, 2.58, 2.0], color: [1.15, 0.98, 0.72], range: 7.0 },
         // and the same light where it comes out of the bathroom door and lies on the boards
         spill: { pos: [0.42, 0.45, partZ - 0.4], color: [1.2, 1.02, 0.75], range: 2.0 },
-        fill: { pos: [0.4, 1.3, -1.2], color: [1.0, 0.8, 0.6], range: 4.6 },
+        fill: { pos: [0.35, 1.75, -1.15], color: [1.06, 0.86, 0.62], range: 5.0 },
     };
 }
