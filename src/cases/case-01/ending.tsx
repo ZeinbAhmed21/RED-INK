@@ -1,10 +1,8 @@
 // The first case's last page. Its own words, in its own folder.
 
 import React from '../../vendor/react';
-import { Group } from '../../ui/kit';
-import { Link } from '../../ui/router';
+import { EndingActions, Group } from '../../ui/kit';
 import { useCasePaths } from '../../ui/case';
-import { play } from '../../audio';
 
 export function Ending({ closed }: { closed: boolean }) {
     const cp = useCasePaths();
@@ -49,14 +47,7 @@ export function Ending({ closed }: { closed: boolean }) {
                     الجاية هتلاقي نفس الخط على حيطة تانية، والقاتل هيكون حد تاني خالص.
                 </p>
                 <p className="ri-body">ساعتها هتعرفي حاجة واحدة: اللي بيكتب الأسماء مش هو اللي بيقتل.</p>
-                <div className="ri-actions">
-                    <Link className="file-button" data-variant="primary" to={cp('room')} onClick={() => play('click')}>
-                        ارجعي للأوضة وشوفي المراية
-                    </Link>
-                    <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
-                        القضايا
-                    </Link>
-                </div>
+                <EndingActions backTo={cp('room')} backLabel="ارجعي للأوضة وشوفي المراية" />
             </Group>
             <p className="ri-hint">{closed ? 'الملف اتقفل. تقدري ترجعي للشقة في أي وقت.' : ''}</p>
         </>

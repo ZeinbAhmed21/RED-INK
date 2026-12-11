@@ -1,10 +1,8 @@
 // The fourth case's last page: the deduction in her own hand, and nothing a witness did not say.
 
 import React from '../../vendor/react';
-import { Group } from '../../ui/kit';
-import { Link } from '../../ui/router';
+import { EndingActions, Group } from '../../ui/kit';
 import { useCasePaths } from '../../ui/case';
-import { play } from '../../audio';
 
 export function Ending({ closed }: { closed: boolean }) {
     const cp = useCasePaths();
@@ -70,14 +68,7 @@ export function Ending({ closed }: { closed: boolean }) {
                 <p className="ri-question">
                     الحبر الأحمر لسه بيكتب أسماء الناس في المدينة دي. والمرة الجاية، الخط هيكون على حيطة رابعة.
                 </p>
-                <div className="ri-actions">
-                    <Link className="file-button" data-variant="primary" to={cp('room')} onClick={() => play('click')}>
-                        ارجعي للشقة واسمعي تاني
-                    </Link>
-                    <Link className="file-button" data-variant="secondary" to="/cases" onClick={() => play('click')}>
-                        القضايا
-                    </Link>
-                </div>
+                <EndingActions backTo={cp('room')} backLabel="ارجعي للشقة واسمعي تاني" />
             </Group>
             <p className="ri-hint">{closed ? 'الملف اتقفل. تقدري ترجعي للشقة في أي وقت.' : ''}</p>
         </>
