@@ -32,6 +32,3 @@ export function useCasePaths(): (rest?: string) => string {
 }
 
 /** The case list, with the number of each case in front of it. */
-export function caseList(): { n: number; title: string; open: boolean }[] {
-    return CASES;
-}

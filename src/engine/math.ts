@@ -16,18 +16,7 @@ export const norm = (a: Vec3): Vec3 => {
     return [a[0] / l, a[1] / l, a[2] / l];
 };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const lerpV = (a: Vec3, b: Vec3, t: number): Vec3 => [
-    lerp(a[0], b[0], t),
-    lerp(a[1], b[1], t),
-    lerp(a[2], b[2], t),
-];
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
-
-export function identity(): Mat4 {
-    const m = new Float32Array(16);
-    m[0] = m[5] = m[10] = m[15] = 1;
-    return m;
-}
 
 export function mul(a: Mat4, b: Mat4): Mat4 {
     const o = new Float32Array(16);

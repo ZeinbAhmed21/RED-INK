@@ -333,17 +333,6 @@ export function setMuted(next: boolean) {
     }
 }
 
-export function isMuted() {
-    return muted;
-}
-
-export function stopAmbient() {
-    if (carTimer !== null) {
-        window.clearInterval(carTimer);
-        carTimer = null;
-    }
-}
-
 function blip(c: AudioContext, freq: number, dur: number, gain: number, type: OscillatorType, slideTo?: number) {
     if (!master) return;
     const o = c.createOscillator();

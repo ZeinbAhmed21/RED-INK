@@ -75,23 +75,6 @@ export function writeSave<T>(key: string, value: T): void {
     }
 }
 
-export function clearSave(key: string): void {
-    const s = store();
-    if (s) {
-        try {
-            s.removeItem(key);
-        } catch (e) {
-            /* nothing to do */
-        }
-    }
-    delete memory[key];
-    try {
-        window.name = '';
-    } catch (e) {
-        /* nothing to do */
-    }
-}
-
 /** The save, loaded once on mount and written on every change. */
 export function useStoredSave<T extends object>(key: string, initial: T) {
     const [value, setValue] = useState<T>(initial);
