@@ -103,6 +103,32 @@ export function buildRoom(): Room {
     addBox(metal, [W - 0.28, 1.24, -1.9], [W - 0.08, 1.34, -1.7], 0.12);
     addBox(metal, [W - 0.3, 1.34, -1.92], [W - 0.06, 1.4, -1.86], 0.12);
 
+    // ---- the rest of the room: the bed she sleeps in, the wardrobe, the chair, the rug ----
+    // the bed along the east wall, made, with the blanket folded at its foot
+    addBox(wood, [1.45, 0, -0.95], [2.35, 0.32, 0.9], 0.6); // the frame
+    addBox(fabric, [1.5, 0.32, -0.9], [2.3, 0.46, 0.85], 0.8); // the mattress
+    addBox(fabric, [1.5, 0.46, -0.9], [2.3, 0.52, 0.2], 0.7); // the sheet turned back
+    addBox(paper, [1.56, 0.46, -0.86], [2.02, 0.56, -0.5], 0.5); // the pillow
+    addBox(fabric, [1.5, 0.46, 0.42], [2.3, 0.6, 0.85], 0.6); // the folded blanket
+    addBox(wood, [1.45, 0.32, -0.95], [2.35, 0.72, -0.9], 0.4); // its head
+    // the wardrobe on the west wall, and one door left a little open
+    addBox(wood, [-W, 0, -0.4], [-1.9, 2.1, 0.7], 0.7);
+    addBox(wood, [-1.92, 0.04, -0.36], [-1.88, 2.06, 0.14], 0.5);
+    addBox(wood, [-1.99, 0.04, 0.2], [-1.95, 2.06, 0.66], 0.5);
+    addBox(brass, [-1.94, 1.0, 0.12], [-1.9, 1.12, 0.17], 0.1);
+    // the chair at the table, pushed in
+    addBox(wood, [-1.05, 0.42, -1.15], [-0.7, 0.47, -0.8], 0.3); // the seat
+    for (const [lx, lz] of [[-1.02, -1.12], [-0.73, -1.12], [-1.02, -0.83], [-0.73, -0.83]] as number[][]) {
+        addBox(wood, [lx, 0, lz], [lx + 0.04, 0.42, lz + 0.04], 0.2);
+    }
+    addBox(wood, [-1.05, 0.47, -1.19], [-0.7, 0.95, -1.14], 0.3); // its back
+    // the rug under the table
+    addBox(fabric, [-1.5, 0, -2.1], [1.3, 0.012, -0.2], 1.2);
+    // the other half of the curtain, hanging still, and a coat on its hook by the door
+    addBox(fabric, [winX1 - 0.86, 0.2, -D + 0.08], [winX1 + 0.1, winY1 + 0.08, -D + 0.14], 0.35);
+    addBox(fabric, [-1.0, 1.15, -D + 0.05], [-0.84, 1.7, -D + 0.16], 0.4);
+    addBox(metal, [-0.94, 1.68, -D + 0.06], [-0.9, 1.74, -D + 0.1], 0.1);
+
     // ---- the bathroom: the shower in the corner, the basin and its mirror, the recorder ----
     addBox(tile, [-W, 0.0, 1.4], [-1.3, 0.02, D], 0.4); // the shower floor
     addBox(metal, [-W + 0.06, 1.9, 2.3], [-W + 0.2, 2.0, 2.5], 0.12); // the shower head's arm
@@ -210,6 +236,9 @@ export function buildRoom(): Room {
                 { x0: -1.0, z0: D - 0.45, x1: -0.2, z1: D }, // the basin
                 { x0: 1.5, z0: 2.1, x1: W, z1: 2.7 }, // the shelf and the recorder
                 { x0: -0.85, z0: 1.9, x1: -0.15, z1: 2.8, clear: 0.1 }, // the woman on the floor
+                { x0: 1.45, z0: -0.95, x1: 2.35, z1: 0.9 }, // the bed
+                { x0: -W, z0: -0.4, x1: -1.9, z1: 0.7 }, // the wardrobe
+                { x0: -1.05, z0: -1.19, x1: -0.7, z1: -0.8 }, // the chair
             ],
         },
         // she comes in off the stair and faces down the flat
@@ -221,6 +250,9 @@ export function buildRoom(): Room {
             { pos: [-0.6, 0, D - 0.3], w: 0.9, d: 0.6 }, // the basin
             { pos: [1.84, 0, 2.37], w: 0.7, d: 0.6 }, // the recorder
             { pos: [-0.5, 0, 2.35], w: 1.0, d: 1.2 }, // the woman
+            { pos: [1.9, 0, -0.05], w: 1.0, d: 1.9 }, // the bed
+            { pos: [-2.15, 0, 0.15], w: 0.6, d: 1.2 }, // the wardrobe
+            { pos: [-0.87, 0, -0.99], w: 0.45, d: 0.45 }, // the chair
         ],
         lamp: { pos: [0.2, 2.6, -0.9], dir: [0, -1, 0] },
         // the bulb over the basin: dark until the flat has given up what it was keeping
