@@ -190,20 +190,9 @@ body { background: var(--ds-page); }
 }
 .ri-count { display: flex; gap: 14px; font-size: calc(13px * var(--ri-scale)); color: var(--ds-ink-2); }
 .ri-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.ri-actions-wide { gap: 10px; }
 .ri-progress-hint { color: var(--ds-ink-2); font-size: calc(13px * var(--ri-scale)); }
 .ri-btn { height: auto; min-height: 44px; padding: 10px 20px; font-family: inherit; font-size: 15px; line-height: 1.4; }
 .ri-fps { color: var(--ds-ink-4); font-size: 11px; margin-top: -4px; }
-.ri-linkbtn {
-    font-family: inherit;
-    font-size: 12px;
-    color: var(--ds-ink-4);
-    background: none;
-    border: none;
-    padding: 8px 0;
-    min-height: 40px;
-    cursor: pointer;
-}
 
 /* lists */
 .ri-list { display: grid; gap: 10px; margin: 0 0 14px; }
@@ -655,7 +644,6 @@ body { background: var(--ds-page); }
 }
 
 .ri-actions { display: grid; gap: 10px; margin: 0 0 16px; }
-.ri-actions-wide { grid-template-columns: 1fr; }
 
 /* the top bar reads as a chip you can hit, not a word */
 .ri-back {
