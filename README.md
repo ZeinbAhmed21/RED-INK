@@ -4,7 +4,9 @@ A first-person investigation game that runs in the browser. It is played on a ph
 works offline, and is meant to be wrapped as an Android app later. The player stands in
 a room, turns it with a thumb, walks with one thumb, and reads what the room says.
 
-This branch contains the project structure only. No new gameplay, no new cases.
+Four cases are built and playable: a locked flat, a shop, a photography studio, and a
+flat above a street. Each one has its own room, its own witnesses, its own deduction and
+its own ending. Cases five to eight are planned and not built yet.
 
 ## Tree
 
@@ -12,12 +14,17 @@ This branch contains the project structure only. No new gameplay, no new cases.
     README.md
     src/App.tsx
     src/audio/index.ts
+    src/cases/index.ts
+    src/cases/types.ts
+    src/cases/case-01/brief.tsx
     src/cases/case-01/data.ts
+    src/cases/case-01/ending.tsx
     src/cases/case-01/index.ts
     src/cases/case-01/journal.ts
     src/cases/case-01/room.ts
-    src/cases/index.ts
-    src/cases/types.ts
+    src/cases/case-02/  (the same six files)
+    src/cases/case-03/  (the same six files)
+    src/cases/case-04/  (the same six files)
     src/engine/engine.ts
     src/engine/gl.ts
     src/engine/math.ts
@@ -27,6 +34,7 @@ This branch contains the project structure only. No new gameplay, no new cases.
     src/save/index.ts
     src/style.css
     src/ui/RoomView.tsx
+    src/ui/case.tsx
     src/ui/kit.tsx
     src/ui/router.tsx
     src/ui/screens.tsx
@@ -44,25 +52,32 @@ This branch contains the project structure only. No new gameplay, no new cases.
   surfaces, `room.ts` holds the types, and `engine.ts` is the render loop, the camera,
   walking, tapping and the mirror.
 - `src/cases/` holds every case. `types.ts` says what a case has to provide,
-  `index.ts` is the registry, and each case is a folder of its own.
-- `src/cases/case-01/` is the first case: `room.ts` builds its room, `data.ts` holds its
-  hotspots, witnesses, people, evidence and the red lines, `journal.ts` holds its
-  timeline, questions, suspects and the notes the journal unlocks, and `index.ts` ties
-  the case together.
+  `index.ts` is the registry and the order the cases open in, and each case is a folder
+  of its own.
+- `src/cases/case-01/` is the first case, and the other three have the same shape:
+  `room.ts` builds its room, `data.ts` holds its hotspots, witnesses, people, evidence
+  and the red lines, `journal.ts` holds its timeline, questions, suspects and the notes
+  the journal unlocks, `brief.tsx` is what she is told before she walks in, `ending.tsx`
+  is what she is told once the case is closed, and `index.ts` ties the case together.
 - `src/ui/` is the interface: `state.tsx` is the game state and the save, `screens.tsx`
   is the screens (title, briefing, room, people, talk, journal, accusation, ending,
-  settings), `RoomView.tsx` puts the 3D room on the screen and handles touch.
+  settings), `RoomView.tsx` puts the 3D room on the screen and handles touch, `case.tsx`
+  reads which case the address names, `router.tsx` is the address bar, and `kit.tsx` is
+  the small shared pieces.
 - `src/audio/` is all of the sound. It is generated in the page: no sound files and no
   network.
-- `src/save/` is the save file. One JSON object in local storage, with an in-memory
-  fallback when storage is not available.
+- `src/save/` is the save file. One JSON object, kept in local storage when the page is
+  allowed it, then in session storage, and when the host refuses both it is kept in the
+  tab itself (`window.name`), which survives a reload of that tab. A page that allows
+  none of those still plays, it just does not remember.
 
 ## Adding a case
 
-1. Make a folder `src/cases/case-02/` with `room.ts`, `data.ts`, `journal.ts` and
-   `index.ts`, the same shape as `case-01`.
+1. Make a folder `src/cases/case-05/` with `room.ts`, `data.ts`, `journal.ts`,
+   `brief.tsx`, `ending.tsx` and `index.ts`, the same shape as `case-01`.
 2. Add two lines to `src/cases/index.ts`: an import, and the case in `BUILT`.
-3. Set `open: true` for that case in `CASES`.
+3. Set `open: true` for that case in `CASES`, and put its number in `CHAIN` where it
+   should open in the order.
 
 The engine is not touched. It takes a `Room` and draws it, whatever the room is.
 
