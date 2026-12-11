@@ -11,6 +11,7 @@ its own ending. Cases five to eight are planned and not built yet.
 ## Tree
 
 ```
+    .gitignore
     README.md
     src/App.tsx
     src/audio/index.ts
