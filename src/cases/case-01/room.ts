@@ -1,6 +1,67 @@
 import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
 import { ezzatModel } from './witnessModel';
 import type { Room } from '../../engine/room';
+import type { Vec3 } from '../../engine/math';
+import { LOOK } from '../../ui/look';
+import type { LookId } from '../../ui/look';
+
+/** The same room under three different lights. Only the light changes: the place, the people
+ *  and the camera stay where they are. */
+function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'win'> {
+    if (look === '2') {
+        // cold and clinical: one flat, hard, colourless light, and nothing to hide in
+        return {
+            lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
+            fill: { pos: [-0.2, 1.6, 0.6] as Vec3, color: [1.0, 1.12, 1.25] as Vec3, range: 6 },
+            key: {
+                pos: [0.86, 1.9, 0.62] as Vec3,
+                dir: [0.55, -0.45, -0.95] as Vec3,
+                color: [1.35, 1.42, 1.5] as Vec3,
+                range: 6,
+                cone: 0,
+            },
+            amb: 0.74,
+            win: 1.1,
+        };
+    }
+    if (look === '3') {
+        // the street through the bars: almost no ambient, and the window does all of it
+        return {
+            lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
+            fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [0.22, 0.2, 0.17] as Vec3, range: 1.1 },
+            key: {
+                pos: [0.86, 1.9, 0.62] as Vec3,
+                dir: [0.55, -0.45, -0.95] as Vec3,
+                color: [0.34, 0.4, 0.55] as Vec3,
+                range: 2.2,
+                cone: 0.5,
+            },
+            amb: 0.05,
+            win: 0.6,
+        };
+    }
+    // dark and close: one warm source, and everything else falls off into the room
+    return {
+        lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
+        fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 2.4 },
+        key: {
+            pos: [0.86, 1.9, 0.62] as Vec3,
+            dir: [0.55, -0.45, -0.95] as Vec3,
+            color: [3.0, 2.1, 1.15] as Vec3,
+            range: 3.2,
+            cone: 0.4,
+        },
+        amb: 0.16,
+        win: 0.7,
+    };
+}
+
+/** How bright the window's shape lands, per direction. */
+function patchTint(look: LookId): Vec3 {
+    if (look === '2') return [0.26, 0.3, 0.34];
+    if (look === '3') return [0.5, 0.8, 1.35];
+    return [0.42, 0.3, 0.17];
+}
 
 const woodTile = 0.55;
 const plasterTile = 1.4;
@@ -14,6 +75,9 @@ export function buildRoom(): Room {
     const metal = emptyGeom();
     const paper = emptyGeom();
     const night = emptyGeom();
+    const newsGeom = emptyGeom();
+    const lightGeom = emptyGeom();
+    const glowGeom = emptyGeom();
 
     const W = 2.2; // half width x
     const D = 2.4; // half depth z
@@ -123,6 +187,20 @@ export function buildRoom(): Room {
     addCylinder(metal, -0.3, 0.4, 2.06, 2.2, 0.2, 14, 0.3);
     addCylinder(brass, -0.3, 0.4, 2.04, 2.07, 0.09, 10, 0.2);
 
+    // ---- what the room says about the man who lives in it ----
+    // the shoes he stepped out of
+    addBox(fabric, [0.3, 0, -0.98], [0.52, 0.085, -0.7], 0.3);
+    addBox(fabric, [0.54, 0, -0.96], [0.76, 0.085, -0.68], 0.3);
+    // a socket, low on the wall between the window and the wardrobe
+    addBox(metal, [W - 0.02, 0.98, -0.55], [W - 0.004, 1.09, -0.43], 0.2);
+    // the paper he was reading, folded on the floor where he put it down
+    addBox(newsGeom, [0.86, 0.004, -1.06], [1.32, 0.016, -0.78], 0.46);
+    // the shape the barred window throws, lying across the floor at an angle: built around its
+    // own middle so the prop can be turned to face the way the light actually falls
+    addBox(lightGeom, [-1.05, 0, -0.42], [1.05, 0.008, 0.42], 1);
+    // and the window itself, seen from inside a dark room: a barred panel of street light
+    addBox(glowGeom, [-0.01, -0.55, -0.5], [0.01, 0.55, 0.5], 1);
+
     // ---- the body, in its own local space: origin on the floor under the chair ----
     const bodyGeom = emptyGeom();
     // a man who died sitting at his desk: hips on the chair, chest folded forward over the
@@ -181,6 +259,20 @@ export function buildRoom(): Room {
         ],
         props: [
             ...ezzatModel([1.42, 0, -0.35], Math.PI + 0.25),
+            { part: { geom: newsGeom, tex: 'news', tint: [1.05, 1.02, 0.95] }, at: [0, 0, 0] },
+            {
+                part: { geom: lightGeom, tex: 'light', tint: patchTint(LOOK), emissive: true },
+                at: [1.05, 0.018, -1.15],
+                yaw: 0.42,
+            },
+            ...(LOOK === '3'
+                ? [
+                      {
+                          part: { geom: glowGeom, tex: 'light', tint: [0.85, 1.0, 1.25] as Vec3, emissive: true },
+                          at: [W - 0.04, 1.5, -1.2],
+                      },
+                  ]
+                : []),
             // the man at the desk: shifts a little lower once the player has seen him properly
             {
                 part: { geom: bodyGeom, tex: 'plaster', tint: [0.19, 0.18, 0.17] },
@@ -254,14 +346,11 @@ export function buildRoom(): Room {
             { pos: [W - 0.24, 0, 1.14], w: 1.0, d: 1.5 },
             { pos: [0.36, 0, D - 0.24], w: 1.4, d: 0.7 },
             { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
+            // and the one the neighbour himself casts, standing in the doorway
+            { pos: [1.42, 0, -0.35], w: 0.8, d: 1.1 },
         ],
-        lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
-        // a small warm light on the desk itself, so the man is lit from the front
-        fill: { pos: [-0.5, 1.3, 0.95], color: [0.95, 0.66, 0.42], range: 2.8 },
-        // and one warmer light on the neighbour, from the front and a little above him, so his
-        // face has a lit side and a dark side instead of the flat blue of the room
-        key: { pos: [0.86, 1.9, 0.62], dir: [0.55, -0.45, -0.95], color: [2.7, 1.95, 1.15], range: 3.4, cone: 0.42 },
-        // the flat light of the room comes down, and the corners keep their dark
-        amb: 0.72,
+        // the light is the direction: one warm source, or one flat clinical light, or the
+        // street through the bars and almost nothing else
+        ...lightFor(LOOK),
     };
 }
