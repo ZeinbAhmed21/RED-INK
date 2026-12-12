@@ -60,7 +60,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
 function patchTint(look: LookId): Vec3 {
     if (look === '2') return [0.26, 0.3, 0.34];
     if (look === '3') return [0.5, 0.8, 1.35];
-    return [0.42, 0.3, 0.17];
+    return [0.62, 0.44, 0.24];
 }
 
 const woodTile = 0.55;
@@ -87,7 +87,6 @@ export function buildRoom(): Room {
     addBox(plaster, [-W - 0.12, 0, -D - 0.12], [W + 0.12, H, -D], plasterTile);
     addBox(plaster, [-W - 0.12, 0, D], [W + 0.12, H, D + 0.12], plasterTile);
     addBox(plaster, [-W - 0.12, 0, -D], [-W, H, D], plasterTile);
-    addBox(plaster, [W, 0, -D], [W + 0.12, H, D], plasterTile);
     addBox(plaster, [-W, H, -D], [W, H + 0.1, D], plasterTile);
     addBox(floor, [-W, -0.06, -D], [W, 0, D], 1.1);
 
@@ -125,6 +124,12 @@ export function buildRoom(): Room {
     const winZ1 = -0.7;
     const winY0 = 0.95;
     const winY1 = 2.05;
+    // the wall is built around the opening, not across it: the street light has to reach the
+    // floor through the frame, so the wall itself must not stand in the light's way
+    addBox(plaster, [W, 0, -D], [W + 0.12, winY0, D], plasterTile);
+    addBox(plaster, [W, winY1, -D], [W + 0.12, H, D], plasterTile);
+    addBox(plaster, [W, winY0, -D], [W + 0.12, winY1, winZ0], plasterTile);
+    addBox(plaster, [W, winY0, winZ1], [W + 0.12, winY1, D], plasterTile);
     addBox(night, [W - 0.02, winY0, winZ0], [W - 0.005, winY1, winZ1], 1.4);
     addBox(wood, [W - 0.09, winY0 - 0.08, winZ0 - 0.08], [W, winY1 + 0.08, winZ0], 0.4);
     addBox(wood, [W - 0.09, winY0 - 0.08, winZ1], [W, winY1 + 0.08, winZ1 + 0.08], 0.4);
@@ -196,8 +201,9 @@ export function buildRoom(): Room {
     // the paper he was reading, folded on the floor where he put it down
     addBox(newsGeom, [0.86, 0.004, -1.06], [1.32, 0.016, -0.78], 0.46);
     // the shape the barred window throws, lying across the floor at an angle: built around its
-    // own middle so the prop can be turned to face the way the light actually falls
-    addBox(lightGeom, [-1.05, 0, -0.42], [1.05, 0.008, 0.42], 1);
+    // own middle, its long side running the way the light travels and its narrow side the
+    // window's width, so the five bars come out as five stripes lying along the floor
+    addBox(lightGeom, [-0.5, 0, -0.86], [0.5, 0.008, 0.86], 1);
     // and the window itself, seen from inside a dark room: a barred panel of street light
     addBox(glowGeom, [-0.01, -0.55, -0.5], [0.01, 0.55, 0.5], 1);
 
@@ -255,15 +261,17 @@ export function buildRoom(): Room {
             { geom: fabric, tex: 'fabric', tint: [1, 1, 1] },
             { geom: metal, tex: 'metal', tint: [1, 1, 1], shine: 0.4 },
             { geom: paper, tex: 'paper', tint: [1, 1, 1] },
-            { geom: night, tex: 'night', tint: [1, 1, 1] },
+            { geom: night, tex: 'night', tint: [1, 1, 1], noShadow: true },
         ],
         props: [
             ...ezzatModel([1.42, 0, -0.35], Math.PI + 0.25),
             { part: { geom: newsGeom, tex: 'news', tint: [1.05, 1.02, 0.95] }, at: [0, 0, 0] },
+            // the window's light where it lands: the street through five bars, laid on the floor
+            // at the angle the light comes in at
             {
                 part: { geom: lightGeom, tex: 'light', tint: patchTint(LOOK), emissive: true },
-                at: [1.05, 0.018, -1.15],
-                yaw: 0.42,
+                at: [-0.12, 0.006, -0.82],
+                yaw: -1.41,
             },
             ...(LOOK === '3'
                 ? [
@@ -339,7 +347,7 @@ export function buildRoom(): Room {
             ],
         },
         // the player comes in at the door and faces into the room
-        spawn: { at: [0.15, -1.72], yaw: Math.PI, pitch: -0.04 },
+        spawn: { at: [0.15, -1.72], yaw: Math.PI, pitch: -0.22 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },

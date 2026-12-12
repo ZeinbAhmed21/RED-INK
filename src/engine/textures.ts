@@ -412,7 +412,9 @@ export function lightPatch(): HTMLCanvasElement {
     }
     ctx.fillRect(0, h * 0.42, w, 4);
     ctx.globalCompositeOperation = 'destination-in';
-    const soft = ctx.createRadialGradient(w / 2, h / 2, w * 0.22, w / 2, h / 2, w * 0.74);
+    // the shape has to die out before the edge of its own picture, or the patch shows the
+    // straight line where the picture stops
+    const soft = ctx.createRadialGradient(w / 2, h / 2, w * 0.14, w / 2, h / 2, w * 0.5);
     soft.addColorStop(0, 'rgba(0,0,0,1)');
     soft.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = soft;
