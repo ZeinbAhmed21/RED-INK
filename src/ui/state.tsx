@@ -58,13 +58,21 @@ export function migrate(raw: unknown): Save {
     if (!old || typeof old !== 'object') return EMPTY;
     if ((old as Save).v === 2) {
         const s = old as Save;
-        return { v: 2, sound: s.sound !== false, text: s.text || 'md', cases: s.cases || {}, cleared: s.cleared || [] };
+        const cases = s.cases || {};
+        // a save written before the cleared list existed has none, and its own closed cases must
+        // count as cleared or one restart locks every door behind it
+        const fromClosed = Object.keys(cases)
+            .filter((k) => cases[k] && cases[k].closed)
+            .map((k) => Number(k));
+        const cleared = (s.cleared || []).concat(fromClosed.filter((n) => (s.cleared || []).indexOf(n) < 0));
+        return { v: 2, sound: s.sound !== false, text: s.text || 'md', cases, cleared };
     }
     const o = old as OldSave;
     return {
         v: 2,
         sound: o.sound !== false,
         text: o.text || 'md',
+        cleared: o.closed ? [1] : [],
         cases: {
             1: {
                 seen: o.seen || [],
@@ -139,8 +147,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         setStored((prev) => {
             const s = migrate(prev);
             const cases = { ...s.cases };
+            const wasClosed = Boolean(cases[caseN] && cases[caseN].closed);
             delete cases[caseN];
-            return { ...s, cases };
+            // a case she had finished stays behind her, whatever the restart does to its progress
+            const cleared =
+                wasClosed && (s.cleared || []).indexOf(caseN) < 0 ? (s.cleared || []).concat([caseN]) : s.cleared || [];
+            return { ...s, cleared, cases };
         });
     };
 
