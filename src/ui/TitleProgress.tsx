@@ -2,17 +2,17 @@ import React from '../vendor/react';
 import { CASES, reachable } from '../cases';
 import { Link } from './router';
 import { play } from '../audio';
-import { useGame } from './state';
+import { doneFn, useGame } from './state';
 
 /** Every case as one frame of the strip, and what the whole strip adds up to. */
 export function TitleProgress() {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const doneCount = CASES.filter((c) => {
         const cs = cases[c.n];
         return Boolean(cs && cs.closed);
     }).length;
     const openCount = CASES.filter((c) => c.open).length;
-    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const closed = doneFn(cases, cleared);
     return (
         <section className="ri-progress">
             <p className="ri-group-label">التحقيق</p>

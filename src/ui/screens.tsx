@@ -4,7 +4,7 @@ import { Link } from './router';
 import type { Case, Need } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
 import { CASES, firstUnsolved, getCase, reachable } from '../cases';
-import { needMet, useGame } from './state';
+import { doneFn, needMet, useGame } from './state';
 import type { View } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
@@ -77,17 +77,17 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 /** A case is a route, but not every route is a door that is open yet. */
 export function CaseGate({ children }: { children?: React.ReactNode }) {
     const n = useCaseNumber();
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
-    const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const closedFn = doneFn(cases, cleared);
     if (!meta || !meta.open || !reachable(n, closedFn)) return <Locked n={n} />;
     return children as React.ReactElement;
 }
 
 function Locked({ n }: { n: number }) {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
-    const prevN = firstUnsolved(n, (m) => Boolean(cases[m] && cases[m].closed));
+    const prevN = firstUnsolved(n, doneFn(cases, cleared));
     const prevTitle = prevN ? (CASES.filter((c) => c.n === prevN)[0] || { title: '' }).title : '';
     return (
         <FileCard lang="ar" dir="rtl">
@@ -129,7 +129,7 @@ export function Title() {
 }
 
 export function Cases() {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
@@ -147,7 +147,7 @@ export function Cases() {
                             const wit = meta ? meta.data.witnesses.length : 0;
                             const seen = cs ? cs.seen.length : 0;
                             const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= w.questions.length).length : 0;
-                            const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+                            const closedFn = doneFn(cases, cleared);
                             const inReach = c.open && reachable(c.n, closedFn);
                             const prevN = firstUnsolved(c.n, closedFn);
                             const prevTitle = prevN ? (CASES.filter((x) => x.n === prevN)[0] || { title: '' }).title : '';
@@ -631,8 +631,8 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, settings, reset, cases } = useGame();
-    const closedOf = (m: number) => !!(cases[m] && cases[m].closed);
+    const { save, settings, reset, cases, cleared } = useGame();
+    const closedOf = doneFn(cases, cleared);
     // the cases she may start again: the ones whose door is open to her
     const restartable = CASES.filter((c) => c.open && reachable(c.n, closedOf));
     // asked once, of this browser: `ready` only says the save has been read, not that

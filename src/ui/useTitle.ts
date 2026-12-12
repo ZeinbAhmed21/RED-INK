@@ -1,7 +1,7 @@
 import { useState } from '../vendor/react';
 import { CASES, getCase, reachable } from '../cases';
 import { storageAvailable } from '../save';
-import { useGame } from './state';
+import { doneFn, useGame } from './state';
 
 /** The case the front page offers to carry on with. */
 export type TitleCard = {
@@ -20,11 +20,12 @@ export type TitleCard = {
 /** What the front page needs to know about the save: which door she is standing at, how many
  *  doors are open, and whether the page may keep what she does. */
 export function useTitle() {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const [canSave] = useState(() => storageAvailable());
-    const doorCount = CASES.filter((c) => c.open && reachable(c.n, (m) => Boolean(cases[m] && cases[m].closed))).length;
+    const isDone = doneFn(cases, cleared);
+    const doorCount = CASES.filter((c) => c.open && reachable(c.n, isDone)).length;
 
-    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const closed = isDone;
     const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
     // the case she was in last, read from how much of it she has done rather than from a date,
     // and only among the cases still standing: a closed case scored highest before this, so

@@ -24,12 +24,15 @@ export type CaseSave = {
     looks?: Record<string, number>;
 };
 
-/** What the save holds: the settings, and one case's progress per case number. */
+/** What the save holds: the settings, one case's progress per case number, and the cases she
+ *  has finished at least once. Starting a case again clears its progress, and it must not
+ *  take the later cases away with it: the doors she has opened stay open. */
 export type Save = {
     v: 2;
     sound: boolean;
     text: TextSize;
     cases: Record<string, CaseSave>;
+    cleared?: number[];
 };
 
 export const EMPTY_CASE: CaseSave = {
@@ -45,7 +48,7 @@ export const EMPTY_CASE: CaseSave = {
     gap: false,
 };
 
-export const EMPTY: Save = { v: 2, sound: true, text: 'md', cases: {} };
+export const EMPTY: Save = { v: 2, sound: true, text: 'md', cases: {}, cleared: [] };
 
 /** A save from before the second case: one flat progress, belonging to the first case. */
 type OldSave = CaseSave & { v: 1; sound: boolean; text: TextSize };
@@ -55,7 +58,7 @@ export function migrate(raw: unknown): Save {
     if (!old || typeof old !== 'object') return EMPTY;
     if ((old as Save).v === 2) {
         const s = old as Save;
-        return { v: 2, sound: s.sound !== false, text: s.text || 'md', cases: s.cases || {} };
+        return { v: 2, sound: s.sound !== false, text: s.text || 'md', cases: s.cases || {}, cleared: s.cleared || [] };
     }
     const o = old as OldSave;
     return {
@@ -97,6 +100,8 @@ type Ctx = {
     /** clear one case and only that one; the caller names it, so no screen can clear a case
      *  it is not standing in */
     reset: (caseN: number) => void;
+    /** the cases she has finished at least once, whatever their save says now */
+    cleared: number[];
     seenSpot: (id: string) => void;
     askedFor: (id: string) => string[];
 };
@@ -117,7 +122,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             const s = migrate(prev);
             const cur = s.cases[n] || EMPTY_CASE;
             const next = { ...cur, ...(typeof p === 'function' ? p(cur) : p) };
-            return { ...s, cases: { ...s.cases, [n]: next } };
+            const cleared =
+                next.closed && (s.cleared || []).indexOf(n) < 0 ? (s.cleared || []).concat([n]) : s.cleared || [];
+            return { ...s, cleared, cases: { ...s.cases, [n]: next } };
         });
     };
 
@@ -141,6 +148,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         () => ({
             save,
             cases: all.cases,
+            cleared: all.cleared || [],
             ready,
             patch,
             settings,
@@ -170,6 +178,12 @@ export function needMet(need: { spot?: string; said?: [string, string] }, save: 
         if ((save.asked[w] || []).indexOf(q) < 0) return false;
     }
     return true;
+}
+
+/** Whether a case's door is behind her: closed now, or closed at least once. Starting a case
+ *  again clears its progress and must not take the later cases away with it. */
+export function doneFn(cases: Record<string, CaseSave>, cleared: number[]): (m: number) => boolean {
+    return (m: number) => (cleared || []).indexOf(m) >= 0 || Boolean(cases[m] && cases[m].closed);
 }
 
 export const scaleFor = (t: TextSize) => (t === 'sm' ? 0.92 : t === 'lg' ? 1.18 : 1);
