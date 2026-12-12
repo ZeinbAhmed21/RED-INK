@@ -2,9 +2,7 @@
 
 import React from '../../vendor/react';
 import { EndingActions, Group } from '../../ui/kit';
-import { Link } from '../../ui/router';
 import { useCasePaths } from '../../ui/case';
-import { play } from '../../audio';
 
 export function Ending({ closed }: { closed: boolean }) {
     const cp = useCasePaths();

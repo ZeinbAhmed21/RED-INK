@@ -1,6 +1,4 @@
 import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
-import type { Geom } from '../../engine/gl';
-import type { Vec3 } from '../../engine/math';
 import type { Room } from '../../engine/room';
 
 const woodTile = 0.55;

@@ -134,7 +134,7 @@ The engine is not touched. It takes a `Room` and draws it, whatever the room is.
 
 No case fact lives in `src/engine/`. The engine knows a `Room`: a list of parts, a list
 of props that can move once the story reaches a step, a list of hotspots, the surfaces a
-case can write on, a mirror, contact shadows and a lamp. It does not know who is in the
+case can write on, the boxes that are solid, a mirror, contact shadows and a lamp. It does not know who is in the
 room, what the room means, or what any case is about. Everything that names a place, a
 person or a piece of evidence lives under `src/cases/`.
 
