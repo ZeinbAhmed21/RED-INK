@@ -1,7 +1,7 @@
 // Case 8: the blind witness. Its flat, its voices, and the one account that has never been
 // wrong because it was never made of looking.
 
-import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, RED_LINES, SOUNDS, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, SOUNDS, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -24,7 +24,7 @@ export const caseEight: Case = {
     whisperFor: (found: number) => whisperFor(WHISPERS, found),
     whoLabel: 'اللي عندهم كلام',
     whoHint: 'تلاتة عندهم كلام. اسأليهم، وقارني اللي بيقولوه.',
-    ask: 'مين اللي قتل حمدي أبو زيد، وإيه الحاجة الواحدة اللي تثبت إنه هو؟',
+    ask: 'مين اللي قتل حمدي أبو زيد؟',
     brief: Brief,
     ending: Ending,
     buildRoom,
@@ -37,7 +37,6 @@ export const caseEight: Case = {
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,
-        redLines: RED_LINES,
         sounds: SOUNDS,
     },
     journal: {

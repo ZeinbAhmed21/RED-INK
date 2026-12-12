@@ -1,6 +1,6 @@
 // Case 7: the missing chair. Its room, its voices, and the chair that does not belong to it.
 
-import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -23,7 +23,7 @@ export const caseSeven: Case = {
     whisperFor: (found: number) => whisperFor(WHISPERS, found),
     whoLabel: 'اللي عندهم كلام',
     whoHint: 'تلاتة عندهم كلام. اسأليهم، وقارني اللي بيقولوه.',
-    ask: 'مين اللي قتل شعبان الديب، وإيه الحاجة الواحدة اللي تثبت إنه هو؟',
+    ask: 'مين اللي قتل شعبان الديب؟',
     brief: Brief,
     ending: Ending,
     buildRoom,
@@ -36,7 +36,6 @@ export const caseSeven: Case = {
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,
-        redLines: RED_LINES,
     },
     journal: {
         timeline: TIMELINE,
