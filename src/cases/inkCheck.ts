@@ -1,7 +1,8 @@
-// A dev-time check over every case's red ink. It can see three things: whether a room offers a
-// slot for the name and for each word, whether two slots sit on top of each other, and which
-// way each slot faces. It cannot see whether a slot is buried inside a solid: a room's parts
-// are merged vertex lists, so there is no box to test against. That one is a room-by-room read. The ink words are painted into the slots a
+// A dev-time check over every case's red ink. It asks four things: whether a room offers a slot
+// for the name and for each word, whether two slots sit on top of each other, which way each
+// slot faces, and whether a slot is painted inside something solid. The last one reads the
+// room's own `solids`: a room that declares none is a room where a buried word cannot be seen
+// by this check, and cases 7 and 8 should declare theirs as they are written. The ink words are painted into the slots a
 // room declares, so a room whose slots do not cover its words leaves words unreadable, and
 // a slot that faces into its own wall is a word nobody can ever see. Both are cheap to
 // measure and impossible to see in a screenshot when the case is still fresh.
@@ -10,7 +11,7 @@ import { CASES, getCase } from './index';
 
 export type InkProblem = {
     caseN: number;
-    kind: 'count' | 'facing';
+    kind: 'count' | 'facing' | 'buried';
     detail: string;
 };
 
@@ -46,6 +47,27 @@ export function checkInk(): InkProblem[] {
         // so the only thing this can honestly measure is which way a slot faces. A word that
         // faces into the room faces the place she stands; a word that faces its own wall turns
         // away from it. This works in every room, including the ones with no blockers.
+        // A word painted inside something solid can never be seen. The room says what is solid
+        // (a door leaf, a metal plate); a word on a wall sits on the wall's face, outside it.
+        const INSET = 0.01;
+        (room.solids || []).forEach((solid) => {
+            room.decals.forEach((s, i) => {
+                const buried =
+                    s.pos[0] > solid.min[0] + INSET &&
+                    s.pos[0] < solid.max[0] - INSET &&
+                    s.pos[1] > solid.min[1] + INSET &&
+                    s.pos[1] < solid.max[1] - INSET &&
+                    s.pos[2] > solid.min[2] + INSET &&
+                    s.pos[2] < solid.max[2] - INSET;
+                if (buried) {
+                    out.push({
+                        caseN: meta.n,
+                        kind: 'buried',
+                        detail: 'slot ' + i + ' at [' + s.pos.join(', ') + '] is inside a solid piece, so it can never be seen',
+                    });
+                }
+            });
+        });
         const inside = room.spawn.at;
         room.decals.forEach((s, i) => {
             const n = slotNormal(s.rotY);

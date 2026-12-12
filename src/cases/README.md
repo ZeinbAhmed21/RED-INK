@@ -29,9 +29,10 @@ imports. Nothing in a case imports another case.
 - `whispers.ts` is the one rule every case shares: how many pieces she has found decides
   which whisper line is due. The lines are the case's; the rule is not.
 - `inkCheck.ts` measures the red ink of every case: whether the room offers a slot for the
-  name and for each word, and whether each slot's face lands on the room or inside a wall.
-  It runs with `?ink=1` on the page, or in node, and it is the first thing to run after
-  changing a room's `decals`.
+  name and for each word, whether two slots sit on top of each other, which way each slot
+  faces, and whether a slot is painted inside something solid. The last one reads the room's
+  `solids`, so a room must declare its door leaves and plates there. It runs with `?ink=1` on
+  the page, or in node, and it is the first thing to run after changing a room's `decals`.
 
 ## What each case does differently
 

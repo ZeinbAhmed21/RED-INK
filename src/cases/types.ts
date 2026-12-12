@@ -29,6 +29,7 @@ export type Spot = {
 
 export type Question = { id: string; text: string; answer: string; needs?: string };
 
+
 export type Witness = {
     id: string;
     name: string;
