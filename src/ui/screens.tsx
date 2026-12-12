@@ -23,7 +23,6 @@ import { TitleContinue } from './TitleContinue';
 import { TitleProgress } from './TitleProgress';
 import { TitleFooter } from './TitleFooter';
 
-const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
 const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
 
 export function useReady() {
