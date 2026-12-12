@@ -52,6 +52,79 @@ function planeGeom(w: number, h: number): Geom {
 /** Where she may walk. The room declares the floor and the furniture it cannot be walked
  *  through; this decides what is standable, how close she may come to a piece, and the way
  *  round to whatever she tapped. It knows no room and no case, only a floor and obstacles. */
+/** The red ink: the words a case writes on its own walls, the quads that carry them and the
+ *  texture each word is painted into. It knows the slots a room offers and nothing else. */
+function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<string, WebGLTexture>) {
+    let words: string[] = [];
+    let quads: InkQuad[] = [];
+    const meshCache = new Map<string, Mesh>();
+
+function texture(text: string): WebGLTexture | null {
+    const key = 'ink:' + text;
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const c = tex.inkText(text);
+    const t = gl.createTexture();
+    if (!t) return null;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    cache.set(key, t);
+    return t;
+
+}
+
+function rebuild() {
+    quads = [];
+    
+    for (let i = 0; i < words.length && i < slots.length; i++) {
+        const text = words[i];
+        if (!text) continue;
+        const slot = slots[i];
+        const key = slot.w + 'x' + slot.h;
+        let mesh = meshCache.get(key);
+        if (!mesh) {
+            const m = upload(gl, planeGeom(slot.w, slot.h));
+            if (!m) continue;
+            meshCache.set(key, m);
+            mesh = m;
+        }
+        quads.push({
+            id: 'ink-' + i,
+            text,
+            mesh,
+            model: trs(slot.pos, slot.rotY),
+            center: slot.pos,
+            // the tap box follows the slot's own angle: a word on a side wall runs
+            // along z, so a box measured only in x would miss both its ends
+            half: [
+                (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
+                slot.h / 2,
+                (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
+            ],
+        });
+    }
+}
+
+    return {
+        quads: () => quads,
+        texture,
+        set(next: string[]) {
+            if (next.join('|') === words.join('|')) return;
+            words = next.slice();
+            rebuild();
+        },
+        dispose() {
+            for (const m of meshCache.values()) killMesh(m);
+            meshCache.clear();
+        },
+    };
+}
+
 function createNav(walk: { bounds: Footprint; obstacles: Obstacle[] }, radius: number) {
     const BOUND = walk.bounds;
     const obstacles = walk.obstacles;
@@ -309,30 +382,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     makeTex('grime', tex.glassGrime());
     makeTex('shadow', tex.contactShadow());
 
-    const inkTexture = (text: string): WebGLTexture | null => {
-        const key = 'ink:' + text;
-        const hit = texCache.get(key);
-        if (hit) return hit;
-        const c = tex.inkText(text);
-        const t = gl.createTexture();
-        if (!t) return null;
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        texCache.set(key, t);
-        return t;
-    };
+    // ---- ink ----
+    const ink = createInk(gl, room.decals, texCache);
 
     // ---- meshes ----
     const staticMeshes = room.parts.map((p) => ({ part: p, mesh: upload(gl, p.geom) }));
     const propMeshes = room.props.map((p) => ({ prop: p, mesh: upload(gl, p.part.geom) }));
     const mirrorMesh = upload(gl, room.mirror.geom);
     const shadowMesh = upload(gl, planeGeom(1, 1));
-    const inkMeshCache = new Map<string, Mesh>();
 
     // ---- mirror target ----
     const REFL_SIZE = 256;
@@ -388,8 +445,6 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let blendTo: Cam | null = null;
 
     let stage = 0;
-    let inkWords: string[] = [];
-    let inkQuads: InkQuad[] = [];
 
     // where she may walk, and the way round to what she tapped: the room declares the floor
     // and the furniture, and the search over it lives in createNav above
@@ -427,39 +482,6 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
         aspect = cssW / cssH;
         dirty = true;
-    }
-
-    // ---- ink ----
-    function rebuildInk() {
-        inkQuads = [];
-        const slots = room.decals;
-        for (let i = 0; i < inkWords.length && i < slots.length; i++) {
-            const text = inkWords[i];
-            if (!text) continue;
-            const slot = slots[i];
-            const key = slot.w + 'x' + slot.h;
-            let mesh = inkMeshCache.get(key);
-            if (!mesh) {
-                const m = upload(gl, planeGeom(slot.w, slot.h));
-                if (!m) continue;
-                inkMeshCache.set(key, m);
-                mesh = m;
-            }
-            inkQuads.push({
-                id: 'ink-' + i,
-                text,
-                mesh,
-                model: trs(slot.pos, slot.rotY),
-                center: slot.pos,
-                // the tap box follows the slot's own angle: a word on a side wall runs
-                // along z, so a box measured only in x would miss both its ends
-                half: [
-                    (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
-                    slot.h / 2,
-                    (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
-                ],
-            });
-        }
     }
 
     function propModel(prop: Prop): Mat4 {
@@ -530,6 +552,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
     function drawInk(p: Mat4, v: Mat4, camPos: Vec3) {
+        const inkQuads = ink.quads();
         if (!inkQuads.length) return;
         gl.useProgram(flat);
         gl.uniformMatrix4fv(F.proj, false, p);
@@ -542,7 +565,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
         for (const q of inkQuads) {
-            const t = inkTexture(q.text);
+            const t = ink.texture(q.text);
             gl.uniformMatrix4fv(F.model, false, q.model);
             bindTex(t || undefined);
             gl.bindVertexArray(q.mesh.vao);
@@ -970,7 +993,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
-        for (const q of inkQuads) {
+        for (const q of ink.quads()) {
             const t = hitBox(o, d, q.center, q.half);
             if (t !== null && t > blockT) continue;
             if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
@@ -1090,7 +1113,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             // the red ink is written on the glass, so a tap on the writing belongs to the thing
             // it is written on: the mirror has to open wherever it is touched. Reading the quad
             // list blind is also what threw when a tap landed on a word with nothing behind it.
-            const quad = inkQuads.filter((q) => q.id === best!.id)[0];
+            const quad = ink.quads().filter((q) => q.id === best!.id)[0];
             const host = quad
                 ? room.hots.filter(
                       (h) =>
@@ -1192,10 +1215,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             dirty = true;
         },
         setInk(words: string[]) {
-            const joined = words.join('|');
-            if (joined === inkWords.join('|')) return;
-            inkWords = words.slice();
-            rebuildInk();
+            ink.set(words);
             dirty = true;
         },
         setMirrorView(on: boolean) {
@@ -1242,7 +1262,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         eye: () => eyePos,
         project(id: string) {
             const hot = room.hots.filter((h) => h.id === id)[0];
-            const q = inkQuads.filter((i) => i.id === id)[0];
+            const q = ink.quads().filter((i) => i.id === id)[0];
             const c = hot ? hot.center : q ? q.center : null;
             if (!c) return null;
             const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
@@ -1282,8 +1302,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             for (const m of propMeshes) killMesh(m.mesh);
             killMesh(mirrorMesh);
             killMesh(shadowMesh);
-            for (const m of inkMeshCache.values()) killMesh(m);
-            inkMeshCache.clear();
+            ink.dispose();
             for (const t of texCache.values()) gl.deleteTexture(t);
             texCache.clear();
             gl.deleteTexture(reflTex);
