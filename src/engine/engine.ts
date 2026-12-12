@@ -81,6 +81,14 @@ const FOV = 68 * (Math.PI / 180);
 /** A glass takes in more of the room than her own eyes do: the view from the mirror is the
  *  wide one, which is also what lets it hold the counter wall and the card on it. */
 const FOV_MIRROR = 94 * (Math.PI / 180);
+
+/** A phone is taller than it is wide. On a tall screen the vertical field of view opens up so
+ *  the room keeps its width, instead of the sides being cropped away by the shape of the glass. */
+const fovFor = (aspect: number) => {
+    const across = 0.95; // radians of the room's width we want on the screen
+    if (aspect >= 0.95) return FOV;
+    return Math.min(2 * Math.atan(Math.tan(across / 2) / aspect), 2.2);
+};
 const EYE_H = 1.58;
 const SPEED = 1.15;
 
@@ -514,6 +522,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     makeTex('fabric', tex.fabric());
     makeTex('metal', tex.darkMetal());
     makeTex('paper', tex.paper());
+    makeTex('news', tex.news());
+    makeTex('light', tex.lightPatch());
     // a baked character brings its own painted picture, as a data URL in the bundle
     for (const [key, url] of modelTextures()) {
         const img = new Image();
@@ -626,7 +636,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             canvas.width = w;
             canvas.height = h;
         }
-        proj = perspective(FOV, cssW / cssH, 0.05, 40);
+        proj = perspective(fovFor(cssW / cssH), cssW / cssH, 0.05, 40);
         aspect = cssW / cssH;
         dirty = true;
     }
@@ -676,7 +686,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.spillColor, spillOn && spill ? spill.color : [0, 0, 0]);
         gl.uniform1f(L.spillRange, spill ? spill.range : 1);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
-        gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
+        const winMul = (room.win ?? 1) * winK;
+        gl.uniform3f(L.winColor, 0.7 * winMul, 0.82 * winMul, 1.05 * winMul);
         const key = room.key;
         gl.uniform3fv(L.keyPos, key ? key.pos : [0, -50, 0]);
         gl.uniform3fv(L.keyColor, key ? mulS(key.color, lampK) : [0, 0, 0]);
@@ -703,6 +714,35 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (p.prop.shownFrom !== undefined && stage < p.prop.shownFrom) continue;
             drawPart(p.prop.part, p.mesh, propModel(p.prop));
         }
+    }
+
+    /** Light that is drawn, not computed: the shape a window throws across a floor and a wall.
+     *  It adds itself to what is already there, so it can only ever brighten. */
+    function drawLightPatches(p: Mat4, v: Mat4, camPos: Vec3) {
+        const patches = propMeshes.filter((m) => m.prop.part.emissive);
+        if (!patches.length) return;
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0, 0, 0]);
+        gl.uniform1f(F.alpha, 1);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.depthMask(false);
+        const culled = gl.isEnabled(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);
+        for (const m of patches) {
+            if (m.prop.shownFrom !== undefined && stage < m.prop.shownFrom) continue;
+            gl.uniformMatrix4fv(F.model, false, propModel(m.prop));
+            gl.uniform3fv(F.tint, m.prop.part.tint);
+            bindTex(texCache.get(m.prop.part.tex));
+            gl.bindVertexArray(m.mesh.vao);
+            gl.drawElements(gl.TRIANGLES, m.mesh.count, m.mesh.itype, 0);
+        }
+        if (culled) gl.enable(gl.CULL_FACE);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
     }
 
     function drawInk(p: Mat4, v: Mat4, camPos: Vec3) {

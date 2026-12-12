@@ -1,7 +1,20 @@
 import type { Geom } from './gl';
 import type { Vec3 } from './math';
 
-export type TexKey = 'plaster' | 'floor' | 'wood' | 'brass' | 'fabric' | 'metal' | 'paper' | 'night' | 'grime' | 'shadow' | 'ink';
+export type TexKey =
+    | 'plaster'
+    | 'floor'
+    | 'wood'
+    | 'brass'
+    | 'fabric'
+    | 'metal'
+    | 'paper'
+    | 'night'
+    | 'grime'
+    | 'shadow'
+    | 'ink'
+    | 'news'
+    | 'light';
 
 export type Part = {
     geom: Geom;
@@ -9,6 +22,9 @@ export type Part = {
     tint: Vec3;
     shine?: number;
     model?: Float32Array;
+    /** light that is drawn rather than computed: it adds itself to the room instead of being
+     *  lit by it, the way a window's shape lies across a floor */
+    emissive?: boolean;
 };
 
 export type Hot = {
@@ -70,6 +86,8 @@ export type Room = {
     key?: { pos: Vec3; dir: Vec3; color: Vec3; range: number; cone?: number };
     /** how much of the room's flat ambient to keep: 1 is the whole of it */
     amb?: number;
+    /** how much of the window's light to keep: 1 is the whole of it */
+    win?: number;
     /** a second light that is dark until the place changes: the safelight in the darkroom */
     safelight?: { pos: Vec3; color: Vec3; range: number };
     /** the same light seen from the other side of the door: it sits in the opening and lies on
