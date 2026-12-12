@@ -9,6 +9,10 @@ type Props = {
     groups: CaseJournal['evidenceGroups'];
     /** what she has looked at so far */
     seen: string[];
+    /** how many times she has opened each spot */
+    looks: Record<string, number>;
+    /** who she has heard out */
+    asked: Record<string, string[]>;
     /** which piece is unfolded, if any */
     open: string | null;
     onToggle: (id: string) => void;
@@ -16,8 +20,20 @@ type Props = {
 
 const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
 
+/** The same rule the room uses: a note's second reading, once its own condition is met. */
+function secondReading(
+    spot: { id: string; noteAfter?: string; afterWitness?: string },
+    looks: Record<string, number>,
+    asked: Record<string, string[]>,
+): string | null {
+    if (!spot.noteAfter) return null;
+    const heard = spot.afterWitness ? (asked[spot.afterWitness] || []).length > 0 : false;
+    const again = (looks[spot.id] || 0) >= 2;
+    return heard || again ? spot.noteAfter : null;
+}
+
 /** What she has found in the room, folded into the groups the case gives it. */
-export function JournalEvidence({ caseFile, groups, seen, open, onToggle }: Props) {
+export function JournalEvidence({ caseFile, groups, seen, looks, asked, open, onToggle }: Props) {
     const found = caseFile.data.spots.filter((s) => seen.indexOf(s.id) >= 0);
     return (
         <Group label={`${found.length} من ${caseFile.data.spots.length} حاجة`} heading="الأدلة">
@@ -47,6 +63,9 @@ export function JournalEvidence({ caseFile, groups, seen, open, onToggle }: Prop
                                             <span className="ri-ev-mark">{isOpen ? '−' : '+'}</span>
                                         </button>
                                         {isOpen ? <p className="ri-body ri-ev-body">{spot.note}</p> : null}
+                                        {isOpen && secondReading(spot, looks, asked) ? (
+                                            <p className="ri-body ri-ev-body">{secondReading(spot, looks, asked)}</p>
+                                        ) : null}
                                     </div>
                                 );
                             })}

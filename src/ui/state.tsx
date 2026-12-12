@@ -20,6 +20,8 @@ export type CaseSave = {
     gap: boolean;
     /** she has walked into this case before: the room is not new to her any more */
     entered?: boolean;
+    /** how many times she has opened each spot: a second look is what a second reading waits for */
+    looks?: Record<string, number>;
 };
 
 /** What the save holds: the settings, and one case's progress per case number. */

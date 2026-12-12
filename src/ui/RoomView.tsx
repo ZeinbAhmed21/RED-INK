@@ -25,6 +25,10 @@ type Props = {
     onSeen: (id: string) => void;
     /** who she has heard out: a spot can say more once one of them has spoken */
     asked: Record<string, string[]>;
+    /** how many times she has opened each spot, kept in the save so the book can read it too */
+    looks: Record<string, number>;
+    /** one more look at a spot */
+    onLook: (id: string) => void;
     /** she has been in this room before: no first walk, no door coming up */
     entered: boolean;
     onEnter: () => void;
@@ -49,15 +53,15 @@ export function RoomView(props: Props) {
     // the glass is the hot the case names, and 'mirror' only as the default: a room whose
     // glass is called something else used to be a room where the glass did not open
     const glassId = c.mirrorSpot || 'mirror';
-    // How many times she has opened each spot this visit. A note can have a second reading:
-    // the case may tie it to a witness who has spoken, and case 6 ties it to a second look.
-    const looks = useRef<Record<string, number>>({});
-    const noteText = (sp: Spot): string => {
+    // A note can have a second reading: the case may tie it to a witness who has spoken, and
+    // case 6 ties it to a second look. The first note stays: what she saw the first time is
+    // not taken away by what she sees the second.
+    const secondReading = (sp: Spot): string | null => {
         const after = sp.noteAfter;
-        if (!after) return sp.note;
+        if (!after) return null;
         const heard = sp.afterWitness ? (props.asked[sp.afterWitness] || []).length > 0 : false;
-        const again = (looks.current[sp.id] || 0) >= 2;
-        return heard || again ? after : sp.note;
+        const again = (props.looks[sp.id] || 0) >= 2;
+        return heard || again ? after : null;
     };
     const scroll = useScrollMemory(wrapRef);
 
@@ -78,7 +82,7 @@ export function RoomView(props: Props) {
                 play('keyWall');
             }
             engineRef.current?.setMove(0, 0);
-            looks.current[id] = (looks.current[id] || 0) + 1;
+            if (id.indexOf('ink-') !== 0) propsRef.current.onLook(id);
             sheet.open(id);
             // the mark is not a note like the others: it is written in front of her
             play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
@@ -134,7 +138,8 @@ export function RoomView(props: Props) {
                 {sheet.note ? (
                     <RoomSheet
                         spot={sheet.spot}
-                        noteText={sheet.spot ? noteText(sheet.spot) : ''}
+                        noteText={sheet.spot ? sheet.spot.note : ''}
+                        noteAfter={sheet.spot ? secondReading(sheet.spot) : null}
                         inkIndex={sheet.inkIndex}
                         inkWord={sheet.inkWord}
                         noNote={sheet.noNote}

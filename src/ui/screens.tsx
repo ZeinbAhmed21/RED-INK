@@ -279,6 +279,14 @@ export function RoomScreen() {
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
                     asked={save.asked}
+                    looks={save.looks || {}}
+                    onLook={(id: string) =>
+                        patch((prev) => {
+                            const looks = { ...(prev.looks || {}) };
+                            looks[id] = (looks[id] || 0) + 1;
+                            return { looks };
+                        })
+                    }
                     entered={save.entered === true}
                     onEnter={() => patch({ entered: true })}
                     onFps={showFps ? setFps : undefined}
@@ -433,6 +441,8 @@ export function Journal() {
                         caseFile={c}
                         groups={c.journal.evidenceGroups}
                         seen={save.seen}
+                        looks={save.looks || {}}
+                        asked={save.asked}
                         open={book.open}
                         onToggle={book.toggle}
                     />
