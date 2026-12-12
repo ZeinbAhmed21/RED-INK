@@ -550,7 +550,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.find((p) => p.right)?.text.split('،')[0] ?? '') + '.'}</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '') + '.'}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (

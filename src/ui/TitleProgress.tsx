@@ -7,12 +7,10 @@ import { doneFn, useGame } from './state';
 /** Every case as one frame of the strip, and what the whole strip adds up to. */
 export function TitleProgress() {
     const { cases, cleared } = useGame();
-    const doneCount = CASES.filter((c) => {
-        const cs = cases[c.n];
-        return Boolean(cs && cs.closed);
-    }).length;
-    const openCount = CASES.filter((c) => c.open).length;
+    // the same rule the doors use: closed now, or closed at least once
     const closed = doneFn(cases, cleared);
+    const doneCount = CASES.filter((c) => closed(c.n)).length;
+    const openCount = CASES.filter((c) => c.open).length;
     return (
         <section className="ri-progress">
             <p className="ri-group-label">التحقيق</p>
@@ -22,7 +20,7 @@ export function TitleProgress() {
                     const inReach = c.open && reachable(c.n, closed);
                     const st = !c.open
                         ? 'is-locked'
-                        : cs && cs.closed
+                        : closed(c.n)
                           ? 'is-done'
                           : !inReach
                             ? 'is-shut'
