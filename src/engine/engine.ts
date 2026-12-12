@@ -1100,9 +1100,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // tap meant everywhere: a walked round went from no walks to fifty and from 79 s to 192 s,
     // because taps that used to refuse or open started walking to something across the room.
     const THUMB_PX = () => Math.max(16, Math.min(30, Math.round(cssH / 22)));
-    // How far the middle of a hotspot sits from the tap, in screen pixels. A prop in front of it
-    // does not change this: the backdrop standing in front of the hook hides its body, not its
-    // middle, and her thumb is on the hook's middle.
+    // How far the middle of a hotspot sits from the tap, in screen pixels: the hotspot's own
+    // middle, projected where it lands on the canvas, measured to the finger. It used to be
+    // measured from the middle of the screen, which made a hotspot anywhere near the middle win
+    // every tap in the room. A prop in front of it does not change this: the backdrop standing in
+    // front of the hook hides its body, not its middle, and her thumb is on the hook's middle.
     function projPx(cx: number, cy: number, id: string): number {
         const rect = canvas.getBoundingClientRect();
         const f = forward(yaw, pitch);
@@ -1121,7 +1123,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (z <= 0.05) return Infinity;
             const nx = dot(dir, r) / (z * tanY * aspect);
             const ny = dot(dir, u) / (z * tanY);
-            return Math.hypot((nx * rect.width) / 2, (ny * rect.height) / 2);
+            // where the middle actually lands on the canvas, flipped the way the glass flips it
+            const sx = (mirrorView ? 1 - (nx + 1) / 2 : (nx + 1) / 2) * rect.width;
+            const sy = ((1 - ny) / 2) * rect.height;
+            return Math.hypot(cx - sx, cy - sy);
         }
         return Infinity;
     }
