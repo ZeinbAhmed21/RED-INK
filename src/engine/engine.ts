@@ -1033,13 +1033,17 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 if (bt !== null && bt < blockT) blockT = bt;
             }
         }
+        // The tighter box wins only while it is roughly where the finger is. A small box that
+        // overlaps a big one on screen but stands a stride behind it is not what she aimed at:
+        // the window was being lost to the photo beside it because the photo's box is smaller.
+        const NEAR_ENOUGH_M = 0.2;
         const tighter = (t: number | null, half: Vec3) => {
             if (t === null) return false;
+            if (!best) return true;
             const v = half[0] * half[1] * half[2];
-            if (!best || v < best.v || (v === best.v && t < best.t)) {
-                return true;
-            }
-            return false;
+            if (t > best.t + NEAR_ENOUGH_M) return false;
+            if (v < best.v) return true;
+            return v === best.v && t < best.t;
         };
         for (const h of room.hots) {
             if (h.onlyMirror && !mirrorView) continue;
@@ -1055,9 +1059,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (!best || t <= best.t + 0.02) best = { id: q.id, t, v: q.half[0] * q.half[1] * q.half[2] };
         }
         // A word is painted on the face of something, so it sits a few centimetres behind that
-        // thing's own box: a tap that lands on the writing is a tap on the writing, unless the
-        // thing it is painted on is the glass, which is a way of standing rather than a note.
-        if (inkHit && best && best.id !== opts.glassHot && inkHit.t - best.t <= 0.12) {
+        // thing's own box: a tap that lands on the writing is a tap on the writing. That includes
+        // the glass: the name written on it is the one thing in the room she has to be able to
+        // read, and refusing it there made the glass a dead end in five rooms.
+        if (inkHit && best && inkHit.t - best.t <= 0.12) {
             return { id: inkHit.id, t: inkHit.t };
         }
         return best ? { id: best.id, t: best.t } : null;
@@ -1100,9 +1105,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // tap meant everywhere: a walked round went from no walks to fifty and from 79 s to 192 s,
     // because taps that used to refuse or open started walking to something across the room.
     const THUMB_PX = () => Math.max(16, Math.min(30, Math.round(cssH / 22)));
-    // How far the middle of a hotspot sits from the tap, in screen pixels. A prop in front of it
-    // does not change this: the backdrop standing in front of the hook hides its body, not its
-    // middle, and her thumb is on the hook's middle.
+    // How far the middle of a hotspot sits from the tap, in screen pixels: the hotspot's own
+    // middle, projected where it lands on the canvas, measured to the finger. It used to be
+    // measured from the middle of the screen, which made a hotspot anywhere near the middle win
+    // every tap in the room. A prop in front of it does not change this: the backdrop standing in
+    // front of the hook hides its body, not its middle, and her thumb is on the hook's middle.
     function projPx(cx: number, cy: number, id: string): number {
         const rect = canvas.getBoundingClientRect();
         const f = forward(yaw, pitch);
@@ -1121,7 +1128,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (z <= 0.05) return Infinity;
             const nx = dot(dir, r) / (z * tanY * aspect);
             const ny = dot(dir, u) / (z * tanY);
-            return Math.hypot((nx * rect.width) / 2, (ny * rect.height) / 2);
+            // where the middle actually lands on the canvas, flipped the way the glass flips it
+            const sx = (mirrorView ? 1 - (nx + 1) / 2 : (nx + 1) / 2) * rect.width;
+            const sy = ((1 - ny) / 2) * rect.height;
+            return Math.hypot(cx - sx, cy - sy);
         }
         return Infinity;
     }
@@ -1160,7 +1170,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // wins and nothing is substituted. If it is not, the nearest middle inside the radius wins:
         // the hook is what she aimed at, and the roll in front of it is scenery.
         const radius = THUMB_PX();
-        const near = thumbPick(cx, cy, radius);
+        // A word on the wall is a small, exact target: once the ray has hit the writing, the
+        // thumb's reach must not hand the tap to the thing it is painted on.
+        const onWriting = Boolean(best && best.id.indexOf('ink-') === 0);
+        const near = onWriting ? null : thumbPick(cx, cy, radius);
         if (near && (!best || near.id !== best.id)) {
             const bestPx = best ? projPx(cx, cy, best.id) : Infinity;
             if (!best || bestPx > radius) best = { id: near.id, t: near.t };
@@ -1172,28 +1185,19 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             return;
         }
         if (best) {
-            // the red ink is written on the glass, so a tap on the writing belongs to the thing
-            // it is written on: the mirror has to open wherever it is touched. Reading the quad
-            // list blind is also what threw when a tap landed on a word with nothing behind it.
-            const quad = ink.quads().filter((q) => q.id === best!.id)[0];
-            const host = quad
-                ? room.hots.filter(
-                      (h) =>
-                          Math.abs(quad.center[0] - h.center[0]) <= h.half[0] + 0.5 &&
-                          Math.abs(quad.center[1] - h.center[1]) <= h.half[1] + 0.5 &&
-                          Math.abs(quad.center[2] - h.center[2]) <= h.half[2] + 0.5,
-                  )[0]
-                : undefined;
-            const hot = room.hots.filter((h) => h.id === best!.id)[0] || host;
-            const target = hot ? hot.center : quad ? quad.center : null;
+            const hot = room.hots.find((h) => h.id === best!.id);
+            if (best.id.startsWith('ink-')) {
+                opts.onPick(best.id);
+                return;
+            }
+            const target = hot?.center;
             if (!target) {
                 refuse('nothing');
                 return;
             }
             const dist = len(sub(target, eyePos));
             if (dist < 2.0) {
-                if (hot) openInspect(hot.id);
-                else opts.onPick(best.id);
+                openInspect(best.id);
             } else {
                 const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);
                 const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
@@ -1208,7 +1212,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 }
                 walkPath = way.slice(1);
                 walkTo = way[0];
-                pendingPick = hot ? hot.id : null;
+                pendingPick = best.id;
                 walkBest = Infinity;
                 walkStall = 0;
             }

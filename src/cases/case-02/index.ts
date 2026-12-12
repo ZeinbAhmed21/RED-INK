@@ -1,6 +1,6 @@
 // Case 2: the shop whose clock runs ahead. Its room, its papers and its people, in one folder.
 
-import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -35,7 +35,6 @@ export const caseTwo: Case = {
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,
-        redLines: RED_LINES,
     },
     journal: {
         timeline: TIMELINE,

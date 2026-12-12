@@ -1,3 +1,4 @@
+import { ar } from './num';
 import React from '../vendor/react';
 import { Group } from './kit';
 import { play } from '../audio';
@@ -15,6 +16,7 @@ type Props = {
     asked: Record<string, string[]>;
     /** which piece is unfolded, if any */
     open: string | null;
+    roomWord: string;
     onToggle: (id: string) => void;
 };
 
@@ -33,10 +35,10 @@ function secondReading(
 }
 
 /** What she has found in the room, folded into the groups the case gives it. */
-export function JournalEvidence({ caseFile, groups, seen, looks, asked, open, onToggle }: Props) {
+export function JournalEvidence({ caseFile, groups, seen, looks, asked, open, onToggle, roomWord }: Props) {
     const found = caseFile.data.spots.filter((s) => seen.indexOf(s.id) >= 0);
     return (
-        <Group label={`${found.length} من ${caseFile.data.spots.length} حاجة`} heading="الأدلة">
+        <Group label={`${ar(found.length)} من ${ar(caseFile.data.spots.length)} حاجة`} heading="الأدلة">
             {groups.map((g) => {
                 const items = g.spots.filter((id) => seen.indexOf(id) >= 0);
                 if (!items.length) return null;
@@ -73,7 +75,9 @@ export function JournalEvidence({ caseFile, groups, seen, looks, asked, open, on
                     </div>
                 );
             })}
-            {!found.length ? <p className="ri-hint">لسه ما بصيتيش على حاجة. ارجعي للأوضة ودوسي على الحاجات.</p> : null}
+            {!found.length ? (
+                <p className="ri-hint">{'لسه ما بصيتيش على حاجة. ارجعي لـ' + roomWord + ' ودوسي على الحاجات.'}</p>
+            ) : null}
         </Group>
     );
 }

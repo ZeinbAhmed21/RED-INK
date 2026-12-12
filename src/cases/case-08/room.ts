@@ -185,8 +185,8 @@ export function buildRoom(): Room {
                 { x0: 0.55, z0: 0.05, x1: 1.3, z1: 1.35, clear: 0.15 }, // the man on the floor
             ],
         },
-        // she comes in at the flat door and stands in the dark
-        spawn: { at: [0, -1.35], yaw: 0, pitch: -0.05 },
+        // she comes in at the flat door and stands in the dark, facing into the flat
+        spawn: { at: [0, -1.3], yaw: Math.PI, pitch: -0.05 },
         lamp: { pos: [0, 2.55, 0], dir: [0, -1, 0] },
         // one weak bulb, and the courtyard's own light lying in the balcony opening
         spill: { pos: [0.9, 0.5, S + 0.25], color: [0.8, 0.78, 0.7], range: 2.2 },

@@ -11,6 +11,8 @@ import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
 import { useJournal } from './useJournal';
+import { waitFor, waitInRoom } from './JournalConclusion';
+import { ar } from './num';
 import { JournalTabs } from './JournalTabs';
 import { JournalEvidence } from './JournalEvidence';
 import { JournalWitnesses } from './JournalWitnesses';
@@ -45,10 +47,6 @@ export function useReady() {
     };
 }
 
-export function placeFor(c: Case): string {
-    return 'لل' + c.placeName.replace(/^ال/, '');
-}
-
 export function inkFor(c: Case, closed: boolean, wrongs: number): string[] {
     const words = c.data.words.slice(0, Math.min(wrongs, c.data.words.length));
     return closed ? [c.data.victim].concat(words) : [''].concat(words);
@@ -75,7 +73,7 @@ export function CaseGate({ children }: { children?: React.ReactNode }) {
     const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
     const closedFn = doneFn(cases, cleared);
-    if (!meta || !meta.open || !reachable(n, closedFn)) return <Locked n={n} />;
+    if (!meta || !meta.open || !getCase(n) || !reachable(n, closedFn)) return <Locked n={n} />;
     return children as React.ReactElement;
 }
 
@@ -92,7 +90,7 @@ function Locked({ n }: { n: number }) {
                     <p className="ri-lead">القضية دي لسه مقفولة.</p>
                     {prevTitle ? (
                         <p className="ri-body">
-                            بتتفتح لما تقفلي القضية اللي قبلها: {prevN} - {prevTitle}.
+                            بتتفتح لما تقفلي القضية اللي قبلها: {ar(prevN!)} - {prevTitle}.
                         </p>
                     ) : (
                         <p className="ri-body">بتتفتح لما تخلصي اللي قبلها.</p>
@@ -157,7 +155,7 @@ export function Cases() {
                                       : 'ri-case';
                             return (
                                 <div key={c.n} className={rowClass}>
-                                    <span className="ri-case-n">{c.n}</span>
+                                    <span className="ri-case-n">{ar(c.n)}</span>
                                     <span className="ri-case-body">
                                         <span className="ri-case-title">{c.title}</span>
                                         <span className="ri-case-state">
@@ -165,7 +163,7 @@ export function Cases() {
                                         </span>
                                         {inReach && meta ? (
                                             <span className="ri-case-meta">
-                                                {seen} من {spots} مكان · {asked} من {wit} شاهد
+                                                {ar(seen)} من {ar(spots)} مكان · {ar(asked)} من {ar(wit)} شاهد
                                             </span>
                                         ) : null}
                                         {c.open && !inReach && prevTitle ? <span className="ri-case-meta">{prevTitle}</span> : null}
@@ -289,12 +287,12 @@ export function RoomScreen() {
                 <div className="ri-bar">
                     <div className="ri-count">
                         <span>
-                            بصيتي على {spotsSeen(c, save.seen)} من {SPOTS.length}
+                            بصيتي على {ar(spotsSeen(c, save.seen))} من {ar(SPOTS.length)}
                         </span>
                         <span>
-                            كلمتي {done} من {WITNESSES.length}
+                            كلمتي {ar(done)} من {ar(WITNESSES.length)}
                         </span>
-                        {save.visits > 1 ? <span>زيارة رقم {save.visits} {placeFor(c)}</span> : null}
+                        {save.visits > 1 ? <span>زيارة رقم {ar(save.visits)} في {c.placeName}</span> : null}
                     </div>
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
@@ -347,7 +345,7 @@ export function People() {
                                     <span className="ri-person-name">{w.name}</span>
                                     <span className="ri-person-role">{w.role}</span>
                                     <span className="ri-person-count">
-                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
+                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${ar(n)} من ${ar(w.questions.length)}`}
                                     </span>
                                 </Link>
                             );
@@ -404,7 +402,7 @@ export function Talk() {
                             ارجعي للناس
                         </Link>
                         <Link className="file-button" data-variant="ghost" to={cp('room')} onClick={() => play('click')}>
-                            {'ارجعي ' + placeFor(c)}
+                            {c.returnLabel}
                         </Link>
                     </div>
                 </Group>
@@ -440,6 +438,7 @@ export function Journal() {
                         asked={save.asked}
                         open={book.open}
                         onToggle={book.toggle}
+                        roomWord={c.roomWord}
                     />
                 ) : null}
 
@@ -478,23 +477,30 @@ export function Accuse() {
         WITNESSES.filter((w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] }, save)))
             .map((w) => w.name)
             .join(' و') || 'الناس';
+    // what is still missing, said the way the book says it: a wall she has not looked at is not
+    // a person she has not talked to
+    const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
+    const inRoom = waitInRoom(missing);
 
     if (save.closed) return <Closed />;
 
     // the flat does not close on a guess: the two things that place him have to be heard first
-    if (BEFORE_ACCUSE.filter((n) => !needMet(n, save)).length) {
+    if (missing.length) {
         return (
             <FileCard lang="ar" dir="rtl">
                 <div className="ri-ar">
                     <Bar back={cp('room')} title="الاستنتاج" />
                     <Group label="الخطوة الأولى" heading>
                         <p className="ri-question">لسه مش وقته.</p>
-                        <p className="ri-body">
-                            لسه محتاجة تسمعي {leftNames}. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
-                        </p>
+                        <p className="ri-body">{waitFor(missing, leftNames, c.roomWord)}</p>
                         <div className="ri-actions">
-                            <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
-                                ارجعي للناس
+                            <Link
+                                className="file-button"
+                                data-variant="secondary"
+                                to={inRoom ? cp('room') : cp('people')}
+                                onClick={() => play('click')}
+                            >
+                                {inRoom ? 'ارجعي ' + c.roomWord : 'ارجعي للناس'}
                             </Link>
                             <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
                                 دفتر القضية
@@ -545,7 +551,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '') + '.'}</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '')}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (
@@ -580,7 +586,7 @@ export function Accuse() {
                     ) : null}
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('room')} onClick={() => play('click')}>
-                            {'ارجعي ' + placeFor(c)}
+                            {c.returnLabel}
                         </Link>
                     </div>
                 </Group>
@@ -703,7 +709,7 @@ export function Settings() {
                                             play('click');
                                         }}
                                     >
-                                        أيوه، ابدأي {c.n} من الأول
+                                        أيوه، ابدأي {ar(c.n)} من الأول
                                     </button>
                                     <button
                                         type="button"
@@ -722,7 +728,7 @@ export function Settings() {
                                     data-variant="secondary"
                                     onClick={() => setAskN(c.n)}
                                 >
-                                    ابدأي القضية {c.n} من الأول
+                                    ابدأي القضية {ar(c.n)} من الأول
                                 </button>
                             ),
                         )}

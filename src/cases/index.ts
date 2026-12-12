@@ -6,6 +6,8 @@ import { caseThree } from './case-03';
 import { caseFour } from './case-04';
 import { caseFive } from './case-05';
 import { caseSix } from './case-06';
+import { caseSeven } from './case-07';
+import { caseEight } from './case-08';
 import type { Case, CaseMeta } from './types';
 
 export const CASES: CaseMeta[] = [
@@ -15,13 +17,13 @@ export const CASES: CaseMeta[] = [
     { n: 4, title: 'الدش اللي اشتغل في ساعة مفيش مياه', open: true },
     { n: 5, title: 'الاعتراف اللي كان كدب', open: true },
     { n: 6, title: 'الجنازة اللي اتعملت مرتين', open: true },
-    { n: 7, title: 'الكرسي الناقص', open: false },
-    { n: 8, title: 'الشاهدة العمياء', open: false },
+    { n: 7, title: 'الكرسي الناقص', open: true },
+    { n: 8, title: 'الشاهدة العمياء', open: true },
 ];
 
 /** The order the doors open in. A case is reachable only once every case before it is closed.
- *  Cases 7 and 8 are not in the chain yet: their place is still hers to decide. */
-export const CHAIN = [1, 2, 3, 4, 5, 6];
+ *  All eight are in it now: the last door is the one the whole story has been walking towards. */
+export const CHAIN = [1, 2, 3, 4, 5, 6, 8, 7];
 
 /** Whether a case can be walked into, given which cases are closed. */
 export function reachable(n: number, closed: (m: number) => boolean): boolean {
@@ -49,7 +51,7 @@ export function before(n: number): number | null {
     return i > 0 ? CHAIN[i - 1] : null;
 }
 
-const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo, 3: caseThree, 4: caseFour, 5: caseFive, 6: caseSix };
+const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo, 3: caseThree, 4: caseFour, 5: caseFive, 6: caseSix, 7: caseSeven, 8: caseEight };
 
 export function getCase(n: number): Case | null {
     return BUILT[n] || null;

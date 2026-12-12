@@ -1,7 +1,7 @@
 // Case 5: the workshop where a man confessed to a killing the room says never happened that way.
 // Its room, its papers and its people.
 
-import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -24,7 +24,7 @@ export const caseFive: Case = {
     whisperFor: (found: number) => whisperFor(WHISPERS, found),
     whoLabel: 'اللي عندهم كلام',
     whoHint: 'تلاتة عندهم كلام. اسأليهم، وقارني اللي بيقولوه.',
-    ask: 'مين اللي قتل سيد القلعاوي، وإيه الحاجة الواحدة اللي تثبت إنه هو؟',
+    ask: 'مين اللي قتل سيد القلعاوي؟',
     brief: Brief,
     ending: Ending,
     buildRoom,
@@ -37,7 +37,6 @@ export const caseFive: Case = {
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,
-        redLines: RED_LINES,
     },
     journal: {
         timeline: TIMELINE,

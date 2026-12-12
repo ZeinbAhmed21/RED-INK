@@ -1,7 +1,7 @@
 // Case 4: the flat where a shower ran while the building had no water. Its room, its papers and
 // its people.
 
-import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, RED_LINES, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
+import { BEFORE_ACCUSE, EVIDENCE, EXTRA, PEOPLE, SPOTS, VICTIM, WITNESSES, WORDS } from './data';
 import { EVIDENCE_GROUPS, QUESTIONS, SUSPECTS, TIMELINE, WHISPERS } from './journal';
 import { Brief } from './brief';
 import { Ending } from './ending';
@@ -37,7 +37,6 @@ export const caseFour: Case = {
         witnesses: WITNESSES,
         people: PEOPLE,
         evidence: EVIDENCE,
-        redLines: RED_LINES,
     },
     journal: {
         timeline: TIMELINE,

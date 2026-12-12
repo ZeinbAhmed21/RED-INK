@@ -1,4 +1,4 @@
-import React, { useRef } from '../vendor/react';
+import React, { useRef, useState } from '../vendor/react';
 import { play } from '../audio';
 import { useCase } from './case';
 import { RoomStage } from './RoomStage';
@@ -65,6 +65,10 @@ export function RoomView(props: Props) {
         return heard || again ? after : null;
     };
     const scroll = useScrollMemory(wrapRef);
+    // A case can be read by ear as well as by eye. The switch is only there for a case that has
+    // written down what its things sound like, so a room with nothing to hear has no switch.
+    const sounds = c.data.sounds || null;
+    const [listening, setListening] = useState(false);
 
     const { engineRef, failed } = useRoomEngine({
         canvasRef,
@@ -132,6 +136,21 @@ export function RoomView(props: Props) {
                     />
                 )}
 
+                {sounds && !sheet.note && !sheet.mirrorMode ? (
+                    <button
+                        type="button"
+                        className="ri-listen"
+                        data-on={listening ? '1' : '0'}
+                        aria-pressed={listening}
+                        onClick={() => {
+                            setListening((v) => !v);
+                            play('click');
+                        }}
+                    >
+                        {listening ? 'بتسمعي' : 'اسمعي'}
+                    </button>
+                ) : null}
+
                 <RoomTopline
                     mirrorMode={sheet.mirrorMode}
                     note={sheet.note}
@@ -145,6 +164,7 @@ export function RoomView(props: Props) {
                         spot={sheet.spot}
                         noteText={sheet.spot ? sheet.spot.note : ''}
                         noteAfter={sheet.spot ? secondReading(sheet.spot) : null}
+                        sound={listening && sheet.spot && sounds ? sounds[sheet.spot.id] || null : null}
                         inkIndex={sheet.inkIndex}
                         inkWord={sheet.inkWord}
                         noNote={sheet.noNote}

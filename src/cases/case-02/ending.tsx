@@ -46,7 +46,7 @@ export function Ending({ closed }: { closed: boolean }) {
                 <p className="ri-question">
                     الحبر الأحمر لسه بيكتب أسماء الناس في المدينة دي. والمرة الجاية، الخط هيكون على حيطة تالتة.
                 </p>
-                <EndingActions backTo={cp('room')} backLabel="ارجعي للمحل وشوفي الدرج" />
+                <EndingActions backTo={cp('room')} backLabel="ارجعي للمحل" />
             </Group>
             <p className="ri-hint">{closed ? 'الملف اتقفل. تقدري ترجعي للمحل في أي وقت.' : ''}</p>
         </>

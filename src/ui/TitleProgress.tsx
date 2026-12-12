@@ -3,6 +3,7 @@ import { CASES, reachable } from '../cases';
 import { Link } from './router';
 import { play } from '../audio';
 import { doneFn, useGame } from './state';
+import { ar } from './num';
 
 /** Every case as one frame of the strip, and what the whole strip adds up to. */
 export function TitleProgress() {
@@ -41,7 +42,7 @@ export function TitleProgress() {
                               : 'جديدة';
                     const inner = (
                         <span className="ri-frame-in">
-                            <span className="ri-frame-n">{c.n}</span>
+                            <span className="ri-frame-n">{ar(c.n)}</span>
                             <span className="ri-frame-photo" />
                             <span className="ri-frame-st">{label}</span>
                         </span>
@@ -69,7 +70,7 @@ export function TitleProgress() {
                 })}
             </div>
             <p className="ri-hint">
-                {doneCount} قضايا اتقفلت · {openCount - doneCount} لسه مفتوحة · {CASES.length - openCount} بيتكتبوا
+                {ar(doneCount)} قضايا اتقفلت · {ar(openCount - doneCount)} لسه مفتوحة · {ar(CASES.length - openCount)} بيتكتبوا
             </p>
         </section>
     );
