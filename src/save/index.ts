@@ -57,21 +57,26 @@ export function readSave<T>(key: string): T | null {
     return v === undefined ? null : (v as T);
 }
 
-export function writeSave<T>(key: string, value: T): void {
+/** Writes the save and says whether it landed. A host can refuse the assignment to
+ *  window.name as quietly as it refuses storage, so the copy in the tab is read back
+ *  rather than trusted. */
+export function writeSave<T>(key: string, value: T): boolean {
+    const json = JSON.stringify(value);
     const s = store();
     if (s) {
         try {
-            s.setItem(key, JSON.stringify(value));
-            return;
+            s.setItem(key, json);
+            return true;
         } catch (e) {
             /* fall through to the tab */
         }
     }
     memory[key] = value;
     try {
-        window.name = NAME_PREFIX + JSON.stringify(value);
+        window.name = NAME_PREFIX + json;
+        return window.name === NAME_PREFIX + json;
     } catch (e) {
-        /* nothing else to do */
+        return false;
     }
 }
 
@@ -111,18 +116,25 @@ export function useStoredSave<T extends object>(key: string, initial: T) {
         latest.current = merged;
         setValue(merged);
         loaded.current = true;
-        if (stored) writeSave(key, merged);
+        if (stored) persist(merged);
         setReady(true);
         // the key never changes at runtime
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
+
+    // A write that did not land is the one thing a save must not keep quiet about: the
+    // settings screen reads this and says so.
+    const persist = (v: T) => {
+        const ok = writeSave(key, v);
+        setHealth((h) => (h.failed === !ok ? h : { ...h, failed: !ok }));
+    };
 
     const set = (next: T | ((prev: T) => T)) => {
         const change = (prev: T): T => (typeof next === 'function' ? (next as (prev: T) => T)(prev) : next);
         const v = change(latest.current);
         latest.current = v;
         setValue(v);
-        if (loaded.current) writeSave(key, v);
+        if (loaded.current) persist(v);
         else waiting.current.push(change);
     };
 
