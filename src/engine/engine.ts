@@ -128,6 +128,8 @@ function createMirrorTarget(gl: WebGL2RenderingContext) {
     return { tex, fbo, depth, size };
     }
 
+const INK_ASPECT = 4; // the ink sheet is 512 by 128
+
 function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<string, WebGLTexture>) {
     let words: string[] = [];
     let quads: InkQuad[] = [];
@@ -159,10 +161,14 @@ function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<st
         const text = words[i];
         if (!text) continue;
         const slot = slots[i];
-        const key = slot.w + 'x' + slot.h;
+        // the ink is painted on a 4:1 sheet, so the quad has to be 4:1 too or the writing is
+        // stretched. Take the biggest 4:1 rectangle that fits the slot the room offered.
+        const qw = Math.min(slot.w, slot.h * INK_ASPECT);
+        const qh = qw / INK_ASPECT;
+        const key = qw.toFixed(3) + 'x' + qh.toFixed(3);
         let mesh = meshCache.get(key);
         if (!mesh) {
-            const m = upload(gl, planeGeom(slot.w, slot.h));
+            const m = upload(gl, planeGeom(qw, qh));
             if (!m) continue;
             meshCache.set(key, m);
             mesh = m;
@@ -176,9 +182,9 @@ function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<st
             // the tap box follows the slot's own angle: a word on a side wall runs
             // along z, so a box measured only in x would miss both its ends
             half: [
-                (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
-                slot.h / 2,
-                (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
+                (qw / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
+                qh / 2,
+                (qw / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
             ],
         });
     }
@@ -1039,10 +1045,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
+        let bestInk: { id: string; t: number } | null = null;
         for (const q of ink.quads()) {
             const t = hitBox(o, d, q.center, q.half);
             if (t !== null && t > blockT) continue;
+            if (t !== null && (!bestInk || t < bestInk.t)) bestInk = { id: q.id, t };
             if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
+        }
+        // A word is painted flat on the wall, and the furniture standing in front of that wall
+        // has a bigger box that can win on size. A tap that lands on the writing is a tap on
+        // the writing: if a word was hit at about the same distance as the winner, it wins.
+        if (bestInk && best && best.id.indexOf('ink-') !== 0 && Math.abs(bestInk.t - best.t) < 0.5) {
+            return { id: bestInk.id, t: bestInk.t };
         }
         return best ? { id: best.id, t: best.t } : null;
     }
