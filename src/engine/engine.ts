@@ -516,6 +516,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // and the furniture, and the search over it lives in createNav above
     const RADIUS = 0.3;
     const nav = createNav(room.walk, RADIUS);
+    // the floor she may walk on, kept here too: a floor tap has to know whether the ray met
+    // the floor inside the room or out past a wall
+    const BOUND = room.walk.bounds;
     const contacts = createContactShadows(gl, flat, F, shadowMesh, texCache.get('shadow'), room.contacts, bindTex);
     const TURN_SPEED = 2.6;
 
