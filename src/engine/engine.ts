@@ -1,3 +1,4 @@
+import { modelTextures } from './modelTextures';
 import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
 import type { Mat4, Vec3 } from './math';
 import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
@@ -468,6 +469,23 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     makeTex('fabric', tex.fabric());
     makeTex('metal', tex.darkMetal());
     makeTex('paper', tex.paper());
+    // a baked character brings its own painted picture, as a data URL in the bundle
+    for (const [key, url] of modelTextures()) {
+        const img = new Image();
+        img.onload = () => {
+            const t = gl.createTexture();
+            if (!t) return;
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            texCache.set(key, t);
+        };
+        img.src = url;
+    }
     makeTex('night', tex.night());
     makeTex('grime', tex.glassGrime());
     makeTex('shadow', tex.contactShadow());
