@@ -265,12 +265,14 @@ export function buildRoom(): Room {
         ],
         // slot 0 is the little mirror; the rest are the red ink, at the height of a short woman's hand
         decals: [
-            { pos: [1.35, 1.55, N + 0.035], rotY: Math.PI, w: 0.44, h: 0.56 },
+            { pos: [1.35, 1.55, N + 0.035], rotY: 0, w: 0.44, h: 0.56 },
             { pos: [-W + 0.035, 1.78, -0.4], rotY: Math.PI / 2, w: 0.7, h: 0.2 },
-            { pos: [-1.5, 1.35, M - 0.035], rotY: 0, w: 0.7, h: 0.2 },
+            { pos: [-1.5, 1.35, M - 0.035], rotY: Math.PI, w: 0.7, h: 0.2 },
             { pos: [W - 0.035, 1.35, 0.4], rotY: -Math.PI / 2, w: 0.7, h: 0.2 },
-            { pos: [-0.1, 1.65, N + 0.035], rotY: Math.PI, w: 0.7, h: 0.2 },
-            { pos: [1.0, 1.5, F - 0.035], rotY: 0, w: 0.7, h: 0.2 },
+            { pos: [-0.1, 1.65, N + 0.035], rotY: 0, w: 0.7, h: 0.2 },
+            { pos: [1.0, 1.5, F - 0.035], rotY: Math.PI, w: 0.7, h: 0.2 },
+            // the seventh: one slot for the name and one for each word
+            { pos: [-W + 0.035, 1.35, 1.2], rotY: Math.PI / 2, w: 0.7, h: 0.2 },
         ],
         mirror: { geom: mirrorGeom, plane: [1.35, 1.55, N + 0.02], normal: [0, 0, 1], glass: [1.15, 0.45] },
         walk: {
