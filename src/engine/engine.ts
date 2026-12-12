@@ -1033,13 +1033,17 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 if (bt !== null && bt < blockT) blockT = bt;
             }
         }
+        // The tighter box wins only while it is roughly where the finger is. A small box that
+        // overlaps a big one on screen but stands a stride behind it is not what she aimed at:
+        // the window was being lost to the photo beside it because the photo's box is smaller.
+        const NEAR_ENOUGH_M = 0.2;
         const tighter = (t: number | null, half: Vec3) => {
             if (t === null) return false;
+            if (!best) return true;
             const v = half[0] * half[1] * half[2];
-            if (!best || v < best.v || (v === best.v && t < best.t)) {
-                return true;
-            }
-            return false;
+            if (t > best.t + NEAR_ENOUGH_M) return false;
+            if (v < best.v) return true;
+            return v === best.v && t < best.t;
         };
         for (const h of room.hots) {
             if (h.onlyMirror && !mirrorView) continue;
@@ -1055,9 +1059,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (!best || t <= best.t + 0.02) best = { id: q.id, t, v: q.half[0] * q.half[1] * q.half[2] };
         }
         // A word is painted on the face of something, so it sits a few centimetres behind that
-        // thing's own box: a tap that lands on the writing is a tap on the writing, unless the
-        // thing it is painted on is the glass, which is a way of standing rather than a note.
-        if (inkHit && best && best.id !== opts.glassHot && inkHit.t - best.t <= 0.12) {
+        // thing's own box: a tap that lands on the writing is a tap on the writing. That includes
+        // the glass: the name written on it is the one thing in the room she has to be able to
+        // read, and refusing it there made the glass a dead end in five rooms.
+        if (inkHit && best && inkHit.t - best.t <= 0.12) {
             return { id: inkHit.id, t: inkHit.t };
         }
         return best ? { id: best.id, t: best.t } : null;
