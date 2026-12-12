@@ -1,4 +1,7 @@
-// A dev-time check over every case's red ink. The ink words are painted into the slots a
+// A dev-time check over every case's red ink. It can see three things: whether a room offers a
+// slot for the name and for each word, whether two slots sit on top of each other, and which
+// way each slot faces. It cannot see whether a slot is buried inside a solid: a room's parts
+// are merged vertex lists, so there is no box to test against. That one is a room-by-room read. The ink words are painted into the slots a
 // room declares, so a room whose slots do not cover its words leaves words unreadable, and
 // a slot that faces into its own wall is a word nobody can ever see. Both are cheap to
 // measure and impossible to see in a screenshot when the case is still fresh.
@@ -7,7 +10,7 @@ import { CASES, getCase } from './index';
 
 export type InkProblem = {
     caseN: number;
-    kind: 'count' | 'facing' | 'obstacle';
+    kind: 'count' | 'facing';
     detail: string;
 };
 
@@ -39,43 +42,38 @@ export function checkInk(): InkProblem[] {
                 detail: 'needs ' + need + ' slots for the name and ' + c.data.words.length + ' words, has ' + room.decals.length,
             });
         }
-        // A room has no box to measure against: its walls are blockers, and a slot's face is
-        // wrong when the point just in front of it lands inside one of them. That is what
-        // "the word is painted facing into its own wall" means, and it is the only version of
-        // the test the rooms can actually answer.
-        const blockers = room.blockers || [];
+        // A room has no box to measure against, and furniture is a footprint with no height,
+        // so the only thing this can honestly measure is which way a slot faces. A word that
+        // faces into the room faces the place she stands; a word that faces its own wall turns
+        // away from it. This works in every room, including the ones with no blockers.
+        const inside = room.spawn.at;
         room.decals.forEach((s, i) => {
             const n = slotNormal(s.rotY);
-            const p = [s.pos[0] + n[0] * 0.12, s.pos[1], s.pos[2] + n[2] * 0.12];
-            const intoWall = blockers.some(
-                (b) =>
-                    p[0] > b.center[0] - b.half[0] &&
-                    p[0] < b.center[0] + b.half[0] &&
-                    p[1] > b.center[1] - b.half[1] &&
-                    p[1] < b.center[1] + b.half[1] &&
-                    p[2] > b.center[2] - b.half[2] &&
-                    p[2] < b.center[2] + b.half[2],
-            );
-            if (intoWall) {
+            const toRoom = [inside[0] - s.pos[0], 0, inside[1] - s.pos[2]];
+            const reach = Math.hypot(toRoom[0], toRoom[2]) || 1;
+            const dot = (n[0] * toRoom[0] + n[2] * toRoom[2]) / reach;
+            if (dot <= 0.05) {
                 out.push({
                     caseN: meta.n,
                     kind: 'facing',
                     detail:
-                        'slot ' + i + ' at [' + s.pos.join(', ') + '] turns its face to [' + n.map((v) => v.toFixed(2)).join(', ') + '] and the wall is right in front of it',
+                        'slot ' + i + ' at [' + s.pos.join(', ') + '] turns to [' + n.map((v) => v.toFixed(2)).join(', ') + '], away from where she stands',
                 });
             }
-            // furniture is a footprint on the floor with no height, so only a word low
-            // enough to be behind it can be hidden by it
-            const blocked =
-                s.pos[1] < 1.3 &&
-                room.walk.obstacles.some((o) => p[0] > o.x0 && p[0] < o.x1 && p[2] > o.z0 && p[2] < o.z1 && !o.clear);
-            if (blocked) {
-                out.push({
-                    caseN: meta.n,
-                    kind: 'obstacle',
-                    detail: 'slot ' + i + ' faces something she cannot walk through',
-                });
-            }
+            room.decals.forEach((o, j) => {
+                if (j <= i) return;
+                const apart =
+                    Math.abs(s.pos[0] - o.pos[0]) > (s.w + o.w) / 2 ||
+                    Math.abs(s.pos[1] - o.pos[1]) > (s.h + o.h) / 2 ||
+                    Math.abs(s.pos[2] - o.pos[2]) > 0.2;
+                if (!apart) {
+                    out.push({
+                        caseN: meta.n,
+                        kind: 'count',
+                        detail: 'slots ' + i + ' and ' + j + ' sit on top of each other, so one word can never be read',
+                    });
+                }
+            });
         });
     }
     return out;
