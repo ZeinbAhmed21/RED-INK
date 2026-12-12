@@ -1,22 +1,35 @@
-import { buildFigure } from '../../engine/figure';
-import type { FigureLook } from '../../engine/figure';
 import type { Prop } from '../../engine/room';
 import type { Vec3 } from '../../engine/math';
+import cast from './cast.json';
+import { registerModelTexture } from '../../engine/modelTextures';
 
-/** Ezzat, the neighbour across the landing: a man in his fifties who runs the electrical
- *  shop downstairs. Short hair, a day of stubble, a work coat over a shirt. */
-const ezzat: FigureLook = {
-    skin: [1.58, 1.12, 0.84],
-    hair: [0.33, 0.29, 0.26],
-    coat: [0.45, 0.85, 0.78],
-    shirt: [1.3, 1.2, 0.98],
-    trousers: [0.5, 0.52, 0.6],
-    shoes: [0.32, 0.22, 0.16],
-    hairStyle: 'short',
-    beard: false,
-};
+type Baked = { pos: number[]; nrm: number[]; uv: number[]; idx: number[]; tex: string };
 
-/** An upright figure with a fixed facing. Its local front is +z. */
+const built = new Map<string, Prop['part']>();
+
+/** One of the cast, drawn from the baked character of that name. */
+function partFor(id: string): Prop['part'] {
+    const hit = built.get(id);
+    if (hit) return hit;
+    const c = (cast as Record<string, Baked>)[id];
+    const key = 'cast:' + id;
+    registerModelTexture(key, c.tex);
+    const part: Prop['part'] = {
+        geom: { pos: c.pos, nrm: c.nrm, uv: c.uv, idx: c.idx },
+        tex: key as never,
+        // the picture already carries its own light, so it is not lit twice
+        tint: [0.86, 0.86, 0.86],
+    };
+    built.set(id, part);
+    return part;
+}
+
+/** Anyone in this case's cast, standing where they are told to stand. */
+export function castModel(id: string, at: Vec3, yaw: number): Prop[] {
+    return [{ part: partFor(id), at, yaw }];
+}
+
+/** The neighbour, in the doorway of his own flat. */
 export function ezzatModel(at: Vec3, yaw: number): Prop[] {
-    return buildFigure(ezzat, at, yaw, 'stand');
+    return castModel('ezzat', at, yaw);
 }
