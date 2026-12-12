@@ -83,23 +83,38 @@ export function useStoredSave<T extends object>(key: string, initial: T) {
     // instead of the second one starting again from the state of the last render
     const latest = useRef<T>(initial);
 
+    // A screen can ask for a change before the stored save has been read: React runs the
+    // child's effects first, and the room screen marks her as inside the room on mount. That
+    // write used to land on storage first, so the read that followed found an empty save and
+    // the whole game was wiped by a reload. Nothing is written until the read is done, and
+    // anything asked for before then is applied on top of what was stored.
+    const loaded = useRef(false);
+    const waiting = useRef<((prev: T) => T)[]>([]);
+
     useEffect(() => {
         const stored = readSave<T>(key);
+        let merged = initial;
         if (stored && typeof stored === 'object') {
-            const merged = { ...initial, ...stored };
-            latest.current = merged;
-            setValue(merged);
+            merged = { ...initial, ...stored };
         }
+        for (const change of waiting.current) merged = change(merged);
+        waiting.current = [];
+        latest.current = merged;
+        setValue(merged);
+        loaded.current = true;
+        if (stored) writeSave(key, merged);
         setReady(true);
         // the key never changes at runtime
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
 
     const set = (next: T | ((prev: T) => T)) => {
-        const v = typeof next === 'function' ? (next as (prev: T) => T)(latest.current) : next;
+        const change = (prev: T): T => (typeof next === 'function' ? (next as (prev: T) => T)(prev) : next);
+        const v = change(latest.current);
         latest.current = v;
         setValue(v);
-        writeSave(key, v);
+        if (loaded.current) writeSave(key, v);
+        else waiting.current.push(change);
     };
 
     return [value, set, ready] as const;
