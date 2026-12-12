@@ -40,10 +40,14 @@ export type Witness = {
 /** What a journal line waits for: a spot the player has looked at, or an answer they have heard. */
 export type Need = { spot?: string; said?: [string, string] };
 
-/** One line of the case's timeline. `at` is the time its own source gave; `fixed` is the time
- *  it really was, once the case's own proof is in hand, and `fixedNeeds` is that proof. A case
- *  with no proof to correct anything leaves both out. */
-export type TimelineItem = { at: string; text: string; needs: Need; fixed?: string; fixedNeeds?: Need[] };
+/** One line of the case's timeline. `at` is what its own source said; `corrected` is what that
+ *  line really says once the case's proof is in hand, and `correctedNeeds` is that proof. A
+ *  case with nothing to correct leaves both out.
+ *
+ *  `corrected` replaces whatever the line's source got wrong, so it is a time where the line
+ *  is a time and a name where the line is about a person: one meaning, one field. It used to
+ *  be called `fixed`, which read as a flag in one case and as a clock in another. */
+export type TimelineItem = { at: string; text: string; needs: Need; corrected?: string; correctedNeeds?: Need[] };
 export type QuestionItem = { text: string; needs: Need };
 export type SuspectNote = { text: string; needs: Need };
 export type Suspect = { id: string; name: string; role: string; notes: SuspectNote[] };

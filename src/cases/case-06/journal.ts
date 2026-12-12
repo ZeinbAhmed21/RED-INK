@@ -36,8 +36,8 @@ export const TIMELINE: TimelineItem[] = [
         at: 'الفجر',
         text: 'سليم بيقول إن منصور مات الفجر، واتغسل، واتدفن بعد الصلاة.',
         needs: { said: ['jaber', 'funerals'] },
-        fixed: 'قبل الفجر بـ٦ ساعات',
-        fixedNeeds: [{ spot: 'body' }, { spot: 'shelf' }],
+        corrected: 'قبل الفجر بـ٦ ساعات',
+        correctedNeeds: [{ spot: 'body' }, { spot: 'shelf' }],
     },
     {
         at: '٥:٣٠',
