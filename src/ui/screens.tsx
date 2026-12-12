@@ -453,6 +453,8 @@ export function Journal() {
                     peoplePath={cp('people')}
                     accusePath={cp('accuse')}
                     closedPath={cp('closed')}
+                    roomPath={cp('room')}
+                    roomWord={c.roomWord}
                 />
             </div>
         </FileCard>
