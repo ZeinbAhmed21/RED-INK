@@ -23,7 +23,7 @@ body { background: var(--ds-page); }
 }
 
 .ri-ar {
-    font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", Roboto, Tahoma, sans-serif;
+    font-family: "RED Sans", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", Roboto, Tahoma, sans-serif;
     letter-spacing: 0;
     font-size: calc(15px * var(--ri-scale));
     line-height: 1.9;
