@@ -271,6 +271,11 @@ export function RoomScreen() {
                     gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
+                    onAsk={(witnessId, questionId) => patch((prev) => {
+                        const heard = prev.asked[witnessId] || [];
+                        if (heard.includes(questionId)) return {};
+                        return { asked: { ...prev.asked, [witnessId]: [...heard, questionId] } };
+                    })}
                     asked={save.asked}
                     looks={save.looks || {}}
                     onLook={(id: string) =>

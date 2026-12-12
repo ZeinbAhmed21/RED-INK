@@ -788,3 +788,14 @@ body { background: var(--ds-page); }
     letter-spacing: 0.04em;
     color: rgba(217, 205, 184, 0.6);
 }
+
+/* Keep the figure visible above the conversation on a phone. */
+.ri-conversation { max-height: 54%; padding-block: 10px; }
+.ri-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ri-dialog-header h2 { margin: 0; font-size: calc(16px * var(--ri-scale)); }
+.ri-dialog-small { min-height: 44px; padding: 4px 12px; border: 1px solid #655b51; border-radius: 8px; color: inherit; background: #221e1b; font: inherit; }
+.ri-dialog-caption { padding-inline-start: 10px; border-inline-start: 2px solid #615851; }
+.ri-dialog-caption[data-playing='1'] { border-inline-start-color: #ed756a; }
+.ri-dialog-caption p { margin: 6px 0; line-height: 1.55; }
+.ri-dialog-questions { display: grid; gap: 5px; margin-top: 6px; }
+.ri-dialog-questions .ri-qbtn { min-height: 44px; }

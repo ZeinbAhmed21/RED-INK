@@ -890,7 +890,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         const hot = room.hots.filter((h) => h.id === id)[0];
         if (!hot) return;
         const look = hot.look;
-        const dir = norm(sub(hot.eye, look));
+        const dir = norm(id.startsWith('witness:') ? sub(look, hot.eye) : sub(hot.eye, look));
         inspectTarget = { id, center: look, eye: hot.eye, look };
         blendFrom = { eye: eyePos, yaw, pitch };
         blendTo = {
