@@ -49,6 +49,172 @@ function planeGeom(w: number, h: number): Geom {
     return g;
 }
 
+/** Where she may walk. The room declares the floor and the furniture it cannot be walked
+ *  through; this decides what is standable, how close she may come to a piece, and the way
+ *  round to whatever she tapped. It knows no room and no case, only a floor and obstacles. */
+function createNav(walk: { bounds: Footprint; obstacles: Obstacle[] }, radius: number) {
+    const BOUND = walk.bounds;
+    const obstacles = walk.obstacles;
+
+    // where the player may walk, and what they cannot walk through: the room declares it,
+    // because it is the room's furniture and the room's walls, not the engine's
+    // how close she may come to a piece: her own width unless the piece says otherwise
+    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? radius : o.clear);
+
+    function collide(p: Vec3) {
+    for (const o of obstacles) {
+        const cx = clamp(p[0], o.x0, o.x1);
+        const cz = clamp(p[2], o.z0, o.z1);
+        const dx = p[0] - cx;
+        const dz = p[2] - cz;
+        const d2 = dx * dx + dz * dz;
+        const r = clearOf(o);
+        if (d2 < r * r) {
+            const d = Math.sqrt(d2) || 0.0001;
+            if (d2 < 1e-6) {
+                p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
+            } else {
+                p[0] = cx + (dx / d) * r;
+                p[2] = cz + (dz / d) * r;
+            }
+        }
+    }
+    p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
+    p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
+    }
+
+    // ---- getting there ----
+    // Walking straight at what she tapped presses her into the plaster when a wall stands
+    // between them, and the doorway is the only way through. The room already says which floor
+    // she has and what she cannot walk through, so the way there is a search over that floor:
+    // a doorway is a hole the search may pass through, and it needs no special case here.
+    const CELL = 0.1;
+    let navGrid: Uint8Array | null = null;
+    let navW = 0;
+    let navH = 0;
+
+    function standable(x: number, z: number) {
+    if (x < BOUND.x0 || x > BOUND.x1 || z < BOUND.z0 || z > BOUND.z1) return false;
+    for (const o of obstacles) {
+        const cx = clamp(x, o.x0, o.x1);
+        const cz = clamp(z, o.z0, o.z1);
+        const dx = x - cx;
+        const dz = z - cz;
+        const r = clearOf(o);
+        if (dx * dx + dz * dz < r * r) return false;
+    }
+    return true;
+    }
+
+    function navBuild() {
+    if (navGrid) return;
+    navW = Math.max(2, Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1);
+    navH = Math.max(2, Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1);
+    navGrid = new Uint8Array(navW * navH);
+    for (let j = 0; j < navH; j++) {
+        for (let i = 0; i < navW; i++) {
+            navGrid[j * navW + i] = standable(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL) ? 1 : 0;
+        }
+    }
+    }
+
+    // whether a straight walk would press into anything. Sampled, because the furniture is
+    // boxes and the step is short: a line that stays her own width clear of every box the whole
+    // way is a line she can walk
+    function walkable(ax: number, az: number, bx: number, bz: number) {
+    const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.07));
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        if (!standable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+    }
+    return true;
+    }
+
+    /** The way to a point: straight there when the room is open, round by whatever is in the
+ *  way when it is not. Null when there is no way to walk it, so a tap on something she
+ *  cannot reach does nothing rather than moving her a little way and stopping. */
+    function plan(origin: Vec3, to: Vec3): Vec3[] | null {
+    if (walkable(origin[0], origin[2], to[0], to[2])) return [to];
+    navBuild();
+    const grid = navGrid!;
+    const at = (x: number, z: number) => [
+        Math.min(navW - 1, Math.max(0, Math.round((x - BOUND.x0) / CELL))),
+        Math.min(navH - 1, Math.max(0, Math.round((z - BOUND.z0) / CELL))),
+    ];
+    const [si, sj] = at(origin[0], origin[2]);
+    let [gi, gj] = at(to[0], to[2]);
+    // the point she tapped can sit a hair inside the furniture: take the nearest floor to it
+    if (!grid[gj * navW + gi]) {
+        let bestD = Infinity;
+        for (let r = 1; r <= 8 && bestD === Infinity; r++) {
+            for (let j = gj - r; j <= gj + r; j++) {
+                for (let i = gi - r; i <= gi + r; i++) {
+                    if (i < 0 || j < 0 || i >= navW || j >= navH) continue;
+                    if (!grid[j * navW + i]) continue;
+                    const d = Math.hypot(i - gi, j - gj);
+                    if (d < bestD) { bestD = d; gi = i; gj = j; }
+                }
+            }
+        }
+        if (bestD === Infinity) return null;
+    }
+    const start = sj * navW + si;
+    const goal = gj * navW + gi;
+    const cameFrom = new Int32Array(navW * navH).fill(-1);
+    const seen = new Uint8Array(navW * navH);
+    const queue = new Int32Array(navW * navH);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    seen[start] = 1;
+    let found = false;
+    while (head < tail) {
+        const cur = queue[head++];
+        if (cur === goal) { found = true; break; }
+        const ci = cur % navW;
+        const cj = (cur - ci) / navW;
+        for (let k = 0; k < 4; k++) {
+            const ni = ci + (k === 0 ? 1 : k === 1 ? -1 : 0);
+            const nj = cj + (k === 2 ? 1 : k === 3 ? -1 : 0);
+            if (ni < 0 || nj < 0 || ni >= navW || nj >= navH) continue;
+            const n = nj * navW + ni;
+            if (seen[n] || !grid[n]) continue;
+            seen[n] = 1;
+            cameFrom[n] = cur;
+            queue[tail++] = n;
+        }
+    }
+    if (!found) return null;
+    const cells: Vec3[] = [];
+    for (let c = goal; c !== -1; c = cameFrom[c]) {
+        const ci = c % navW;
+        const cj = (c - ci) / navW;
+        cells.push([BOUND.x0 + ci * CELL, EYE_H, BOUND.z0 + cj * CELL]);
+    }
+    cells.reverse();
+    // she does not need every step of the grid: keep the furthest point she can see from
+    // where she is, so the walk is a few long strides instead of a shuffle
+    const route: Vec3[] = [];
+    let from: Vec3 = [origin[0], EYE_H, origin[2]];
+    let i = 0;
+    while (i < cells.length) {
+        let far = i;
+        for (let j = cells.length - 1; j > i; j--) {
+            if (walkable(from[0], from[2], cells[j][0], cells[j][2])) { far = j; break; }
+        }
+        route.push(cells[far]);
+        from = cells[far];
+        if (far === cells.length - 1) break;
+        i = far + 1;
+    }
+    if (!route.length) return null;
+    route[route.length - 1] = to;
+    return route;
+    }
+
+    return { collide, standable, plan };
+    }
+
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
     // One engine per canvas, by construction. A canvas hands back the same WebGL context
     // every time it is asked, so a second engine on the same canvas would share one context
@@ -225,165 +391,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let inkWords: string[] = [];
     let inkQuads: InkQuad[] = [];
 
-    // where the player may walk, and what they cannot walk through: the room declares it,
-    // because it is the room's furniture and the room's walls, not the engine's
-    const obstacles = room.walk.obstacles;
-    const BOUND = room.walk.bounds;
-    // how close she may come to a piece: her own width unless the piece says otherwise
-    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? RADIUS : o.clear);
+    // where she may walk, and the way round to what she tapped: the room declares the floor
+    // and the furniture, and the search over it lives in createNav above
     const RADIUS = 0.3;
-
-    function collide(p: Vec3) {
-        for (const o of obstacles) {
-            const cx = clamp(p[0], o.x0, o.x1);
-            const cz = clamp(p[2], o.z0, o.z1);
-            const dx = p[0] - cx;
-            const dz = p[2] - cz;
-            const d2 = dx * dx + dz * dz;
-            const r = clearOf(o);
-            if (d2 < r * r) {
-                const d = Math.sqrt(d2) || 0.0001;
-                if (d2 < 1e-6) {
-                    p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
-                } else {
-                    p[0] = cx + (dx / d) * r;
-                    p[2] = cz + (dz / d) * r;
-                }
-            }
-        }
-        p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
-        p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
-    }
-
-    // ---- getting there ----
-    // Walking straight at what she tapped presses her into the plaster when a wall stands
-    // between them, and the doorway is the only way through. The room already says which floor
-    // she has and what she cannot walk through, so the way there is a search over that floor:
-    // a doorway is a hole the search may pass through, and it needs no special case here.
-    const CELL = 0.1;
+    const nav = createNav(room.walk, RADIUS);
     const TURN_SPEED = 2.6;
-    let navGrid: Uint8Array | null = null;
-    let navW = 0;
-    let navH = 0;
-
-    function standable(x: number, z: number) {
-        if (x < BOUND.x0 || x > BOUND.x1 || z < BOUND.z0 || z > BOUND.z1) return false;
-        for (const o of obstacles) {
-            const cx = clamp(x, o.x0, o.x1);
-            const cz = clamp(z, o.z0, o.z1);
-            const dx = x - cx;
-            const dz = z - cz;
-            const r = clearOf(o);
-            if (dx * dx + dz * dz < r * r) return false;
-        }
-        return true;
-    }
-
-    function navBuild() {
-        if (navGrid) return;
-        navW = Math.max(2, Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1);
-        navH = Math.max(2, Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1);
-        navGrid = new Uint8Array(navW * navH);
-        for (let j = 0; j < navH; j++) {
-            for (let i = 0; i < navW; i++) {
-                navGrid[j * navW + i] = standable(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL) ? 1 : 0;
-            }
-        }
-    }
-
-    // whether a straight walk would press into anything. Sampled, because the furniture is
-    // boxes and the step is short: a line that stays her own width clear of every box the whole
-    // way is a line she can walk
-    function walkable(ax: number, az: number, bx: number, bz: number) {
-        const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.07));
-        for (let i = 1; i <= steps; i++) {
-            const t = i / steps;
-            if (!standable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
-        }
-        return true;
-    }
-
-    /** The way to a point: straight there when the room is open, round by whatever is in the
-     *  way when it is not. Null when there is no way to walk it, so a tap on something she
-     *  cannot reach does nothing rather than moving her a little way and stopping. */
-    function planWalk(to: Vec3): Vec3[] | null {
-        if (walkable(eyePos[0], eyePos[2], to[0], to[2])) return [to];
-        navBuild();
-        const grid = navGrid!;
-        const at = (x: number, z: number) => [
-            Math.min(navW - 1, Math.max(0, Math.round((x - BOUND.x0) / CELL))),
-            Math.min(navH - 1, Math.max(0, Math.round((z - BOUND.z0) / CELL))),
-        ];
-        const [si, sj] = at(eyePos[0], eyePos[2]);
-        let [gi, gj] = at(to[0], to[2]);
-        // the point she tapped can sit a hair inside the furniture: take the nearest floor to it
-        if (!grid[gj * navW + gi]) {
-            let bestD = Infinity;
-            for (let r = 1; r <= 8 && bestD === Infinity; r++) {
-                for (let j = gj - r; j <= gj + r; j++) {
-                    for (let i = gi - r; i <= gi + r; i++) {
-                        if (i < 0 || j < 0 || i >= navW || j >= navH) continue;
-                        if (!grid[j * navW + i]) continue;
-                        const d = Math.hypot(i - gi, j - gj);
-                        if (d < bestD) { bestD = d; gi = i; gj = j; }
-                    }
-                }
-            }
-            if (bestD === Infinity) return null;
-        }
-        const start = sj * navW + si;
-        const goal = gj * navW + gi;
-        const cameFrom = new Int32Array(navW * navH).fill(-1);
-        const seen = new Uint8Array(navW * navH);
-        const queue = new Int32Array(navW * navH);
-        let head = 0;
-        let tail = 0;
-        queue[tail++] = start;
-        seen[start] = 1;
-        let found = false;
-        while (head < tail) {
-            const cur = queue[head++];
-            if (cur === goal) { found = true; break; }
-            const ci = cur % navW;
-            const cj = (cur - ci) / navW;
-            for (let k = 0; k < 4; k++) {
-                const ni = ci + (k === 0 ? 1 : k === 1 ? -1 : 0);
-                const nj = cj + (k === 2 ? 1 : k === 3 ? -1 : 0);
-                if (ni < 0 || nj < 0 || ni >= navW || nj >= navH) continue;
-                const n = nj * navW + ni;
-                if (seen[n] || !grid[n]) continue;
-                seen[n] = 1;
-                cameFrom[n] = cur;
-                queue[tail++] = n;
-            }
-        }
-        if (!found) return null;
-        const cells: Vec3[] = [];
-        for (let c = goal; c !== -1; c = cameFrom[c]) {
-            const ci = c % navW;
-            const cj = (c - ci) / navW;
-            cells.push([BOUND.x0 + ci * CELL, EYE_H, BOUND.z0 + cj * CELL]);
-        }
-        cells.reverse();
-        // she does not need every step of the grid: keep the furthest point she can see from
-        // where she is, so the walk is a few long strides instead of a shuffle
-        const route: Vec3[] = [];
-        let from: Vec3 = [eyePos[0], EYE_H, eyePos[2]];
-        let i = 0;
-        while (i < cells.length) {
-            let far = i;
-            for (let j = cells.length - 1; j > i; j--) {
-                if (walkable(from[0], from[2], cells[j][0], cells[j][2])) { far = j; break; }
-            }
-            route.push(cells[far]);
-            from = cells[far];
-            if (far === cells.length - 1) break;
-            i = far + 1;
-        }
-        if (!route.length) return null;
-        route[route.length - 1] = to;
-        return route;
-    }
 
     // ---- sizing ----
     let quality = 1;
@@ -782,7 +794,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             }
             if (dx || dz) {
                 const p: Vec3 = [eyePos[0] + dx * SPEED * dt, EYE_H, eyePos[2] + dz * SPEED * dt];
-                collide(p);
+                nav.collide(p);
                 eyePos = p;
                 walking = { eye: eyePos, yaw, pitch };
             }
@@ -1101,8 +1113,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);
                 const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
                 const p = stop.slice() as Vec3;
-                collide(p);
-                const way = planWalk(p);
+                nav.collide(p);
+                const way = nav.plan(eyePos, p);
                 // no way to walk there: she stays where she is. A short walk that stops at the
                 // wall reads as a broken room, and opening the note from across a wall is worse
                 if (!way) {
@@ -1138,8 +1150,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                     return;
                 }
                 const p: Vec3 = [fx, EYE_H, fz];
-                collide(p);
-                const way = planWalk(p);
+                nav.collide(p);
+                const way = nav.plan(eyePos, p);
                 if (!way) {
                     refuse('noway');
                     return;
