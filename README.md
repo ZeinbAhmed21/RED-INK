@@ -132,9 +132,12 @@ The engine is not touched. It takes a `Room` and draws it, whatever the room is.
 
 ## The rule the engine holds to
 
-No case fact lives in `src/engine/`. The engine knows a `Room`: a list of parts, a list
-of props that can move once the story reaches a step, a list of hotspots, the surfaces a
-case can write on, the boxes that are solid, a mirror, contact shadows and a lamp. It does not know who is in the
+No case fact lives in `src/engine/`. The engine knows a `Room`: its parts, its props that
+can move once the story reaches a step, its hotspots, the walls and pieces a tap cannot
+reach through (`blockers`), the surfaces a case can write on (`decals`), the boxes that are
+solid (`solids`, for the ink check), the mirror, the contact shadows, the lamp and its fill
+light, the optional safelight and spill, and the floor she may walk on with where she stands
+(`walk`, `spawn`). It does not know who is in the
 room, what the room means, or what any case is about. Everything that names a place, a
 person or a piece of evidence lives under `src/cases/`.
 
@@ -186,7 +189,7 @@ esbuild, one command:
 npx esbuild src/main.tsx --bundle --minify --outfile=app.js
 ```
 
-That writes `app.js` (about 513 KB, both React files inside it) and `app.css` (about 18 KB)
+That writes `app.js` (about 700 KB, both React files inside it) and `app.css` (about 18 KB)
 next to it. Then one page that loads them:
 
 ```html

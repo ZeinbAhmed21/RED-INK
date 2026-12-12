@@ -32,7 +32,9 @@ imports. Nothing in a case imports another case.
   name and for each word, whether two slots sit on top of each other, which way each slot
   faces, and whether a slot is painted inside something solid. The last one reads the room's
   `solids`, so a room must declare its door leaves and plates there. It runs with `?ink=1` on
-  the page, or in node, and it is the first thing to run after changing a room's `decals`.
+  the page, or from a script that can load TypeScript and JSX: it imports the registry, which
+  imports every case's `brief.tsx` and `ending.tsx`, so plain node cannot load it, and `tsx`
+  or a small esbuild bundle can. It is the first thing to run after changing a room's `decals`.
 
 ## What each case does differently
 
@@ -42,7 +44,7 @@ what to look for when opening one.
 | case | its own mechanic | its set piece | its extra spots |
 | --- | --- | --- | --- |
 | 1, the locked flat | the red ink on the wall, wiped by hand | the ink reads once the flat has given up what it kept | none |
-| 2, the shop | the clock that runs ahead, and a timeline she has to correct | the shop's back light | the till's slip |
+| 2, the shop | the clock that runs ahead, and a timeline she has to correct | the shop's back light | none |
 | 3, the studio | the mirror: one thing is only readable through it | the safelight in the darkroom | the card behind the counter |
 | 4, the flat above a street | sound: a shower heard in a building with no water | the bulb over the basin | the notice on the building door, the basin |
 | 5, the workshop | the confession: every claim in it is a line the journal holds against a spot | the yard light over the gate | the order book, the insurance paper |
