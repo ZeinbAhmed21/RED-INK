@@ -82,6 +82,8 @@ const STREET: Record<string, [number, number]> = {
     flat: [0.34, 300],
     shop: [0.24, 240],
     studio: [0.05, 170],
+    workshop: [0.12, 200],
+    washroom: [0.08, 190],
 };
 
 function roomFlat(c: AudioContext, out: GainNode): (() => void)[] {
@@ -196,6 +198,125 @@ function roomShop(c: AudioContext, out: GainNode): (() => void)[] {
     return stops;
 }
 
+function roomWashroom(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    // a stone room with water in it: the mains through the floor, and a tap that will not
+    // quite close, dripping into the trough at its own uneven pace
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 60;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 150;
+    const g = c.createGain();
+    g.gain.value = 0.013;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    // the room is tile: a short bright tail on everything, and nothing soft to catch it
+    const air = noiseSource(c);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 900;
+    bp.Q.value = 0.8;
+    const ag = c.createGain();
+    ag.gain.value = 0.004;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(out);
+    air.start();
+    stops.push(() => air.stop());
+
+    // the drip: a small water drop, two or three seconds apart, never the same gap twice
+    let id = 0;
+    const drip = () => {
+        try {
+            const o = c.createOscillator();
+            o.type = 'sine';
+            const t = c.currentTime;
+            o.frequency.setValueAtTime(1150 + Math.random() * 260, t);
+            o.frequency.exponentialRampToValueAtTime(430, t + 0.09);
+            const dg = c.createGain();
+            dg.gain.setValueAtTime(0.0001, t);
+            dg.gain.exponentialRampToValueAtTime(0.02, t + 0.006);
+            dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+            o.connect(dg);
+            dg.connect(out);
+            o.start(t);
+            o.stop(t + 0.14);
+        } catch (e) {
+            /* ignore */
+        }
+        id = window.setTimeout(drip, 2100 + Math.random() * 1900);
+    };
+    drip();
+    stops.push(() => window.clearTimeout(id));
+    return stops;
+}
+
+function roomWorkshop(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    // a workshop at night: the ballast of a strip light, the room's own hush, and a blade
+    // cooling somewhere on the bench, ticking to itself
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 100;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 130;
+    const g = c.createGain();
+    g.gain.value = 0.011;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    const air = noiseSource(c);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 500;
+    bp.Q.value = 0.6;
+    const ag = c.createGain();
+    ag.gain.value = 0.006;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(out);
+    air.start();
+    stops.push(() => air.stop());
+
+    // the saw's blade, cooling: one small metal tick every couple of seconds
+    let id = 0;
+    const tick = () => {
+        try {
+            const s = noiseSource(c);
+            const hp = c.createBiquadFilter();
+            hp.type = 'bandpass';
+            hp.frequency.value = 1700 + Math.random() * 500;
+            hp.Q.value = 4;
+            const tg = c.createGain();
+            const t = c.currentTime;
+            tg.gain.setValueAtTime(0.0001, t);
+            tg.gain.exponentialRampToValueAtTime(0.008, t + 0.005);
+            tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+            s.connect(hp);
+            hp.connect(tg);
+            tg.connect(out);
+            s.start(t);
+            s.stop(t + 0.06);
+        } catch (e) {
+            /* ignore */
+        }
+        id = window.setTimeout(tick, 2100 + Math.random() * 700);
+    };
+    tick();
+    stops.push(() => window.clearTimeout(id));
+    return stops;
+}
+
 function roomStudio(c: AudioContext, out: GainNode): (() => void)[] {
     const stops: (() => void)[] = [];
     // a sealed room: mains hum through a wall, and a fan that turns slow
@@ -257,6 +378,8 @@ export function setRoomTone(kind: string) {
         if (kind === 'flat') stops = roomFlat(c, out);
         else if (kind === 'shop') stops = roomShop(c, out);
         else if (kind === 'studio') stops = roomStudio(c, out);
+        else if (kind === 'workshop') stops = roomWorkshop(c, out);
+        else if (kind === 'washroom') stops = roomWashroom(c, out);
     } catch (e) {
         /* ignore */
     }

@@ -1,6 +1,4 @@
 import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
-import type { Geom } from '../../engine/gl';
-import type { Vec3 } from '../../engine/math';
 import type { Room } from '../../engine/room';
 
 const woodTile = 0.55;
@@ -220,6 +218,7 @@ export function buildRoom(): Room {
         ],
         // slot 0 is the mirror: the one name. Slots 1 to 6 are the short words, written low,
         // at the height of a short woman's hand.
+        solids: [{ min: [doorX0, 0.01, -D + 0.005], max: [doorX1, 2.07, -D + 0.055] }], // the leaf standing shut
         decals: [
             { pos: [0.45, 1.52, D - 0.075], rotY: Math.PI, w: 0.5, h: 0.125 },
             { pos: [-W + 0.035, 0.62, 0.55], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
@@ -227,7 +226,7 @@ export function buildRoom(): Room {
             { pos: [-1.6, 0.64, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -0.3], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [1.42, 0.6, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
-            { pos: [-1.3, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-0.55, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
         ],
         mirror: { geom: mirrorGeom, plane: [0.45, 1.52, D - 0.07], normal: [0, 0, -1] },
         // where the player may walk: the floor of this flat, minus the furniture in it

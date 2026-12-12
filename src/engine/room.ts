@@ -54,6 +54,9 @@ export type Room = {
     hots: Hot[];
     /** walls and other solid pieces: a tap never reaches past one of them */
     blockers?: Blocker[];
+    /** the room's solid boxes, in its own metres: a door leaf, a metal plate, anything a word
+     *  must not be painted inside. Nothing is drawn from this; the ink check reads it. */
+    solids?: { min: Vec3; max: Vec3 }[];
     decals: DecalSlot[];
     /** geom, where the glass is, which way it faces, and optionally how it takes the light:
      *  [how much of the room it takes, how dark it goes at the edges]. Left out, it is the

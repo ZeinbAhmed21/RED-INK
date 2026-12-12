@@ -1,10 +1,8 @@
 // The fifth case's last page: the deduction in her own hand, and nothing a witness did not say.
 
 import React from '../../vendor/react';
-import { Group } from '../../ui/kit';
-import { Link } from '../../ui/router';
+import { EndingActions, Group } from '../../ui/kit';
 import { useCasePaths } from '../../ui/case';
-import { play } from '../../audio';
 
 export function Ending({ closed }: { closed: boolean }) {
     const cp = useCasePaths();
@@ -60,14 +58,16 @@ export function Ending({ closed }: { closed: boolean }) {
                     حاجة، وطلب يشوف أمينة عشان يقول لها الحقيقة بإيده.
                 </p>
             </Group>
-            <div className="ri-actions">
-                <Link className="file-button" data-variant="primary" to="/cases" onClick={() => play('click')}>
-                    رجعيني للقضايا
-                </Link>
-                <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
-                    دفتر القضية
-                </Link>
-            </div>
+            <Group label="الحبر الأحمر" heading>
+                <p className="ri-body">
+                    على حيطة الورشة، حبر أحمر لسه طري. ونفس الحبر اللي كان على حيطة الشقة الأولى، وحيطة الاستوديو،
+                    وحيطة الحمام.
+                </p>
+                <p className="ri-question">
+                    اللي بيكتب بالحبر ده لسه بيدور على أوض الناس، والمرة الجاية الخط هيكون على حيطة خامسة.
+                </p>
+                <EndingActions backTo={cp('room')} backLabel="ارجعي للورشة واسمعي تاني" />
+            </Group>
         </>
     );
 }

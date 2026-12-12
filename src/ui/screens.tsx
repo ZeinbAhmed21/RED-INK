@@ -1,24 +1,47 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
+import { Callout, ChoiceRow, FileCard, Group } from './kit';
 import { Link } from './router';
-import type { Case } from '../cases/types';
+import type { Case, Need } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
 import { CASES, firstUnsolved, getCase, reachable } from '../cases';
-import { needMet, useGame } from './state';
+import { doneFn, needMet, spotsSeen, useGame } from './state';
+export { spotsSeen };
+import type { View } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
+import { useJournal } from './useJournal';
+import { JournalTabs } from './JournalTabs';
+import { JournalEvidence } from './JournalEvidence';
+import { JournalWitnesses } from './JournalWitnesses';
+import { JournalSuspects } from './JournalSuspects';
+import { JournalTimeline } from './JournalTimeline';
+import { JournalQuestions } from './JournalQuestions';
+import { JournalConclusion } from './JournalConclusion';
+import { useTitle } from './useTitle';
+import { TitleMasthead } from './TitleMasthead';
+import { TitleIntro } from './TitleIntro';
+import { TitleContinue } from './TitleContinue';
+import { TitleProgress } from './TitleProgress';
+import { TitleFooter } from './TitleFooter';
 
-const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
 const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
+
+/** Whether the accusation may open, asked in one place: the case says what has to be heard
+ *  first, and this asks it exactly that. The button and the gate can no longer disagree. */
+export function readyToAccuse(c: Case, save: View): boolean {
+    return c.data.beforeAccuse.every((n: Need) => needMet(n, save));
+}
 
 export function useReady() {
     const c = useCase();
     const { save } = useGame();
-    const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= 3).length;
+    // a witness is heard out when every one of her own questions has an answer: the number
+    // is the witness's, and it is five or six, never a fixed three
+    const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= w.questions.length).length;
     return {
         done,
-        ready: save.seen.length >= c.data.spots.length && done >= c.data.witnesses.length,
+        ready: readyToAccuse(c, save),
     };
 }
 
@@ -49,17 +72,17 @@ function Bar({ back, backLabel, title }: { back?: string; backLabel?: string; ti
 /** A case is a route, but not every route is a door that is open yet. */
 export function CaseGate({ children }: { children?: React.ReactNode }) {
     const n = useCaseNumber();
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
-    const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const closedFn = doneFn(cases, cleared);
     if (!meta || !meta.open || !reachable(n, closedFn)) return <Locked n={n} />;
     return children as React.ReactElement;
 }
 
 function Locked({ n }: { n: number }) {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
-    const prevN = firstUnsolved(n, (m) => Boolean(cases[m] && cases[m].closed));
+    const prevN = firstUnsolved(n, doneFn(cases, cleared));
     const prevTitle = prevN ? (CASES.filter((c) => c.n === prevN)[0] || { title: '' }).title : '';
     return (
         <FileCard lang="ar" dir="rtl">
@@ -86,176 +109,22 @@ function Locked({ n }: { n: number }) {
 }
 
 export function Title() {
-    const { save, cases } = useGame();
-    const [canSave] = useState(() => storageAvailable());
-    const doneCount = CASES.filter((c) => {
-        const cs = cases[c.n];
-        return Boolean(cs && cs.closed);
-    }).length;
-    const openCount = CASES.filter((c) => c.open).length;
-    const doorCount = CASES.filter((c) => c.open && reachable(c.n, (m) => Boolean(cases[m] && cases[m].closed))).length;
-    let lastN = 1;
-    let lastScore = -1;
-    CASES.forEach((c) => {
-        const cs = cases[c.n];
-        const score = cs ? cs.visits + cs.seen.length * 2 + (cs.closed ? 100 : 0) : -1;
-        if (score > lastScore) {
-            lastScore = score;
-            lastN = c.n;
-        }
-    });
-    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
-    const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
-    const canResume = lastScore > 0 && reachable(lastN, closed);
-    const cardN = canResume ? lastN : nextDoor ? nextDoor.n : lastN;
-    const cardMeta = CASES.filter((c) => c.n === cardN)[0];
-    const cardSave = cases[cardN];
-    const cardData = getCase(cardN);
-    const cardSeen = cardSave ? cardSave.seen.length : 0;
-    const cardSpots = cardData ? cardData.data.spots.length : 0;
-    const cardAsked = cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= 3).length : 0;
-    const cardWits = cardData ? cardData.data.witnesses.length : 0;
-    const cardPlace = cardData ? cardData.placeName : 'ملف لسه بيتكتب';
-    const cardBody = cardPlace + ' · ' + cardSeen + ' من ' + cardSpots + ' مكان · ' + cardAsked + ' من ' + cardWits + ' شاهد';
-    const cardClosed = Boolean(cardSave && cardSave.closed);
-    const cardBegan = Boolean(cardSave && (cardSave.seen.length > 0 || cardSave.visits > 0));
-    const cardFresh = !cardClosed && !cardBegan;
-    const cardGo = cardClosed ? '/case/' + cardN + '/closed' : cardBegan ? '/case/' + cardN + '/room' : '/case/' + cardN;
-    const cardButton = cardClosed ? 'شوفي ملف القضية' : cardBegan ? 'كملي من حيث وقفتي' : 'ابدأي القضية';
-    const lastCase = CASES.filter((c) => c.n === lastN)[0];
-    const lastSave = cases[lastN];
-    const lastMeta = getCase(lastN);
-    const fresh = lastScore <= 0;
-    const closedLast = Boolean(lastSave && lastSave.closed);
-    const inRoom = Boolean(lastSave && (lastSave.seen.length > 0 || lastSave.visits > 0));
-    const go = closedLast ? '/case/' + lastN + '/closed' : inRoom ? '/case/' + lastN + '/room' : '/case/' + lastN;
-    const seenCount = lastSave ? lastSave.seen.length : 0;
-    const spotCount = lastMeta ? lastMeta.data.spots.length : 0;
-    const askedCount = lastMeta && lastSave ? lastMeta.data.witnesses.filter((w) => (lastSave.asked[w.id] || []).length >= 3).length : 0;
-    const witCount = lastMeta ? lastMeta.data.witnesses.length : 0;
+    const front = useTitle();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-front">
-                <header className="ri-masthead">
-                    <span className="ri-mark" aria-hidden="true">
-                        <span className="ri-mark-frame">
-                            <span className="ri-mark-photo" />
-                        </span>
-                    </span>
-                    <span className="ri-masthead-text">
-                        <span className="ri-wordmark">RED INK</span>
-                        <span className="ri-wordmark-ar">الحبر الأحمر</span>
-                    </span>
-                </header>
-                <span className="ri-rule" aria-hidden="true" />
-                <p className="ri-kicker">
-                    قسم تحقيق · مدينة الجرف · {doorCount} مفتوحة من {CASES.length}
-                </p>
-                <p className="ri-lead">
-                    إنتي النقيب مريم عبد الحكيم. كل قضية غرفة: بتلفي فيها، بتلمسي اللي فيها، وبتسمعي اللي واقفين
-                    فيها. الغرفة بتحكي اللي حصل، بس عمرها ما بتحكيه بالطريقة اللي متوقعة.
-                </p>
-                <section className="ri-continue">
-                    <p className="ri-continue-label">
-                        {cardFresh
-                            ? 'القضية اللي تبدئي بيها'
-                            : cardClosed
-                              ? 'آخر قضية قفلتيها'
-                              : 'القضية اللي وقفتي فيها'}
-                    </p>
-                    <p className="ri-continue-title">
-                        <span className="ri-continue-n">{cardMeta.n}</span>
-                        {cardMeta.title}
-                    </p>
-                    <p className="ri-continue-line">{cardBody}</p>
-                    <Link
-                        className="ri-go"
-                        to={cardGo}
-                        onClick={() => {
-                            startAmbient();
-                            play('click');
-                        }}
-                    >
-                        {cardButton}
-                    </Link>
-                </section>
-                <section className="ri-progress">
-                    <p className="ri-group-label">التحقيق</p>
-                    <div className="ri-sheet-strip">
-                        {CASES.map((c) => {
-                            const cs = cases[c.n];
-                            const inReach = c.open && reachable(c.n, closed);
-                            const st = !c.open
-                                ? 'is-locked'
-                                : cs && cs.closed
-                                  ? 'is-done'
-                                  : !inReach
-                                    ? 'is-shut'
-                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
-                                      ? 'is-open'
-                                      : 'is-fresh';
-                            const label = !c.open
-                                ? 'بتتكتب'
-                                : cs && cs.closed
-                                  ? 'اتقفلت'
-                                  : !inReach
-                                    ? 'مقفولة'
-                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
-                                      ? 'شغالة'
-                                      : 'جديدة';
-                            const inner = (
-                                        <span className="ri-frame-in">
-                                            <span className="ri-frame-n">{c.n}</span>
-                                            <span className="ri-frame-photo" />
-                                            <span className="ri-frame-st">{label}</span>
-                                        </span>
-                                    );
-                            return inReach ? (
-                                <Link
-                                    key={c.n}
-                                    className={'ri-frame ' + st}
-                                    to={
-                                        cs && cs.closed
-                                            ? '/case/' + c.n + '/closed'
-                                            : cs && cs.seen.length > 0
-                                              ? '/case/' + c.n + '/room'
-                                              : '/case/' + c.n
-                                    }
-                                    onClick={() => play('click')}
-                                >
-                                    {inner}
-                                </Link>
-                            ) : (
-                                <span key={c.n} className={'ri-frame ' + st} aria-disabled="true">
-                                    {inner}
-                                </span>
-                            );
-                        })}
-                    </div>
-                    <p className="ri-hint">
-                        {doneCount} قضايا اتقفلت · {openCount - doneCount} لسه مفتوحة · {CASES.length - openCount} بيتكتبوا
-                    </p>
-                </section>
-                <div className="ri-front-links">
-                    <Link to="/cases" onClick={() => play('click')}>
-                        كل القضايا
-                    </Link>
-                    <Link to="/settings" onClick={() => play('click')}>
-                        الإعدادات
-                    </Link>
-                </div>
-                <Closing>
-                    {canSave
-                        ? 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                        : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول.'}
-                </Closing>
+                <TitleMasthead />
+                <TitleIntro doorCount={front.doorCount} />
+                <TitleContinue card={front.card} />
+                <TitleProgress />
+                <TitleFooter canSave={front.canSave} />
             </div>
         </FileCard>
     );
 }
 
 export function Cases() {
-    const { cases } = useGame();
+    const { cases, cleared } = useGame();
     const cp = useCasePaths();
     return (
         <FileCard lang="ar" dir="rtl">
@@ -271,9 +140,9 @@ export function Cases() {
                             const state = !began ? 'لسه ما بدأتيش' : cs && cs.closed ? 'اتقفلت' : 'شغالة';
                             const spots = meta ? meta.data.spots.length : 0;
                             const wit = meta ? meta.data.witnesses.length : 0;
-                            const seen = cs ? cs.seen.length : 0;
-                            const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= 3).length : 0;
-                            const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
+                            const seen = cs && meta ? spotsSeen(meta, cs.seen) : 0;
+                            const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= w.questions.length).length : 0;
+                            const closedFn = doneFn(cases, cleared);
                             const inReach = c.open && reachable(c.n, closedFn);
                             const prevN = firstUnsolved(c.n, closedFn);
                             const prevTitle = prevN ? (CASES.filter((x) => x.n === prevN)[0] || { title: '' }).title : '';
@@ -400,10 +269,19 @@ export function RoomScreen() {
                     stage={c.stageOf(save)}
                     ink={inkFor(c, save.closed, save.wrongs)}
                     visits={save.visits}
-                    found={save.seen.length}
+                    found={spotsSeen(c, save.seen)}
                     gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
+                    asked={save.asked}
+                    looks={save.looks || {}}
+                    onLook={(id: string) =>
+                        patch((prev) => {
+                            const looks = { ...(prev.looks || {}) };
+                            looks[id] = (looks[id] || 0) + 1;
+                            return { looks };
+                        })
+                    }
                     entered={save.entered === true}
                     onEnter={() => patch({ entered: true })}
                     onFps={showFps ? setFps : undefined}
@@ -411,7 +289,7 @@ export function RoomScreen() {
                 <div className="ri-bar">
                     <div className="ri-count">
                         <span>
-                            بصيتي على {save.seen.length} من {SPOTS.length}
+                            بصيتي على {spotsSeen(c, save.seen)} من {SPOTS.length}
                         </span>
                         <span>
                             كلمتي {done} من {WITNESSES.length}
@@ -429,7 +307,7 @@ export function RoomScreen() {
                             <Link className="file-button" data-variant="primary" to={cp('accuse')} onClick={() => play('click')}>
                                 خلاص، هقعد أفكر
                             </Link>
-                        ) : save.seen.length < SPOTS.length ? (
+                        ) : spotsSeen(c, save.seen) < SPOTS.length ? (
                             <span className="ri-progress-hint">لسه فيه حاجات في {c.roomWord} ما بصيتيش عليها.</span>
                         ) : (
                             <span className="ri-progress-hint">{c.roomWord} خلص. اللي فاضل الشهود، ودفتر القضية.</span>
@@ -535,232 +413,56 @@ export function Talk() {
     );
 }
 
-type Tab = 'evidence' | 'witnesses' | 'suspects' | 'timeline' | 'questions';
-
-const TABS: { id: Tab; label: string }[] = [
-    { id: 'evidence', label: 'الأدلة' },
-    { id: 'witnesses', label: 'الشهود' },
-    { id: 'suspects', label: 'المشتبه فيهم' },
-    { id: 'timeline', label: 'الخط الزمني' },
-    { id: 'questions', label: 'أسئلة مفتوحة' },
-];
-
 export function Journal() {
     const { save } = useGame();
     const c = useCase();
     const cp = useCasePaths();
-    const { spots: SPOTS, witnesses: WITNESSES, beforeAccuse: BEFORE_ACCUSE } = c.data;
-    const { evidenceGroups: EVIDENCE_GROUPS, questions: QUESTIONS, suspects: SUSPECTS, timeline: TIMELINE } = c.journal;
-    const [tab, setTab] = useState<Tab>('evidence');
-    const [open, setOpen] = useState<string | null>(null);
-
-    const found = SPOTS.filter((s) => save.seen.indexOf(s.id) >= 0);
-    const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
-    const missingNames =
-        WITNESSES.filter(
-            (w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] as [string, string] }, save)),
-        )
-            .map((w) => w.name)
-            .join(' و') || 'الناس';
+    const book = useJournal(c, save);
 
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
                 <Bar back={cp('room')} title="دفتر القضية" />
-                <div className="ri-tabs" role="tablist">
-                    {TABS.map((t) => (
-                        <button
-                            key={t.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === t.id}
-                            className={tab === t.id ? 'ri-tab is-on' : 'ri-tab'}
-                            onClick={() => {
-                                setTab(t.id);
-                                setOpen(null);
-                                play('click');
-                            }}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+                <JournalTabs
+                    current={book.tab}
+                    onSelect={(tab) => {
+                        book.select(tab);
+                        play('click');
+                    }}
+                />
 
-                {tab === 'evidence' ? (
-                    <Group label={`${found.length} من ${SPOTS.length} حاجة`} heading="الأدلة">
-                        {EVIDENCE_GROUPS.map((g) => {
-                            const items = g.spots.filter((id) => save.seen.indexOf(id) >= 0);
-                            if (!items.length) return null;
-                            return (
-                                <div key={g.label} className="ri-group">
-                                    <div className="ri-group-label">{g.label}</div>
-                                    <div className="ri-list">
-                                        {items.map((id) => {
-                                            const spot = spotById(c, id);
-                                            if (!spot) return null;
-                                            const isOpen = open === id;
-                                            return (
-                                                <div key={id} className="ri-ev">
-                                                    <button
-                                                        type="button"
-                                                        className="ri-ev-head"
-                                                        aria-expanded={isOpen}
-                                                        onClick={() => {
-                                                            setOpen(isOpen ? null : id);
-                                                            play('click');
-                                                        }}
-                                                    >
-                                                        <span className="ri-ev-name">{spot.label}</span>
-                                                        <span className="ri-ev-mark">{isOpen ? '−' : '+'}</span>
-                                                    </button>
-                                                    {isOpen ? <p className="ri-body ri-ev-body">{spot.note}</p> : null}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        {!found.length ? <p className="ri-hint">لسه ما بصيتيش على حاجة. ارجعي للأوضة ودوسي على الحاجات.</p> : null}
-                    </Group>
+                {book.tab === 'evidence' ? (
+                    <JournalEvidence
+                        caseFile={c}
+                        groups={c.journal.evidenceGroups}
+                        seen={save.seen}
+                        looks={save.looks || {}}
+                        asked={save.asked}
+                        open={book.open}
+                        onToggle={book.toggle}
+                    />
                 ) : null}
 
-                {tab === 'witnesses' ? (
-                    <Group label={`${WITNESSES.length} شاهد`} heading="الشهود">
-                        <div className="ri-list">
-                            {WITNESSES.map((w) => {
-                                const asked = save.asked[w.id] || [];
-                                return (
-                                    <div key={w.id} className="ri-ev">
-                                        <div className="ri-ev-head ri-ev-static">
-                                            <span className="ri-ev-name">{w.name}</span>
-                                            <span className="ri-ev-mark">
-                                                {asked.length ? `${asked.length} من ${w.questions.length}` : ''}
-                                            </span>
-                                        </div>
-                                        {asked.length ? (
-                                            <div className="ri-ev-body">
-                                                {asked.map((qid) => {
-                                                    const q = w.questions.filter((x) => x.id === qid)[0];
-                                                    if (!q) return null;
-                                                    return (
-                                                        <p key={qid} className="ri-body">
-                                                            <bdi>{q.answer}</bdi>
-                                                        </p>
-                                                    );
-                                                })}
-                                            </div>
-                                        ) : (
-                                            <p className="ri-hint ri-ev-body">لسه ما كلمتيهوش.</p>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </Group>
+                {book.tab === 'witnesses' ? (
+                    <JournalWitnesses witnesses={c.data.witnesses} asked={save.asked} />
                 ) : null}
 
-                {tab === 'suspects' ? (
-                    <Group label={`${SUSPECTS.length} أسماء`} heading="المشتبه فيهم">
-                        <div className="ri-list">
-                            {SUSPECTS.map((s) => {
-                                const notes = s.notes.filter((n) => needMet(n.needs, save));
-                                return (
-                                    <div key={s.id} className="ri-ev">
-                                        <div className="ri-ev-head ri-ev-static">
-                                            <span className="ri-ev-name">{s.name}</span>
-                                            <span className="ri-ev-mark">{notes.length}</span>
-                                        </div>
-                                        <p className="ri-hint ri-ev-body">{s.role}</p>
-                                        {notes.length ? (
-                                            <ul className="ri-notes">
-                                                {notes.map((n) => (
-                                                    <li key={n.text}>{n.text}</li>
-                                                ))}
-                                            </ul>
-                                        ) : null}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </Group>
-                ) : null}
+                {book.tab === 'suspects' ? <JournalSuspects suspects={c.journal.suspects} save={save} /> : null}
 
-                {tab === 'timeline' ? (
-                    <Group label="من اللي لقيته" heading="الخط الزمني">
-                        {TIMELINE.filter((t) => needMet(t.needs, save)).length ? (
-                            <div className="ri-time">
-                                {TIMELINE.filter((t) => needMet(t.needs, save)).map((t) => {
-                                    // the time a source gave, and beside it the time it really
-                                    // was, which only appears once the case's own proof is in
-                                    const proved =
-                                        t.fixed && (!t.fixedNeeds || t.fixedNeeds.every((n) => needMet(n, save)));
-                                    const fixed = proved && t.fixed !== t.at ? t.fixed : null;
-                                    return (
-                                        <div key={t.text} className={'ri-time-row' + (fixed ? ' two' : '')}>
-                                            <span className="ri-time-at">{t.at}</span>
-                                            {fixed ? <span className="ri-time-fix">{fixed}</span> : null}
-                                            <span className="ri-time-text">{t.text}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        ) : (
-                            <p className="ri-hint">الخط الزمني بيتكوّن من اللي بتلاقيه. لسه فاضي.</p>
-                        )}
-                        {TIMELINE.some((t) => t.fixed && needMet(t.needs, save)) &&
-                        !TIMELINE.filter((t) => t.fixed && t.fixedNeeds && t.fixedNeeds.every((n) => needMet(n, save)))
-                            .length ? (
-                            <p className="ri-hint">
-                                الوقت اللي في الأول هو اللي كل واحد قاله. الوقت اللي كان بجد لسه مش باين.
-                            </p>
-                        ) : null}
-                    </Group>
-                ) : null}
+                {book.tab === 'timeline' ? <JournalTimeline timeline={c.journal.timeline} save={save} /> : null}
 
-                {tab === 'questions' ? (
-                    <Group label="لسه من غير جواب" heading="أسئلة مفتوحة">
-                        <ul className="ri-notes">
-                            {QUESTIONS.filter((q) => needMet(q.needs, save)).map((q) => (
-                                <li key={q.text}>{q.text}</li>
-                            ))}
-                        </ul>
-                        {!QUESTIONS.filter((q) => needMet(q.needs, save)).length ? (
-                            <p className="ri-hint">لسه ما لقيتيش حاجة تفتح سؤال.</p>
-                        ) : null}
-                    </Group>
-                ) : null}
+                {book.tab === 'questions' ? <JournalQuestions questions={c.journal.questions} save={save} /> : null}
 
-                {/* the way into the accusation: always here, at the bottom of the book, and it
-                    says what is still missing rather than just refusing */}
-                <Group label="الاستنتاج" heading="الاستنتاج">
-                    {missing.length ? (
-                        <>
-                            <p className="ri-body">
-                                لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} لآخر سؤال.
-                            </p>
-                            <div className="ri-actions">
-                                <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
-                                    ارجعي للناس
-                                </Link>
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            <p className="ri-body">كل اللي محتاجه اتقال. اقعدي وحددي مين، وإيه اللي يثبته.</p>
-                            <div className="ri-actions">
-                                <Link
-                                    className="file-button"
-                                    data-variant="primary"
-                                    to={save.closed ? '/case/1/closed' : '/case/1/accuse'}
-                                    onClick={() => play('click')}
-                                >
-                                    {save.closed ? 'شوفي نهاية القضية' : 'افتحي الاستنتاج'}
-                                </Link>
-                            </div>
-                        </>
-                    )}
-                </Group>
+                <JournalConclusion
+                    missing={book.missing}
+                    missingNames={book.missingNames}
+                    closed={save.closed}
+                    peoplePath={cp('people')}
+                    accusePath={cp('accuse')}
+                    closedPath={cp('closed')}
+                    roomPath={cp('room')}
+                    roomWord={c.roomWord}
+                />
             </div>
         </FileCard>
     );
@@ -843,7 +545,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.find((p) => p.right)?.text.split('،')[0] ?? '') + '.'}</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '') + '.'}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (
@@ -891,6 +593,25 @@ export function Closed() {
     const { save } = useGame();
     const c = useCase();
     const cp = useCasePaths();
+    // the last page belongs to a case that is actually closed. The address is only a name
+    // in the tab's bar: typing it into a case still open used to print the whole answer.
+    if (!save.closed) {
+        return (
+            <FileCard lang="ar" dir="rtl">
+                <div className="ri-ar">
+                    <Bar back={cp('')} title="القضية لسه مفتوحة" />
+                    <Group label="لسه" heading="القضية دي لسه مفتوحة">
+                        <p className="ri-body">آخر صفحة في القضية بتتفتح لما القضية تتقفل.</p>
+                        <div className="ri-actions">
+                            <Link className="file-button" data-variant="secondary" to={cp('')} onClick={() => play('click')}>
+                                ارجعي للقضية
+                            </Link>
+                        </div>
+                    </Group>
+                </div>
+            </FileCard>
+        );
+    }
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
@@ -905,7 +626,16 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, settings, reset } = useGame();
+    const { save, settings, reset, cases, cleared, saveHealth } = useGame();
+    const closedOf = doneFn(cases, cleared);
+    // the cases she may start again: the ones whose door is open to her, and that have
+    // something in them to clear
+    const restartable = CASES.filter((c) => {
+        const cs = cases[c.n];
+        return c.open && reachable(c.n, closedOf) && Boolean(cs && (cs.visits > 0 || cs.seen.length > 0 || cs.closed));
+    });
+    // a restart wipes the case, so it asks first
+    const [askN, setAskN] = useState<number | null>(null);
     // asked once, of this browser: `ready` only says the save has been read, not that
     // the browser will keep one
     const [canSave] = useState(() => storageAvailable());
@@ -946,18 +676,56 @@ export function Settings() {
                             ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
                             : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
+                    {saveHealth.failed ? (
+                        <p className="ri-hint">
+                            آخر مرة اللعبة حاولت تحفظ، الحفظ ما وصلش. اللي بتعمليه دلوقتي موجود في الصفحة دي بس، ولو
+                            عملتي تحديث بيرجع من آخر حاجة اتكتبت.
+                        </p>
+                    ) : null}
+                    {saveHealth.otherTab ? (
+                        <p className="ri-hint">
+                            اللعبة مفتوحة في تاب تاني في نفس المتصفح. المتصفح بيحفظ آخر حاجة اتكتبت، فالأحسن تقفلي التاب
+                            التاني وتكملي من هنا.
+                        </p>
+                    ) : null}
+                    {restartable.length > 0 ? <p className="ri-hint">البداية من الأول بتمسح اللي في القضية.</p> : null}
                     <div className="ri-actions">
-                        <button
-                            type="button"
-                            className="file-button"
-                            data-variant="secondary"
-                            onClick={() => {
-                                reset();
-                                play('click');
-                            }}
-                        >
-                            ابدأي القضية من الأول
-                        </button>
+                        {restartable.map((c) =>
+                            askN === c.n ? (
+                                <span key={c.n}>
+                                    <button
+                                        type="button"
+                                        className="file-button"
+                                        data-variant="primary"
+                                        onClick={() => {
+                                            reset(c.n);
+                                            setAskN(null);
+                                            play('click');
+                                        }}
+                                    >
+                                        أيوه، ابدأي {c.n} من الأول
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="file-button"
+                                        data-variant="secondary"
+                                        onClick={() => setAskN(null)}
+                                    >
+                                        لا، سيبها
+                                    </button>
+                                </span>
+                            ) : (
+                                <button
+                                    key={c.n}
+                                    type="button"
+                                    className="file-button"
+                                    data-variant="secondary"
+                                    onClick={() => setAskN(c.n)}
+                                >
+                                    ابدأي القضية {c.n} من الأول
+                                </button>
+                            ),
+                        )}
                     </div>
                 </Group>
                 <Group label="الجهاز" heading>

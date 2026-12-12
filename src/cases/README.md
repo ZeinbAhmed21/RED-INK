@@ -20,7 +20,7 @@ The same six, in every case, each with one job.
 `index.ts` is the only file that touches the others, and it is the only file the registry
 imports. Nothing in a case imports another case.
 
-## The three shared files beside the folders
+## The four shared files beside the folders
 
 - `types.ts` is the contract: what a `Case`, a `Spot`, a `Witness`, a `Question` and a
   journal line have to look like. Read it before writing a case. It may not name any case.
@@ -28,6 +28,13 @@ imports. Nothing in a case imports another case.
   it is open), `CHAIN` (the order the doors open in) and `BUILT` (which cases exist).
 - `whispers.ts` is the one rule every case shares: how many pieces she has found decides
   which whisper line is due. The lines are the case's; the rule is not.
+- `inkCheck.ts` measures the red ink of every case: whether the room offers a slot for the
+  name and for each word, whether two slots sit on top of each other, which way each slot
+  faces, and whether a slot is painted inside something solid. The last one reads the room's
+  `solids`, so a room must declare its door leaves and plates there. It runs with `?ink=1` on
+  the page, or from a script that can load TypeScript and JSX: it imports the registry, which
+  imports every case's `brief.tsx` and `ending.tsx`, so plain node cannot load it, and `tsx`
+  or a small esbuild bundle can. It is the first thing to run after changing a room's `decals`.
 
 ## What each case does differently
 
@@ -37,10 +44,11 @@ what to look for when opening one.
 | case | its own mechanic | its set piece | its extra spots |
 | --- | --- | --- | --- |
 | 1, the locked flat | the red ink on the wall, wiped by hand | the ink reads once the flat has given up what it kept | none |
-| 2, the shop | the clock that runs ahead, and a timeline she has to correct | the shop's back light | the till's slip |
+| 2, the shop | the clock that runs ahead, and a timeline she has to correct | the shop's back light | none |
 | 3, the studio | the mirror: one thing is only readable through it | the safelight in the darkroom | the card behind the counter |
 | 4, the flat above a street | sound: a shower heard in a building with no water | the bulb over the basin | the notice on the building door, the basin |
 | 5, the workshop | the confession: every claim in it is a line the journal holds against a spot | the yard light over the gate | the order book, the insurance paper |
+| 6, the washing room | the burial book: every line of the funeral is written in a hand, and one hand is not his | the bulb over the grave | the coat with the notebook sewn into its lining, the clothes he died in |
 
 A case's extra spots are tappable and have their own note, and they are not counted in the
 `SPOTS` total that the journal and the progress line use.
@@ -69,4 +77,4 @@ A case's extra spots are tappable and have their own note, and they are not coun
   appears, and two boxes that overlap are separated in space, never by who wins a tap.
 - **The journal is unlocked by the room, not by the clock.** A line waits on a spot she has
   looked at or an answer she has heard (`needs`), and a timeline entry that is only true
-  later carries the proof that corrects it (`fixed`, `fixedNeeds`).
+  later carries the proof that corrects it (`corrected`, `correctedNeeds`).

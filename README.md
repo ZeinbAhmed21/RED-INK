@@ -4,10 +4,11 @@ A first-person investigation game that runs in the browser. It is played on a ph
 works offline, and is meant to be wrapped as an Android app later. The player stands in
 a room, turns it with a thumb, walks with one thumb, and reads what the room says.
 
-Five cases are built and playable: a locked flat, a shop, a photography studio, a flat above
-a street, and a carpentry workshop where a man confessed to a killing the room says never
-happened that way. Each one has its own room, its own witnesses, its own deduction and its
-own ending. Cases six to eight are planned and not built yet.
+Six cases are built and playable: a locked flat, a shop, a photography studio, a flat above
+a street, a carpentry workshop where a man confessed to a killing the room says never
+happened that way, and a washing room at a cemetery mosque where the funeral was held twice
+in one day and the grave was already full. Each one has its own room, its own witnesses, its
+own deduction and its own ending. Cases seven and eight are planned and not built yet.
 
 ## Tree
 
@@ -18,6 +19,7 @@ own ending. Cases six to eight are planned and not built yet.
     src/audio/index.ts
     src/cases/README.md
     src/cases/index.ts
+    src/cases/inkCheck.ts
     src/cases/types.ts
     src/cases/whispers.ts
     src/cases/case-01/brief.tsx
@@ -30,6 +32,7 @@ own ending. Cases six to eight are planned and not built yet.
     src/cases/case-03/  (the same six files)
     src/cases/case-04/  (the same six files)
     src/cases/case-05/  (the same six files)
+    src/cases/case-06/  (the same six files)
     src/engine/engine.ts
     src/engine/gl.ts
     src/engine/math.ts
@@ -38,12 +41,36 @@ own ending. Cases six to eight are planned and not built yet.
     src/main.tsx
     src/save/index.ts
     src/style.css
+    src/ui/JournalConclusion.tsx
+    src/ui/JournalEvidence.tsx
+    src/ui/JournalQuestions.tsx
+    src/ui/JournalSuspects.tsx
+    src/ui/JournalTabs.tsx
+    src/ui/JournalTimeline.tsx
+    src/ui/JournalWitnesses.tsx
+    src/ui/RoomSheet.tsx
+    src/ui/RoomStage.tsx
+    src/ui/RoomStick.tsx
+    src/ui/RoomTopline.tsx
     src/ui/RoomView.tsx
+    src/ui/TitleContinue.tsx
+    src/ui/TitleFooter.tsx
+    src/ui/TitleIntro.tsx
+    src/ui/TitleMasthead.tsx
+    src/ui/TitleProgress.tsx
     src/ui/case.tsx
     src/ui/kit.tsx
     src/ui/router.tsx
     src/ui/screens.tsx
     src/ui/state.tsx
+    src/ui/useJournal.ts
+    src/ui/useKeyboardWalk.ts
+    src/ui/useRoomEngine.ts
+    src/ui/useRoomSheet.ts
+    src/ui/useRoomSync.ts
+    src/ui/useScrollMemory.ts
+    src/ui/useStageHeight.ts
+    src/ui/useTitle.ts
     src/vendor/react-dom-client.ts
     src/vendor/react-dom.production.min.js
     src/vendor/react.production.min.js
@@ -63,16 +90,27 @@ own ending. Cases six to eight are planned and not built yet.
   file by file, and how to add one. `types.ts` says what a case has to provide,
   `index.ts` is the registry and the order the cases open in, `whispers.ts` decides which of
   a case's whisper lines is due, and each case is a folder of its own.
-- `src/cases/case-01/` is the first case, and the other three have the same shape:
+- `src/cases/case-01/` is the first case, and the other five have the same shape:
   `room.ts` builds its room, `data.ts` holds its hotspots, witnesses, people, evidence
   and the red lines, `journal.ts` holds its timeline, questions, suspects and the notes
   the journal unlocks, `brief.tsx` is what she is told before she walks in, `ending.tsx`
   is what she is told once the case is closed, and `index.ts` ties the case together.
 - `src/ui/` is the interface: `state.tsx` is the game state and the save, `screens.tsx`
   is the screens (title, briefing, room, people, talk, journal, accusation, ending,
-  settings), `RoomView.tsx` puts the 3D room on the screen and handles touch, `case.tsx`
-  reads which case the address names, `router.tsx` is the address bar, and `kit.tsx` is
-  the small shared pieces.
+  settings), `case.tsx` reads which case the address names, `router.tsx` is the address
+  bar, and `kit.tsx` is the small shared pieces. The three biggest screens are put
+  together from files of their own: the front page from `TitleMasthead.tsx`,
+  `TitleIntro.tsx`, `TitleContinue.tsx`, `TitleProgress.tsx` and `TitleFooter.tsx`; the
+  journal from `JournalTabs.tsx`, one file per page (`JournalEvidence.tsx`,
+  `JournalWitnesses.tsx`, `JournalSuspects.tsx`, `JournalTimeline.tsx`,
+  `JournalQuestions.tsx`) and `JournalConclusion.tsx`; and the room from `RoomView.tsx`
+  itself, `RoomStage.tsx` (the stage, and what it says when the browser cannot draw),
+  `RoomStick.tsx` (the stick she walks with), `RoomTopline.tsx` (the line over the room)
+  and `RoomSheet.tsx` (the sheet a tap brings up). What the front page and the journal
+  read from the save is in `useTitle.ts` and `useJournal.ts`, and the room's own parts
+  are in `useRoomEngine.ts` (builds the room and disposes it), `useRoomSheet.ts` (what the
+  room is showing), `useRoomSync.ts` (tells the room what changed), `useStageHeight.ts`,
+  `useScrollMemory.ts` and `useKeyboardWalk.ts`.
 - `src/audio/` is all of the sound. It is generated in the page: no sound files and no
   network.
 - `src/save/` is the save file. One JSON object, kept in local storage when the page is
@@ -84,7 +122,7 @@ own ending. Cases six to eight are planned and not built yet.
 
 `src/cases/README.md` is the full version of this; these are the steps.
 
-1. Make a folder `src/cases/case-05/` with `room.ts`, `data.ts`, `journal.ts`,
+1. Make a folder `src/cases/case-07/` with `room.ts`, `data.ts`, `journal.ts`,
    `brief.tsx`, `ending.tsx` and `index.ts`, the same shape as `case-01`.
 2. Add two lines to `src/cases/index.ts`: an import, and the case in `BUILT`.
 3. Set `open: true` for that case in `CASES`, and put its number in `CHAIN` where it
@@ -94,9 +132,12 @@ The engine is not touched. It takes a `Room` and draws it, whatever the room is.
 
 ## The rule the engine holds to
 
-No case fact lives in `src/engine/`. The engine knows a `Room`: a list of parts, a list
-of props that can move once the story reaches a step, a list of hotspots, the surfaces a
-case can write on, a mirror, contact shadows and a lamp. It does not know who is in the
+No case fact lives in `src/engine/`. The engine knows a `Room`: its parts, its props that
+can move once the story reaches a step, its hotspots, the walls and pieces a tap cannot
+reach through (`blockers`), the surfaces a case can write on (`decals`), the boxes that are
+solid (`solids`, for the ink check), the mirror, the contact shadows, the lamp and its fill
+light, the optional safelight and spill, and the floor she may walk on with where she stands
+(`walk`, `spawn`). It does not know who is in the
 room, what the room means, or what any case is about. Everything that names a place, a
 person or a piece of evidence lives under `src/cases/`.
 
@@ -148,7 +189,7 @@ esbuild, one command:
 npx esbuild src/main.tsx --bundle --minify --outfile=app.js
 ```
 
-That writes `app.js` (about 513 KB, both React files inside it) and `app.css` (about 18 KB)
+That writes `app.js` (about 700 KB, both React files inside it) and `app.css` (about 18 KB)
 next to it. Then one page that loads them:
 
 ```html

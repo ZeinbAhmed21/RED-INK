@@ -127,7 +127,7 @@ export function addSphere(g: Geom, c: Vec3, r: number, segs = 10, rings = 7) {
     }
 }
 
-export type Mesh = { vao: WebGLVertexArrayObject; count: number; bufs: WebGLBuffer[] };
+export type Mesh = { vao: WebGLVertexArrayObject; count: number; bufs: WebGLBuffer[]; itype: number };
 
 export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
     if (!g.idx.length) return null;
@@ -155,9 +155,13 @@ export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
     if (!ibo) return null;
     bufs.push(ibo);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.idx), gl.STATIC_DRAW);
+    // a mesh with more than 65535 vertices cannot be indexed in sixteen bits, and a room that
+    // grew past that would have drawn silently wrong triangles. The widest index decides.
+    const vertices = g.pos.length / 3;
+    const wide = vertices > 65535;
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wide ? new Uint32Array(g.idx) : new Uint16Array(g.idx), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, count: g.idx.length, bufs };
+    return { vao, count: g.idx.length, bufs, itype: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
 }
 
 export function compile(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string): WebGLProgram | null {

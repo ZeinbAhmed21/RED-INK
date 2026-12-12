@@ -1,7 +1,7 @@
 // Which case the screen is showing. The path says it, so a case is a route and nothing else:
 // every screen reads its own case from here instead of importing one case's folder.
 
-import { CASES, CASE_ONE, getCase } from '../cases';
+import { CASE_ONE, getCase } from '../cases';
 import type { Case } from '../cases/types';
 import { usePath } from './router';
 
@@ -30,5 +30,3 @@ export function useCasePaths(): (rest?: string) => string {
     const n = useCaseNumber();
     return (rest?: string) => casePath(n, rest);
 }
-
-/** The case list, with the number of each case in front of it. */

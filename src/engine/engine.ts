@@ -2,11 +2,13 @@ import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspect
 import type { Mat4, Vec3 } from './math';
 import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
 import type { Geom, Mesh } from './gl';
-import type { Part, Prop, Room, TexKey } from './room';
+import type { DecalSlot, Footprint, Obstacle, Part, Prop, Room, TexKey } from './room';
 import * as tex from './textures';
 
 export type EngineOpts = {
     onPick: (id: string) => void;
+    /** the hot that stands for the glass in this room: a word may not steal a tap from it */
+    glassHot?: string;
     onFps?: (fps: number) => void;
     /** a tap that moves her nowhere and opens nothing still has to say something */
     onRefuse?: (reason: 'nothing' | 'noway') => void;
@@ -48,6 +50,328 @@ function planeGeom(w: number, h: number): Geom {
     ]);
     return g;
 }
+
+/** The red ink: the words a case writes on its own walls, the quads that carry them and the
+ *  texture each word is painted into. It knows the slots a room offers and nothing else. */
+/** The glass's own little room: the texture the reflection is drawn into, the frame
+ *  buffer it hangs off, and the depth it needs. The engine sizes it; no case does. */
+/** The soft dark under the furniture: one flat plane per contact patch the room declares,
+ *  drawn with the flat program. It knows the patches and the program, nothing else. */
+function createContactShadows(
+    gl: WebGL2RenderingContext,
+    flat: WebGLProgram,
+    F: Record<string, WebGLUniformLocation | null>,
+    mesh: Mesh | null,
+    shadowTex: WebGLTexture | undefined,
+    contacts: { pos: Vec3; w: number; d: number }[],
+    useTex: (t: WebGLTexture | undefined) => void,
+) {
+    function draw(p: Mat4, v: Mat4, camPos: Vec3) {
+        if (!mesh) return;
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
+        gl.uniform3f(F.tint, 0, 0, 0);
+        gl.uniform1f(F.alpha, 0.55);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        useTex(shadowTex);
+        for (const c of contacts) {
+            // a unit plane laid flat, scaled to the footprint under each piece of furniture
+            const mm = new Float32Array(16);
+            mm[0] = c.w;
+            mm[5] = 1;
+            mm[10] = c.d;
+            mm[12] = c.pos[0];
+            mm[13] = 0.014;
+            mm[14] = c.pos[2];
+            mm[15] = 1;
+            gl.uniformMatrix4fv(F.model, false, mm);
+            gl.bindVertexArray(mesh.vao);
+            gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
+        }
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+    }
+
+
+    return { draw };
+}
+
+/** Give a mesh's buffers back to the driver. Shared, because the ink words are their own
+ *  small owner now and the engine's own meshes still go the same way. */
+function killMesh(gl: WebGL2RenderingContext, mesh: Mesh | null) {
+    if (!mesh) return;
+    gl.deleteVertexArray(mesh.vao);
+    for (const b of mesh.bufs) gl.deleteBuffer(b);
+}
+
+function createMirrorTarget(gl: WebGL2RenderingContext) {
+    const size = 256;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    return { tex, fbo, depth, size };
+}
+
+const INK_ASPECT = 4; // the ink sheet is 512 by 128
+
+function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<string, WebGLTexture>) {
+    let words: string[] = [];
+    let quads: InkQuad[] = [];
+    const meshCache = new Map<string, Mesh>();
+
+    function texture(text: string): WebGLTexture | null {
+        const key = 'ink:' + text;
+        const hit = cache.get(key);
+        if (hit) return hit;
+        const c = tex.inkText(text);
+        const t = gl.createTexture();
+        if (!t) return null;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        cache.set(key, t);
+        return t;
+
+    }
+
+    function rebuild() {
+        quads = [];
+
+        for (let i = 0; i < words.length && i < slots.length; i++) {
+            const text = words[i];
+            if (!text) continue;
+            const slot = slots[i];
+            // the ink is painted on a 4:1 sheet, so the quad has to be 4:1 too or the writing is
+            // stretched. Take the biggest 4:1 rectangle that fits the slot the room offered.
+            const qw = Math.min(slot.w, slot.h * INK_ASPECT);
+            const qh = qw / INK_ASPECT;
+            const key = qw.toFixed(3) + 'x' + qh.toFixed(3);
+            let mesh = meshCache.get(key);
+            if (!mesh) {
+                const m = upload(gl, planeGeom(qw, qh));
+                if (!m) continue;
+                meshCache.set(key, m);
+                mesh = m;
+            }
+            quads.push({
+                id: 'ink-' + i,
+                text,
+                mesh,
+                model: trs(slot.pos, slot.rotY),
+                center: slot.pos,
+                // the tap box follows the slot's own angle: a word on a side wall runs
+                // along z, so a box measured only in x would miss both its ends
+                half: [
+                (qw / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
+                qh / 2,
+                (qw / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
+            ],
+            });
+        }
+    }
+
+    return {
+        quads: () => quads,
+        texture,
+        set(next: string[]) {
+            if (next.join('|') === words.join('|')) return;
+            words = next.slice();
+            rebuild();
+        },
+        dispose() {
+            for (const m of meshCache.values()) killMesh(gl, m);
+            meshCache.clear();
+        },
+    };
+}
+
+/** Where she may walk. The room declares the floor and the furniture it cannot be walked
+ *  through; this decides what is standable, how close she may come to a piece, and the way
+ *  round to whatever she tapped. It knows no room and no case, only a floor and obstacles. */
+function createNav(walk: { bounds: Footprint; obstacles: Obstacle[] }, radius: number) {
+    const BOUND = walk.bounds;
+    const obstacles = walk.obstacles;
+
+    // where the player may walk, and what they cannot walk through: the room declares it,
+    // because it is the room's furniture and the room's walls, not the engine's
+    // how close she may come to a piece: her own width unless the piece says otherwise
+    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? radius : o.clear);
+
+    function collide(p: Vec3) {
+    for (const o of obstacles) {
+        const cx = clamp(p[0], o.x0, o.x1);
+        const cz = clamp(p[2], o.z0, o.z1);
+        const dx = p[0] - cx;
+        const dz = p[2] - cz;
+        const d2 = dx * dx + dz * dz;
+        const r = clearOf(o);
+        if (d2 < r * r) {
+            const d = Math.sqrt(d2) || 0.0001;
+            if (d2 < 1e-6) {
+                p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
+            } else {
+                p[0] = cx + (dx / d) * r;
+                p[2] = cz + (dz / d) * r;
+            }
+        }
+    }
+    p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
+    p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
+    }
+
+    // ---- getting there ----
+    // Walking straight at what she tapped presses her into the plaster when a wall stands
+    // between them, and the doorway is the only way through. The room already says which floor
+    // she has and what she cannot walk through, so the way there is a search over that floor:
+    // a doorway is a hole the search may pass through, and it needs no special case here.
+    const CELL = 0.1;
+    let navGrid: Uint8Array | null = null;
+    let navW = 0;
+    let navH = 0;
+
+    function standable(x: number, z: number) {
+    if (x < BOUND.x0 || x > BOUND.x1 || z < BOUND.z0 || z > BOUND.z1) return false;
+    for (const o of obstacles) {
+        const cx = clamp(x, o.x0, o.x1);
+        const cz = clamp(z, o.z0, o.z1);
+        const dx = x - cx;
+        const dz = z - cz;
+        const r = clearOf(o);
+        if (dx * dx + dz * dz < r * r) return false;
+    }
+    return true;
+    }
+
+    function navBuild() {
+    if (navGrid) return;
+    navW = Math.max(2, Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1);
+    navH = Math.max(2, Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1);
+    navGrid = new Uint8Array(navW * navH);
+    for (let j = 0; j < navH; j++) {
+        for (let i = 0; i < navW; i++) {
+            navGrid[j * navW + i] = standable(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL) ? 1 : 0;
+        }
+    }
+    }
+
+    // whether a straight walk would press into anything. Sampled, because the furniture is
+    // boxes and the step is short: a line that stays her own width clear of every box the whole
+    // way is a line she can walk
+    function walkable(ax: number, az: number, bx: number, bz: number) {
+    const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.07));
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        if (!standable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+    }
+    return true;
+    }
+
+    /** The way to a point: straight there when the room is open, round by whatever is in the
+ *  way when it is not. Null when there is no way to walk it, so a tap on something she
+ *  cannot reach does nothing rather than moving her a little way and stopping. */
+    function plan(origin: Vec3, to: Vec3): Vec3[] | null {
+    if (walkable(origin[0], origin[2], to[0], to[2])) return [to];
+    navBuild();
+    const grid = navGrid!;
+    const at = (x: number, z: number) => [
+        Math.min(navW - 1, Math.max(0, Math.round((x - BOUND.x0) / CELL))),
+        Math.min(navH - 1, Math.max(0, Math.round((z - BOUND.z0) / CELL))),
+    ];
+    const [si, sj] = at(origin[0], origin[2]);
+    let [gi, gj] = at(to[0], to[2]);
+    // the point she tapped can sit a hair inside the furniture: take the nearest floor to it
+    if (!grid[gj * navW + gi]) {
+        let bestD = Infinity;
+        for (let r = 1; r <= 8 && bestD === Infinity; r++) {
+            for (let j = gj - r; j <= gj + r; j++) {
+                for (let i = gi - r; i <= gi + r; i++) {
+                    if (i < 0 || j < 0 || i >= navW || j >= navH) continue;
+                    if (!grid[j * navW + i]) continue;
+                    const d = Math.hypot(i - gi, j - gj);
+                    if (d < bestD) { bestD = d; gi = i; gj = j; }
+                }
+            }
+        }
+        if (bestD === Infinity) return null;
+    }
+    const start = sj * navW + si;
+    const goal = gj * navW + gi;
+    const cameFrom = new Int32Array(navW * navH).fill(-1);
+    const seen = new Uint8Array(navW * navH);
+    const queue = new Int32Array(navW * navH);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    seen[start] = 1;
+    let found = false;
+    while (head < tail) {
+        const cur = queue[head++];
+        if (cur === goal) { found = true; break; }
+        const ci = cur % navW;
+        const cj = (cur - ci) / navW;
+        for (let k = 0; k < 4; k++) {
+            const ni = ci + (k === 0 ? 1 : k === 1 ? -1 : 0);
+            const nj = cj + (k === 2 ? 1 : k === 3 ? -1 : 0);
+            if (ni < 0 || nj < 0 || ni >= navW || nj >= navH) continue;
+            const n = nj * navW + ni;
+            if (seen[n] || !grid[n]) continue;
+            seen[n] = 1;
+            cameFrom[n] = cur;
+            queue[tail++] = n;
+        }
+    }
+    if (!found) return null;
+    const cells: Vec3[] = [];
+    for (let c = goal; c !== -1; c = cameFrom[c]) {
+        const ci = c % navW;
+        const cj = (c - ci) / navW;
+        cells.push([BOUND.x0 + ci * CELL, EYE_H, BOUND.z0 + cj * CELL]);
+    }
+    cells.reverse();
+    // she does not need every step of the grid: keep the furthest point she can see from
+    // where she is, so the walk is a few long strides instead of a shuffle
+    const route: Vec3[] = [];
+    let from: Vec3 = [origin[0], EYE_H, origin[2]];
+    let i = 0;
+    while (i < cells.length) {
+        let far = i;
+        for (let j = cells.length - 1; j > i; j--) {
+            if (walkable(from[0], from[2], cells[j][0], cells[j][2])) { far = j; break; }
+        }
+        route.push(cells[far]);
+        from = cells[far];
+        if (far === cells.length - 1) break;
+        i = far + 1;
+    }
+    if (!route.length) return null;
+    route[route.length - 1] = to;
+    return route;
+    }
+
+    return { collide, standable, plan };
+    }
 
 export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: EngineOpts): EngineHandle | null {
     // One engine per canvas, by construction. A canvas hands back the same WebGL context
@@ -143,48 +467,21 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     makeTex('grime', tex.glassGrime());
     makeTex('shadow', tex.contactShadow());
 
-    const inkTexture = (text: string): WebGLTexture | null => {
-        const key = 'ink:' + text;
-        const hit = texCache.get(key);
-        if (hit) return hit;
-        const c = tex.inkText(text);
-        const t = gl.createTexture();
-        if (!t) return null;
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        texCache.set(key, t);
-        return t;
-    };
+    // ---- ink ----
+    const ink = createInk(gl, room.decals, texCache);
 
     // ---- meshes ----
     const staticMeshes = room.parts.map((p) => ({ part: p, mesh: upload(gl, p.geom) }));
     const propMeshes = room.props.map((p) => ({ prop: p, mesh: upload(gl, p.part.geom) }));
     const mirrorMesh = upload(gl, room.mirror.geom);
     const shadowMesh = upload(gl, planeGeom(1, 1));
-    const inkMeshCache = new Map<string, Mesh>();
 
     // ---- mirror target ----
-    const REFL_SIZE = 256;
-    const reflTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, reflTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, REFL_SIZE, REFL_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const reflFbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, reflFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, reflTex, 0);
-    const depthBuf = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuf);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, REFL_SIZE, REFL_SIZE);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthBuf);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const mirrorTarget = createMirrorTarget(gl);
+    const REFL_SIZE = mirrorTarget.size;
+    const reflTex = mirrorTarget.tex;
+    const reflFbo = mirrorTarget.fbo;
+    const depthBuf = mirrorTarget.depth;
 
     // ---- camera state ----
     let eyePos: Vec3 = [room.spawn.at[0], EYE_H, room.spawn.at[1]];
@@ -222,168 +519,16 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let blendTo: Cam | null = null;
 
     let stage = 0;
-    let inkWords: string[] = [];
-    let inkQuads: InkQuad[] = [];
 
-    // where the player may walk, and what they cannot walk through: the room declares it,
-    // because it is the room's furniture and the room's walls, not the engine's
-    const obstacles = room.walk.obstacles;
-    const BOUND = room.walk.bounds;
-    // how close she may come to a piece: her own width unless the piece says otherwise
-    const clearOf = (o: { clear?: number }) => (o.clear === undefined ? RADIUS : o.clear);
+    // where she may walk, and the way round to what she tapped: the room declares the floor
+    // and the furniture, and the search over it lives in createNav above
     const RADIUS = 0.3;
-
-    function collide(p: Vec3) {
-        for (const o of obstacles) {
-            const cx = clamp(p[0], o.x0, o.x1);
-            const cz = clamp(p[2], o.z0, o.z1);
-            const dx = p[0] - cx;
-            const dz = p[2] - cz;
-            const d2 = dx * dx + dz * dz;
-            const r = clearOf(o);
-            if (d2 < r * r) {
-                const d = Math.sqrt(d2) || 0.0001;
-                if (d2 < 1e-6) {
-                    p[0] = clamp(p[0], o.x0 - r, o.x1 + r);
-                } else {
-                    p[0] = cx + (dx / d) * r;
-                    p[2] = cz + (dz / d) * r;
-                }
-            }
-        }
-        p[0] = clamp(p[0], BOUND.x0, BOUND.x1);
-        p[2] = clamp(p[2], BOUND.z0, BOUND.z1);
-    }
-
-    // ---- getting there ----
-    // Walking straight at what she tapped presses her into the plaster when a wall stands
-    // between them, and the doorway is the only way through. The room already says which floor
-    // she has and what she cannot walk through, so the way there is a search over that floor:
-    // a doorway is a hole the search may pass through, and it needs no special case here.
-    const CELL = 0.1;
+    const nav = createNav(room.walk, RADIUS);
+    // the floor she may walk on, kept here too: a floor tap has to know whether the ray met
+    // the floor inside the room or out past a wall
+    const BOUND = room.walk.bounds;
+    const contacts = createContactShadows(gl, flat, F, shadowMesh, texCache.get('shadow'), room.contacts, bindTex);
     const TURN_SPEED = 2.6;
-    let navGrid: Uint8Array | null = null;
-    let navW = 0;
-    let navH = 0;
-
-    function standable(x: number, z: number) {
-        if (x < BOUND.x0 || x > BOUND.x1 || z < BOUND.z0 || z > BOUND.z1) return false;
-        for (const o of obstacles) {
-            const cx = clamp(x, o.x0, o.x1);
-            const cz = clamp(z, o.z0, o.z1);
-            const dx = x - cx;
-            const dz = z - cz;
-            const r = clearOf(o);
-            if (dx * dx + dz * dz < r * r) return false;
-        }
-        return true;
-    }
-
-    function navBuild() {
-        if (navGrid) return;
-        navW = Math.max(2, Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1);
-        navH = Math.max(2, Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1);
-        navGrid = new Uint8Array(navW * navH);
-        for (let j = 0; j < navH; j++) {
-            for (let i = 0; i < navW; i++) {
-                navGrid[j * navW + i] = standable(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL) ? 1 : 0;
-            }
-        }
-    }
-
-    // whether a straight walk would press into anything. Sampled, because the furniture is
-    // boxes and the step is short: a line that stays her own width clear of every box the whole
-    // way is a line she can walk
-    function walkable(ax: number, az: number, bx: number, bz: number) {
-        const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.07));
-        for (let i = 1; i <= steps; i++) {
-            const t = i / steps;
-            if (!standable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
-        }
-        return true;
-    }
-
-    /** The way to a point: straight there when the room is open, round by whatever is in the
-     *  way when it is not. Null when there is no way to walk it, so a tap on something she
-     *  cannot reach does nothing rather than moving her a little way and stopping. */
-    function planWalk(to: Vec3): Vec3[] | null {
-        if (walkable(eyePos[0], eyePos[2], to[0], to[2])) return [to];
-        navBuild();
-        const grid = navGrid!;
-        const at = (x: number, z: number) => [
-            Math.min(navW - 1, Math.max(0, Math.round((x - BOUND.x0) / CELL))),
-            Math.min(navH - 1, Math.max(0, Math.round((z - BOUND.z0) / CELL))),
-        ];
-        const [si, sj] = at(eyePos[0], eyePos[2]);
-        let [gi, gj] = at(to[0], to[2]);
-        // the point she tapped can sit a hair inside the furniture: take the nearest floor to it
-        if (!grid[gj * navW + gi]) {
-            let bestD = Infinity;
-            for (let r = 1; r <= 8 && bestD === Infinity; r++) {
-                for (let j = gj - r; j <= gj + r; j++) {
-                    for (let i = gi - r; i <= gi + r; i++) {
-                        if (i < 0 || j < 0 || i >= navW || j >= navH) continue;
-                        if (!grid[j * navW + i]) continue;
-                        const d = Math.hypot(i - gi, j - gj);
-                        if (d < bestD) { bestD = d; gi = i; gj = j; }
-                    }
-                }
-            }
-            if (bestD === Infinity) return null;
-        }
-        const start = sj * navW + si;
-        const goal = gj * navW + gi;
-        const cameFrom = new Int32Array(navW * navH).fill(-1);
-        const seen = new Uint8Array(navW * navH);
-        const queue = new Int32Array(navW * navH);
-        let head = 0;
-        let tail = 0;
-        queue[tail++] = start;
-        seen[start] = 1;
-        let found = false;
-        while (head < tail) {
-            const cur = queue[head++];
-            if (cur === goal) { found = true; break; }
-            const ci = cur % navW;
-            const cj = (cur - ci) / navW;
-            for (let k = 0; k < 4; k++) {
-                const ni = ci + (k === 0 ? 1 : k === 1 ? -1 : 0);
-                const nj = cj + (k === 2 ? 1 : k === 3 ? -1 : 0);
-                if (ni < 0 || nj < 0 || ni >= navW || nj >= navH) continue;
-                const n = nj * navW + ni;
-                if (seen[n] || !grid[n]) continue;
-                seen[n] = 1;
-                cameFrom[n] = cur;
-                queue[tail++] = n;
-            }
-        }
-        if (!found) return null;
-        const cells: Vec3[] = [];
-        for (let c = goal; c !== -1; c = cameFrom[c]) {
-            const ci = c % navW;
-            const cj = (c - ci) / navW;
-            cells.push([BOUND.x0 + ci * CELL, EYE_H, BOUND.z0 + cj * CELL]);
-        }
-        cells.reverse();
-        // she does not need every step of the grid: keep the furthest point she can see from
-        // where she is, so the walk is a few long strides instead of a shuffle
-        const route: Vec3[] = [];
-        let from: Vec3 = [eyePos[0], EYE_H, eyePos[2]];
-        let i = 0;
-        while (i < cells.length) {
-            let far = i;
-            for (let j = cells.length - 1; j > i; j--) {
-                if (walkable(from[0], from[2], cells[j][0], cells[j][2])) { far = j; break; }
-            }
-            route.push(cells[far]);
-            from = cells[far];
-            if (far === cells.length - 1) break;
-            i = far + 1;
-        }
-        if (!route.length) return null;
-        route[route.length - 1] = to;
-        return route;
-    }
 
     // ---- sizing ----
     let quality = 1;
@@ -415,39 +560,6 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         proj = perspective(FOV, cssW / cssH, 0.05, 40);
         aspect = cssW / cssH;
         dirty = true;
-    }
-
-    // ---- ink ----
-    function rebuildInk() {
-        inkQuads = [];
-        const slots = room.decals;
-        for (let i = 0; i < inkWords.length && i < slots.length; i++) {
-            const text = inkWords[i];
-            if (!text) continue;
-            const slot = slots[i];
-            const key = slot.w + 'x' + slot.h;
-            let mesh = inkMeshCache.get(key);
-            if (!mesh) {
-                const m = upload(gl, planeGeom(slot.w, slot.h));
-                if (!m) continue;
-                inkMeshCache.set(key, m);
-                mesh = m;
-            }
-            inkQuads.push({
-                id: 'ink-' + i,
-                text,
-                mesh,
-                model: trs(slot.pos, slot.rotY),
-                center: slot.pos,
-                // the tap box follows the slot's own angle: a word on a side wall runs
-                // along z, so a box measured only in x would miss both its ends
-                half: [
-                    (slot.w / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
-                    slot.h / 2,
-                    (slot.w / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
-                ],
-            });
-        }
     }
 
     function propModel(prop: Prop): Mat4 {
@@ -506,7 +618,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             gl.uniform1f(L.shine, part.shine || 0);
             bindTex(texCache.get(part.tex));
             gl.bindVertexArray(mesh.vao);
-            gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
         };
         const I = trs([0, 0, 0]);
         for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
@@ -518,6 +630,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
     function drawInk(p: Mat4, v: Mat4, camPos: Vec3) {
+        const inkQuads = ink.quads();
         if (!inkQuads.length) return;
         gl.useProgram(flat);
         gl.uniformMatrix4fv(F.proj, false, p);
@@ -529,47 +642,23 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
+        // the reflection pass turns back-face culling on and the main pass inherits it, so a
+        // word painted on a wall could vanish depending on which side of it she stood. A
+        // word is a flat sheet of paint: it is drawn from both sides.
+        const culled = gl.isEnabled(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);
         for (const q of inkQuads) {
-            const t = inkTexture(q.text);
+            const t = ink.texture(q.text);
             gl.uniformMatrix4fv(F.model, false, q.model);
             bindTex(t || undefined);
             gl.bindVertexArray(q.mesh.vao);
-            gl.drawElements(gl.TRIANGLES, q.mesh.count, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, q.mesh.count, q.mesh.itype, 0);
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if (culled) gl.enable(gl.CULL_FACE);
     }
 
-    function drawContacts(p: Mat4, v: Mat4, camPos: Vec3) {
-        if (!shadowMesh) return;
-        gl.useProgram(flat);
-        gl.uniformMatrix4fv(F.proj, false, p);
-        gl.uniformMatrix4fv(F.view, false, v);
-        gl.uniform3fv(F.cam, camPos);
-        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
-        gl.uniform3f(F.tint, 0, 0, 0);
-        gl.uniform1f(F.alpha, 0.55);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
-        bindTex(texCache.get('shadow'));
-        for (const c of room.contacts) {
-            // a unit plane laid flat, scaled to the footprint under each piece of furniture
-            const mm = new Float32Array(16);
-            mm[0] = c.w;
-            mm[5] = 1;
-            mm[10] = c.d;
-            mm[12] = c.pos[0];
-            mm[13] = 0.014;
-            mm[14] = c.pos[2];
-            mm[15] = 1;
-            gl.uniformMatrix4fv(F.model, false, mm);
-            gl.bindVertexArray(shadowMesh.vao);
-            gl.drawElements(gl.TRIANGLES, shadowMesh.count, gl.UNSIGNED_SHORT, 0);
-        }
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-    }
 
     function drawMirror(p: Mat4, v: Mat4, camPos: Vec3, reflMat: Mat4) {
         if (!mirrorMesh) return;
@@ -594,7 +683,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         bindTex(texCache.get('grime'));
         gl.uniform1i(M.tex, 0);
         gl.bindVertexArray(mirrorMesh.vao);
-        gl.drawElements(gl.TRIANGLES, mirrorMesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.drawElements(gl.TRIANGLES, mirrorMesh.count, mirrorMesh.itype, 0);
     }
 
     const BIAS = new Float32Array([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
@@ -651,7 +740,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         drawLitScene(projMain, view, camPos, NO_CLIP, false);
         drawMirror(projMain, view, camPos, reflMat);
-        drawContacts(projMain, view, camPos);
+        contacts.draw(projMain, view, camPos);
         drawInk(projMain, view, camPos);
         gl.bindVertexArray(null);
     }
@@ -782,7 +871,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             }
             if (dx || dz) {
                 const p: Vec3 = [eyePos[0] + dx * SPEED * dt, EYE_H, eyePos[2] + dz * SPEED * dt];
-                collide(p);
+                nav.collide(p);
                 eyePos = p;
                 walking = { eye: eyePos, yaw, pitch };
             }
@@ -958,10 +1047,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
-        for (const q of inkQuads) {
+        let inkHit: { id: string; t: number } | null = null;
+        for (const q of ink.quads()) {
             const t = hitBox(o, d, q.center, q.half);
-            if (t !== null && t > blockT) continue;
-            if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
+            if (t === null || t > blockT) continue;
+            if (!inkHit || t < inkHit.t) inkHit = { id: q.id, t };
+            if (!best || t <= best.t + 0.02) best = { id: q.id, t, v: q.half[0] * q.half[1] * q.half[2] };
+        }
+        // A word is painted on the face of something, so it sits a few centimetres behind that
+        // thing's own box: a tap that lands on the writing is a tap on the writing, unless the
+        // thing it is painted on is the glass, which is a way of standing rather than a note.
+        if (inkHit && best && best.id !== opts.glassHot && inkHit.t - best.t <= 0.12) {
+            return { id: inkHit.id, t: inkHit.t };
         }
         return best ? { id: best.id, t: best.t } : null;
     }
@@ -1078,7 +1175,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             // the red ink is written on the glass, so a tap on the writing belongs to the thing
             // it is written on: the mirror has to open wherever it is touched. Reading the quad
             // list blind is also what threw when a tap landed on a word with nothing behind it.
-            const quad = inkQuads.filter((q) => q.id === best!.id)[0];
+            const quad = ink.quads().filter((q) => q.id === best!.id)[0];
             const host = quad
                 ? room.hots.filter(
                       (h) =>
@@ -1101,8 +1198,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);
                 const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
                 const p = stop.slice() as Vec3;
-                collide(p);
-                const way = planWalk(p);
+                nav.collide(p);
+                const way = nav.plan(eyePos, p);
                 // no way to walk there: she stays where she is. A short walk that stops at the
                 // wall reads as a broken room, and opening the note from across a wall is worse
                 if (!way) {
@@ -1138,8 +1235,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                     return;
                 }
                 const p: Vec3 = [fx, EYE_H, fz];
-                collide(p);
-                const way = planWalk(p);
+                nav.collide(p);
+                const way = nav.plan(eyePos, p);
                 if (!way) {
                     refuse('noway');
                     return;
@@ -1180,10 +1277,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             dirty = true;
         },
         setInk(words: string[]) {
-            const joined = words.join('|');
-            if (joined === inkWords.join('|')) return;
-            inkWords = words.slice();
-            rebuildInk();
+            ink.set(words);
             dirty = true;
         },
         setMirrorView(on: boolean) {
@@ -1230,7 +1324,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         eye: () => eyePos,
         project(id: string) {
             const hot = room.hots.filter((h) => h.id === id)[0];
-            const q = inkQuads.filter((i) => i.id === id)[0];
+            const q = ink.quads().filter((i) => i.id === id)[0];
             const c = hot ? hot.center : q ? q.center : null;
             if (!c) return null;
             const view = lookAt(eyePos, add(eyePos, forward(yaw, pitch)), [0, 1, 0]);
@@ -1261,17 +1355,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             // the room screen is mounted again every time the player comes back to it, and
             // a browser only keeps a handful of live contexts. Everything this engine made
             // is given back here, and the context is dropped rather than left to the GC.
-            const killMesh = (mesh: Mesh | null) => {
-                if (!mesh) return;
-                gl.deleteVertexArray(mesh.vao);
-                for (const b of mesh.bufs) gl.deleteBuffer(b);
-            };
-            for (const m of staticMeshes) killMesh(m.mesh);
-            for (const m of propMeshes) killMesh(m.mesh);
-            killMesh(mirrorMesh);
-            killMesh(shadowMesh);
-            for (const m of inkMeshCache.values()) killMesh(m);
-            inkMeshCache.clear();
+            for (const m of staticMeshes) killMesh(gl, m.mesh);
+            for (const m of propMeshes) killMesh(gl, m.mesh);
+            killMesh(gl, mirrorMesh);
+            killMesh(gl, shadowMesh);
+            ink.dispose();
             for (const t of texCache.values()) gl.deleteTexture(t);
             texCache.clear();
             gl.deleteTexture(reflTex);

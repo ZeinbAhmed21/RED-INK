@@ -229,9 +229,13 @@ export function buildRoom(): Room {
             { center: [(drX1 + W) / 2, H / 2, partZ + 0.07], half: [(W - drX1) / 2, H / 2, 0.07] },
         ],
         // slot 0 is the mirror; the rest are the red ink, at the height of a short woman's hand
+        solids: [
+            { min: [doorX1 + 0.04, 0.02, -D + 0.02], max: [doorX1 + 0.86, 2.06, -D + 0.08] }, // the open leaf
+            { min: [1.05 - 0.71, 1.65 - 0.21, partZ - 0.04], max: [1.05 + 0.71, 1.65 + 0.21, partZ - 0.02] }, // behind the glass
+        ],
         decals: [
             { pos: [1.05, 1.65, partZ - 0.03], rotY: Math.PI, w: 1.34, h: 1.34 },
-            { pos: [-1.8, 0.62, partZ - 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-1.8, 0.62, partZ - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.6, 1.9], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -2.4], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [-0.3, 0.6, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
