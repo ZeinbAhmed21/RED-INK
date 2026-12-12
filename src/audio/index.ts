@@ -83,6 +83,7 @@ const STREET: Record<string, [number, number]> = {
     shop: [0.24, 240],
     studio: [0.05, 170],
     workshop: [0.12, 200],
+    washroom: [0.08, 190],
 };
 
 function roomFlat(c: AudioContext, out: GainNode): (() => void)[] {
@@ -194,6 +195,65 @@ function roomShop(c: AudioContext, out: GainNode): (() => void)[] {
         return () => window.clearTimeout(id);
     };
     stops.push(clock(1.0, 0.012), clock(0.86, 0.009), clock(1.17, 0.007));
+    return stops;
+}
+
+function roomWashroom(c: AudioContext, out: GainNode): (() => void)[] {
+    const stops: (() => void)[] = [];
+    // a stone room with water in it: the mains through the floor, and a tap that will not
+    // quite close, dripping into the trough at its own uneven pace
+    const hum = c.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 60;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 150;
+    const g = c.createGain();
+    g.gain.value = 0.013;
+    hum.connect(lp);
+    lp.connect(g);
+    g.connect(out);
+    hum.start();
+    stops.push(() => hum.stop());
+
+    // the room is tile: a short bright tail on everything, and nothing soft to catch it
+    const air = noiseSource(c);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 900;
+    bp.Q.value = 0.8;
+    const ag = c.createGain();
+    ag.gain.value = 0.004;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(out);
+    air.start();
+    stops.push(() => air.stop());
+
+    // the drip: a small water drop, two or three seconds apart, never the same gap twice
+    let id = 0;
+    const drip = () => {
+        try {
+            const o = c.createOscillator();
+            o.type = 'sine';
+            const t = c.currentTime;
+            o.frequency.setValueAtTime(1150 + Math.random() * 260, t);
+            o.frequency.exponentialRampToValueAtTime(430, t + 0.09);
+            const dg = c.createGain();
+            dg.gain.setValueAtTime(0.0001, t);
+            dg.gain.exponentialRampToValueAtTime(0.02, t + 0.006);
+            dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+            o.connect(dg);
+            dg.connect(out);
+            o.start(t);
+            o.stop(t + 0.14);
+        } catch (e) {
+            /* ignore */
+        }
+        id = window.setTimeout(drip, 2100 + Math.random() * 1900);
+    };
+    drip();
+    stops.push(() => window.clearTimeout(id));
     return stops;
 }
 
@@ -319,6 +379,7 @@ export function setRoomTone(kind: string) {
         else if (kind === 'shop') stops = roomShop(c, out);
         else if (kind === 'studio') stops = roomStudio(c, out);
         else if (kind === 'workshop') stops = roomWorkshop(c, out);
+        else if (kind === 'washroom') stops = roomWashroom(c, out);
     } catch (e) {
         /* ignore */
     }

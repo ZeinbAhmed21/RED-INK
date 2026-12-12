@@ -14,7 +14,7 @@ export const caseSix: Case = {
     title: 'الجنازة اللي اتعملت مرتين',
     caseLabel: 'القضية السادسة',
     placeName: 'المغسلة',
-    tone: 'studio',
+    tone: 'washroom',
     roomWord: 'المغسلة',
     enterLabel: 'ادخلي المغسلة',
     returnLabel: 'ارجعي للمغسلة',
