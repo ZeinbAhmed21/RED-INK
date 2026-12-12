@@ -218,6 +218,7 @@ export function buildRoom(): Room {
         ],
         // slot 0 is the mirror: the one name. Slots 1 to 6 are the short words, written low,
         // at the height of a short woman's hand.
+        solids: [{ min: [doorX0, 0.01, -D + 0.005], max: [doorX1, 2.07, -D + 0.055] }], // the leaf standing shut
         decals: [
             { pos: [0.45, 1.52, D - 0.075], rotY: Math.PI, w: 0.5, h: 0.125 },
             { pos: [-W + 0.035, 0.62, 0.55], rotY: Math.PI / 2, w: 0.56, h: 0.14 },

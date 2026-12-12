@@ -206,6 +206,7 @@ export function buildRoom(): Room {
             { center: [0, 1.5, backZ], half: [W, 1.5, 0.06] }, // the store's far wall
             { center: [W, 1.5, -0.7], half: [0.06, 1.5, 1.5] }, // the workroom's east wall
         ],
+        solids: [{ min: [doorX1, 0.02, -D + 0.04], max: [doorX1 + 0.9, 2.2, -D + 0.1] }], // the leaf standing open
         decals: [
             { pos: [-W + 0.07, 1.35, -1.85], rotY: Math.PI / 2, w: 0.9, h: 0.34 },
             { pos: [0.6, 1.3, partZ - 0.07], rotY: Math.PI, w: 0.9, h: 0.34 },

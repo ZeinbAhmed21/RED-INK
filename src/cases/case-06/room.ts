@@ -264,6 +264,7 @@ export function buildRoom(): Room {
             { center: [0, CH / 2, F + 0.06], half: [W + 0.12, CH / 2, 0.06] }, // the far wall
         ],
         // slot 0 is the little mirror; the rest are the red ink, at the height of a short woman's hand
+        solids: [{ min: [dX0, 0.02, M - 0.92], max: [dX0 + 0.06, 2.06, M - 0.06] }], // the leaf standing open
         decals: [
             { pos: [1.35, 1.55, N + 0.035], rotY: 0, w: 0.44, h: 0.56 },
             { pos: [-W + 0.035, 1.78, -0.4], rotY: Math.PI / 2, w: 0.7, h: 0.2 },

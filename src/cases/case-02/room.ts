@@ -266,6 +266,7 @@ export function buildRoom(): Room {
             { center: [W / 2 + 0.15, H / 2, partZ + 0.06], half: [W / 2 - 0.15, H / 2, 0.06] },
         ],
         // slot 0 is the mirror; 1 to 6 are the short words, at the height of a short woman's hand
+        solids: [{ min: [W - 0.075, 1.58 - 0.25, 0.61 - 0.4], max: [W - 0.045, 1.58 + 0.25, 0.61 + 0.4] }], // the mirror's plate
         decals: [
             { pos: [W - 0.13, 1.58, 0.61], rotY: -Math.PI / 2, w: 0.5, h: 0.125 },
             { pos: [-1.5, 0.62, partZ - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },

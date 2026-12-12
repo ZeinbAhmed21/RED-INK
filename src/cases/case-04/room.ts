@@ -215,6 +215,7 @@ export function buildRoom(): Room {
             { center: [(bdX1 + W) / 2, H / 2, partZ + 0.06], half: [(W - bdX1) / 2, H / 2, 0.06] },
         ],
         // slot 0 is the bathroom mirror; the rest are the red ink, at the height of a short woman's hand
+        solids: [{ min: [doorX1 + 0.04, 0.02, -D + 0.02], max: [doorX1 + 0.92, 2.06, -D + 0.08] }], // the open leaf
         decals: [
             { pos: [-0.6, 1.55, D - 0.03], rotY: Math.PI, w: 0.86, h: 0.76 },
             { pos: [-W + 0.035, 0.62, -1.0], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
