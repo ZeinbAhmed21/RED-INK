@@ -111,12 +111,15 @@ export function useStoredSave<T extends object>(key: string, initial: T) {
         if (stored && typeof stored === 'object') {
             merged = { ...initial, ...stored };
         }
+        // a change asked for before the read is a change to keep, whether or not there was
+        // anything stored to merge it into
+        const asked = waiting.current.length > 0;
         for (const change of waiting.current) merged = change(merged);
         waiting.current = [];
         latest.current = merged;
         setValue(merged);
         loaded.current = true;
-        if (stored) persist(merged);
+        if (stored || asked) persist(merged);
         setReady(true);
         // the key never changes at runtime
         // eslint-disable-next-line react-hooks/exhaustive-deps
