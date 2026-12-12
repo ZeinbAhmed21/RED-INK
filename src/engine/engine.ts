@@ -1185,28 +1185,19 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             return;
         }
         if (best) {
-            // the red ink is written on the glass, so a tap on the writing belongs to the thing
-            // it is written on: the mirror has to open wherever it is touched. Reading the quad
-            // list blind is also what threw when a tap landed on a word with nothing behind it.
-            const quad = ink.quads().filter((q) => q.id === best!.id)[0];
-            const host = quad
-                ? room.hots.filter(
-                      (h) =>
-                          Math.abs(quad.center[0] - h.center[0]) <= h.half[0] + 0.5 &&
-                          Math.abs(quad.center[1] - h.center[1]) <= h.half[1] + 0.5 &&
-                          Math.abs(quad.center[2] - h.center[2]) <= h.half[2] + 0.5,
-                  )[0]
-                : undefined;
-            const hot = room.hots.filter((h) => h.id === best!.id)[0] || host;
-            const target = hot ? hot.center : quad ? quad.center : null;
+            const hot = room.hots.find((h) => h.id === best!.id);
+            if (best.id.startsWith('ink-')) {
+                opts.onPick(best.id);
+                return;
+            }
+            const target = hot?.center;
             if (!target) {
                 refuse('nothing');
                 return;
             }
             const dist = len(sub(target, eyePos));
             if (dist < 2.0) {
-                if (hot) openInspect(hot.id);
-                else opts.onPick(best.id);
+                openInspect(best.id);
             } else {
                 const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);
                 const stop: Vec3 = [target[0] - dir[0] * 1.15, EYE_H, target[2] - dir[2] * 1.15];
@@ -1221,7 +1212,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 }
                 walkPath = way.slice(1);
                 walkTo = way[0];
-                pendingPick = hot ? hot.id : null;
+                pendingPick = best.id;
                 walkBest = Infinity;
                 walkStall = 0;
             }
