@@ -195,8 +195,10 @@ export function buildRoom(): Room {
             { id: 'truck', center: [3.3, 0.9, 2.15], half: [0.95, 0.5, 0.85], eye: [2.75, 1.45, 2.0], look: [3.3, 0.9, 2.15] },
             { id: 'lens', center: [2.95, 0.04, 2.3], half: [0.16, 0.06, 0.14], eye: [2.75, 1.35, 1.75], look: [2.95, 0.04, 2.3] },
             // the two that are not part of the twelve
-            { id: 'ledger', center: [1.85, 0.86, -1.3], half: [0.26, 0.06, 0.2], eye: [1.15, 1.4, -1.2], look: [1.85, 0.86, -1.3] },
-            { id: 'insurance', center: [2.05, 0.84, -1.05], half: [0.2, 0.05, 0.16], eye: [1.15, 1.4, -0.95], look: [2.05, 0.84, -1.05] },
+            // the two papers lie on the same desk and their boxes used to sit inside each other,
+            // so a tap could not tell them apart: one at the near corner, one at the far corner
+            { id: 'ledger', center: [1.72, 0.86, -1.35], half: [0.2, 0.05, 0.15], eye: [1.15, 1.4, -1.25], look: [1.72, 0.86, -1.35] },
+            { id: 'insurance', center: [2.36, 0.84, -0.95], half: [0.17, 0.05, 0.13], eye: [1.2, 1.4, -0.85], look: [2.36, 0.84, -0.95] },
         ],
         blockers: [
             { center: [-W, 1.5, 0], half: [0.12, 1.5, backZ] }, // the west wall
