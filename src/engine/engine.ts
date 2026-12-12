@@ -49,17 +49,37 @@ function planeGeom(w: number, h: number): Geom {
     return g;
 }
 
-/** Where she may walk. The room declares the floor and the furniture it cannot be walked
- *  through; this decides what is standable, how close she may come to a piece, and the way
- *  round to whatever she tapped. It knows no room and no case, only a floor and obstacles. */
 /** The red ink: the words a case writes on its own walls, the quads that carry them and the
  *  texture each word is painted into. It knows the slots a room offers and nothing else. */
+/** The glass's own little room: the texture the reflection is drawn into, the frame
+ *  buffer it hangs off, and the depth it needs. The engine sizes it; no case does. */
+function createMirrorTarget(gl: WebGL2RenderingContext) {
+    const size = 256;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const depth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    return { tex, fbo, depth, size };
+    }
+
 function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<string, WebGLTexture>) {
     let words: string[] = [];
     let quads: InkQuad[] = [];
     const meshCache = new Map<string, Mesh>();
 
-function texture(text: string): WebGLTexture | null {
+    function texture(text: string): WebGLTexture | null {
     const key = 'ink:' + text;
     const hit = cache.get(key);
     if (hit) return hit;
@@ -76,9 +96,9 @@ function texture(text: string): WebGLTexture | null {
     cache.set(key, t);
     return t;
 
-}
+    }
 
-function rebuild() {
+    function rebuild() {
     quads = [];
     
     for (let i = 0; i < words.length && i < slots.length; i++) {
@@ -108,7 +128,7 @@ function rebuild() {
             ],
         });
     }
-}
+    }
 
     return {
         quads: () => quads,
@@ -123,8 +143,11 @@ function rebuild() {
             meshCache.clear();
         },
     };
-}
+    }
 
+/** Where she may walk. The room declares the floor and the furniture it cannot be walked
+ *  through; this decides what is standable, how close she may come to a piece, and the way
+ *  round to whatever she tapped. It knows no room and no case, only a floor and obstacles. */
 function createNav(walk: { bounds: Footprint; obstacles: Obstacle[] }, radius: number) {
     const BOUND = walk.bounds;
     const obstacles = walk.obstacles;
@@ -392,22 +415,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     const shadowMesh = upload(gl, planeGeom(1, 1));
 
     // ---- mirror target ----
-    const REFL_SIZE = 256;
-    const reflTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, reflTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, REFL_SIZE, REFL_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const reflFbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, reflFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, reflTex, 0);
-    const depthBuf = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuf);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, REFL_SIZE, REFL_SIZE);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthBuf);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const mirrorTarget = createMirrorTarget(gl);
+    const REFL_SIZE = mirrorTarget.size;
+    const reflTex = mirrorTarget.tex;
+    const reflFbo = mirrorTarget.fbo;
+    const depthBuf = mirrorTarget.depth;
 
     // ---- camera state ----
     let eyePos: Vec3 = [room.spawn.at[0], EYE_H, room.spawn.at[1]];
