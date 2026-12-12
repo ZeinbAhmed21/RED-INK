@@ -1,3 +1,4 @@
+import { add, cross, dot, norm, sub } from './math';
 import type { Vec3 } from './math';
 
 export type Geom = { pos: number[]; nrm: number[]; uv: number[]; idx: number[] };
@@ -127,6 +128,262 @@ export function addSphere(g: Geom, c: Vec3, r: number, segs = 10, rings = 7) {
     }
 }
 
+
+/* ---- shaped surfaces -------------------------------------------------------
+ * A body is not made of boxes. These build a surface out of a function of two
+ * parameters and take the normals from the surface itself, so a shoulder, a cheek or a
+ * sleeve reads round rather than faceted. Nothing here knows what is being drawn.
+ */
+
+const TINY = 1e-4;
+
+/** wind a triangle the way its own normals point: the renderer culls back faces */
+function pushTri(g: Geom, base: number, a: number, b: number, c: number, P: Vec3[], N: Vec3[]) {
+    const ab = sub(P[b], P[a]);
+    const ac = sub(P[c], P[a]);
+    const fn = cross(ab, ac);
+    const nx = N[a][0] + N[b][0] + N[c][0];
+    const ny = N[a][1] + N[b][1] + N[c][1];
+    const nz = N[a][2] + N[b][2] + N[c][2];
+    if (fn[0] * nx + fn[1] * ny + fn[2] * nz < 0) g.idx.push(base + a, base + c, base + b);
+    else g.idx.push(base + a, base + b, base + c);
+}
+
+/**
+ * A surface given as p(u, v). `u` runs around when the surface is closed and across when it
+ * is not; `v` runs along. Normals come from the surface, and every triangle is wound the way
+ * its normal points, so a shape is never inside out. `keep` drops triangles by their middle,
+ * which is how a hairline or a beard is cut out of a whole head.
+ */
+export function addSurface(
+    g: Geom,
+    f: (u: number, v: number) => Vec3,
+    nu: number,
+    nv: number,
+    opts: { closedU?: boolean; uv?: [number, number]; centre?: Vec3; keep?: (p: Vec3) => boolean } = {},
+) {
+    const closed = opts.closedU !== false;
+    const cols = closed ? nu : nu + 1;
+    const base = g.pos.length / 3;
+    const P: Vec3[] = [];
+    const N: Vec3[] = [];
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (let j = 0; j <= nv; j++) {
+        for (let i = 0; i < cols; i++) {
+            const p = f(i / nu, j / nv);
+            P.push(p);
+            cx += p[0];
+            cy += p[1];
+            cz += p[2];
+        }
+    }
+    const n = P.length || 1;
+    const C: Vec3 = opts.centre || [cx / n, cy / n, cz / n];
+    for (let j = 0; j <= nv; j++) {
+        const v = j / nv;
+        for (let i = 0; i < cols; i++) {
+            const u = i / nu;
+            const p = P[j * cols + i];
+            const du = sub(f(u + TINY, v), f(u - TINY, v));
+            const dv = sub(f(u, Math.min(1, v + TINY)), f(u, Math.max(0, v - TINY)));
+            let nn = norm(cross(dv, du));
+            if (!isFinite(nn[0]) || (nn[0] === 0 && nn[1] === 0 && nn[2] === 0)) nn = norm(sub(p, C));
+            if (dot(nn, sub(p, C)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+            N.push(nn);
+            g.pos.push(p[0], p[1], p[2]);
+            g.nrm.push(nn[0], nn[1], nn[2]);
+            g.uv.push((i / nu) * (opts.uv ? opts.uv[0] : 1), v * (opts.uv ? opts.uv[1] : 1));
+        }
+    }
+    const spans = closed ? cols : cols - 1;
+    for (let j = 0; j < nv; j++) {
+        for (let i = 0; i < spans; i++) {
+            const i2 = (i + 1) % cols;
+            const a = j * cols + i;
+            const a2 = j * cols + i2;
+            const b = (j + 1) * cols + i;
+            const b2 = (j + 1) * cols + i2;
+            if (opts.keep) {
+                const mid: Vec3 = [
+                    (P[a][0] + P[a2][0] + P[b][0] + P[b2][0]) / 4,
+                    (P[a][1] + P[a2][1] + P[b][1] + P[b2][1]) / 4,
+                    (P[a][2] + P[a2][2] + P[b][2] + P[b2][2]) / 4,
+                ];
+                if (!opts.keep(mid)) continue;
+            }
+            pushTri(g, base, a, a2, b, P, N);
+            pushTri(g, base, a2, b2, b, P, N);
+        }
+    }
+}
+
+function cr(a: number, b: number, c: number, d: number, t: number) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+}
+
+/** a cross section of a loft: a rounded rectangle unless `p` makes it rounder (2) or squarer */
+export type Ring = { y: number; cx?: number; cz?: number; rx: number; rz: number; p?: number };
+
+/** a body stacked out of rings: a torso, a sleeve, a neck, a shoe */
+export function addLoft(g: Geom, rings: Ring[], segs = 24, tile = 1, capEnds = false) {
+    const n = rings.length;
+    const at = (i: number) => rings[Math.max(0, Math.min(n - 1, i))];
+    const param = (v: number) => {
+        const t = v * (n - 1);
+        const i = Math.min(n - 2, Math.floor(t));
+        const f = t - i;
+        const a = at(i - 1);
+        const b = at(i);
+        const c = at(i + 1);
+        const d = at(i + 2);
+        return {
+            y: cr(a.y, b.y, c.y, d.y, f),
+            cx: cr(a.cx || 0, b.cx || 0, c.cx || 0, d.cx || 0, f),
+            cz: cr(a.cz || 0, b.cz || 0, c.cz || 0, d.cz || 0, f),
+            rx: cr(a.rx, b.rx, c.rx, d.rx, f),
+            rz: cr(a.rz, b.rz, c.rz, d.rz, f),
+            p: cr(a.p || 2, b.p || 2, c.p || 2, d.p || 2, f),
+        };
+    };
+    const f = (u: number, v: number): Vec3 => {
+        const r = param(v);
+        const ang = u * Math.PI * 2;
+        const c = Math.cos(ang);
+        const s = Math.sin(ang);
+        const e = 2 / Math.max(1.4, r.p);
+        const x = Math.sign(c) * Math.pow(Math.abs(c), e);
+        const z = Math.sign(s) * Math.pow(Math.abs(s), e);
+        return [r.cx + x * r.rx, r.y, r.cz + z * r.rz];
+    };
+    const mid = param(0.5);
+    const top = rings[n - 1];
+    const bottom = rings[0];
+    addSurface(g, f, segs, Math.max(8, (n - 1) * 9), {
+        centre: [mid.cx, mid.y, mid.cz],
+        uv: [Math.max(1, (2 * Math.PI * mid.rx) / tile), Math.max(1, Math.abs(top.y - bottom.y) / tile)],
+    });
+    if (capEnds) {
+        addDisc(g, [top.cx || 0, top.y, top.cz || 0], [0, 1, 0], Math.min(top.rx, top.rz), segs);
+        addDisc(g, [bottom.cx || 0, bottom.y, bottom.cz || 0], [0, -1, 0], Math.min(bottom.rx, bottom.rz), segs);
+    }
+}
+
+/** a limb: a tube swept along a path, thick at one end and thin at the other */
+export function addTube(g: Geom, path: Vec3[], radii: number[], segs = 14, tile = 1, caps = true) {
+    const n = path.length;
+    const P = (i: number) => path[Math.max(0, Math.min(n - 1, i))];
+    const R = (i: number) => radii[Math.max(0, Math.min(radii.length - 1, i))];
+    const point = (v: number) => {
+        const t = v * (n - 1);
+        const i = Math.min(n - 2, Math.floor(t));
+        const f = t - i;
+        const c: Vec3 = [
+            cr(P(i - 1)[0], P(i)[0], P(i + 1)[0], P(i + 2)[0], f),
+            cr(P(i - 1)[1], P(i)[1], P(i + 1)[1], P(i + 2)[1], f),
+            cr(P(i - 1)[2], P(i)[2], P(i + 1)[2], P(i + 2)[2], f),
+        ];
+        const tan = norm(sub(P(i + 1), P(i)));
+        return { c, r: cr(R(i - 1), R(i), R(i + 1), R(i + 2), f), tan };
+    };
+    const frame = (t: Vec3): [Vec3, Vec3] => {
+        const ref: Vec3 = Math.abs(t[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+        const a = norm(cross(ref, t));
+        return [a, norm(cross(t, a))];
+    };
+    const f = (u: number, v: number): Vec3 => {
+        const { c, r, tan } = point(v);
+        const [A, B] = frame(tan);
+        const ang = u * Math.PI * 2;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        return [
+            c[0] + (A[0] * ca + B[0] * sa) * r,
+            c[1] + (A[1] * ca + B[1] * sa) * r,
+            c[2] + (A[2] * ca + B[2] * sa) * r,
+        ];
+    };
+    const c0 = P(0);
+    const c1 = P(n - 1);
+    const centre: Vec3 = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2, (c0[2] + c1[2]) / 2];
+    const mid = point(0.5);
+    addSurface(g, f, segs, Math.max(10, (n - 1) * 8), {
+        centre,
+        uv: [Math.max(1, (2 * Math.PI * mid.r) / tile), Math.max(1, (2 * mid.r * (n - 1)) / tile)],
+    });
+    if (caps) {
+        const a = point(0);
+        const b = point(1);
+        addDisc(g, a.c, [-a.tan[0], -a.tan[1], -a.tan[2]], a.r, segs);
+        addDisc(g, b.c, b.tan, b.r, segs);
+    }
+}
+
+/** a rounded lump: a head, a hand, a shoe. `disp` pushes the surface in or out at a point,
+ *  which is how a brow or a cheekbone is cut into an ellipsoid. */
+export function addBlob(
+    g: Geom,
+    c: Vec3,
+    r: Vec3,
+    segs = 20,
+    rings = 14,
+    disp?: (p: Vec3, n: Vec3) => number,
+) {
+    const f = (u: number, v: number): Vec3 => {
+        const phi = (1 - v) * Math.PI;
+        const th = u * Math.PI * 2;
+        const sp = Math.sin(phi);
+        const cp = Math.cos(phi);
+        const dir: Vec3 = [sp * Math.cos(th), cp, sp * Math.sin(th)];
+        let p: Vec3 = [c[0] + dir[0] * r[0], c[1] + dir[1] * r[1], c[2] + dir[2] * r[2]];
+        if (disp) {
+            const nn = norm([dir[0] / r[0], dir[1] / r[1], dir[2] / r[2]]);
+            const d = disp(p, nn);
+            p = [p[0] + nn[0] * d, p[1] + nn[1] * d, p[2] + nn[2] * d];
+        }
+        return p;
+    };
+    addSurface(g, f, segs, rings, { centre: c });
+}
+
+/** a flat cap for the end of a tube */
+export function addDisc(g: Geom, c: Vec3, n: Vec3, r: number, segs = 16) {
+    const nn = norm(n);
+    const ref: Vec3 = Math.abs(nn[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const A = norm(cross(ref, nn));
+    const B = norm(cross(nn, A));
+    const base = g.pos.length / 3;
+    g.pos.push(c[0], c[1], c[2]);
+    g.nrm.push(nn[0], nn[1], nn[2]);
+    g.uv.push(0.5, 0.5);
+    for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        g.pos.push(c[0] + (A[0] * ca + B[0] * sa) * r, c[1] + (A[1] * ca + B[1] * sa) * r, c[2] + (A[2] * ca + B[2] * sa) * r);
+        g.nrm.push(nn[0], nn[1], nn[2]);
+        g.uv.push(0.5 + ca * 0.5, 0.5 + sa * 0.5);
+    }
+    for (let i = 0; i < segs; i++) g.idx.push(base, base + 1 + i, base + 2 + i);
+}
+
+/** a thin slab standing on a four-sided outline: a lapel, a pocket flap, a cuff */
+export function addSlab(g: Geom, quad: Vec3[], depth: Vec3) {
+    const n = norm(cross(sub(quad[1], quad[0]), sub(quad[2], quad[0])));
+    const back = quad.map((p) => add(p, depth));
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    addQuad(g, quad, n, uv);
+    addQuad(g, [back[1], back[0], back[3], back[2]], [-n[0], -n[1], -n[2]], uv);
+    for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const sn = norm(cross(sub(quad[j], quad[i]), depth));
+        addQuad(g, [quad[i], quad[j], back[j], back[i]], sn, uv);
+    }
+}
+
 export type Mesh = { vao: WebGLVertexArrayObject; count: number; bufs: WebGLBuffer[]; itype: number };
 
 export function upload(gl: WebGL2RenderingContext, g: Geom): Mesh | null {
@@ -234,6 +491,12 @@ uniform vec3 uLampColor;
 uniform float uLampRange;
 uniform vec3 uWinDir;
 uniform vec3 uWinColor;
+// the warm light a room puts on the person she is talking to
+uniform vec3 uKeyPos;
+uniform vec3 uKeyColor;
+uniform float uKeyRange;
+uniform vec3 uKeyDir;
+uniform float uKeyCone;
 uniform vec3 uAmb;
 uniform vec3 uFog;
 uniform float uShine;
@@ -284,6 +547,14 @@ void main() {
   float patt = clamp(1.0 - pd / uSpillRange, 0.0, 1.0);
   patt *= patt;
   lit += uSpillColor * patt * max(dot(N, PL), 0.0);
+
+  vec3 Kd = uKeyPos - vWorld;
+  float kdd = length(Kd);
+  vec3 KL = Kd / max(kdd, 0.001);
+  float katt = clamp(1.0 - kdd / uKeyRange, 0.0, 1.0);
+  katt *= katt;
+  float kcone = smoothstep(uKeyCone, 1.0, dot(-KL, normalize(uKeyDir)));
+  lit += uKeyColor * katt * kcone * max(dot(N, KL), 0.0);
 
   float win = max(dot(N, normalize(uWinDir)), 0.0);
   lit += uWinColor * win;
