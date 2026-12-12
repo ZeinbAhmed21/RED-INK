@@ -332,4 +332,6 @@ export const WORDS: string[] = RED_LINES.map((l) => l.text);
 export const BEFORE_ACCUSE: Need[] = WITNESSES.reduce<Need[]>(
     (all, w) => all.concat(w.questions.map((q) => ({ said: [w.id, q.id] as [string, string] }))),
     [],
-);
+    // and the room itself: the ending rests on what she saw in it, so a case cannot close with
+    // every spot unread and then recite evidence the player never found
+).concat([{ spot: 'body' }, { spot: 'shelf' }, { spot: 'mirror' }]);
