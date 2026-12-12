@@ -358,7 +358,19 @@ body { background: var(--ds-page); }
 }
 
 /* ---------- the page parts ---------- */
-.ri-file { padding: 18px 16px 34px; max-width: 640px; margin: 0 auto; }
+.ri-file {
+    padding: 18px 16px 34px;
+    max-width: 640px;
+    margin: 0 auto;
+    /* a short page used to stop halfway down the phone and leave the rest black. The sheet now
+       reaches the bottom of the screen and carries a faint grain and a hairline down each side,
+       so a page with little on it still reads as a page rather than as a gap. */
+    min-height: 100dvh;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 46%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px);
+    border-inline: 1px solid rgba(255, 255, 255, 0.055);
+}
 .ri-file-head { margin: 0 0 22px; }
 .ri-file-title { font-size: calc(30px * var(--ri-scale)); margin: 0 0 4px; letter-spacing: 0.08em; color: var(--ds-ink); }
 .ri-file-fact { margin: 0 0 12px; font-size: calc(13px * var(--ri-scale)); color: var(--ds-teal); letter-spacing: 0.04em; }
