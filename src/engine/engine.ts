@@ -89,7 +89,7 @@ function draw(p: Mat4, v: Mat4, camPos: Vec3) {
         mm[15] = 1;
         gl.uniformMatrix4fv(F.model, false, mm);
         gl.bindVertexArray(mesh.vao);
-        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -616,7 +616,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             gl.uniform1f(L.shine, part.shine || 0);
             bindTex(texCache.get(part.tex));
             gl.bindVertexArray(mesh.vao);
-            gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
         };
         const I = trs([0, 0, 0]);
         for (const s of staticMeshes) drawPart(s.part, s.mesh, I);
@@ -650,7 +650,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             gl.uniformMatrix4fv(F.model, false, q.model);
             bindTex(t || undefined);
             gl.bindVertexArray(q.mesh.vao);
-            gl.drawElements(gl.TRIANGLES, q.mesh.count, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, q.mesh.count, q.mesh.itype, 0);
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
@@ -681,7 +681,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         bindTex(texCache.get('grime'));
         gl.uniform1i(M.tex, 0);
         gl.bindVertexArray(mirrorMesh.vao);
-        gl.drawElements(gl.TRIANGLES, mirrorMesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.drawElements(gl.TRIANGLES, mirrorMesh.count, mirrorMesh.itype, 0);
     }
 
     const BIAS = new Float32Array([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
