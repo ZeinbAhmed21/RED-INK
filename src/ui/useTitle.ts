@@ -1,3 +1,4 @@
+import { ar } from './num';
 import { useState } from '../vendor/react';
 import { CASES, getCase, reachable } from '../cases';
 import { storageAvailable } from '../save';
@@ -52,7 +53,7 @@ export function useTitle() {
     const cardWits = cardData ? cardData.data.witnesses.length : 0;
     const cardPlace = cardData ? cardData.placeName : 'ملف لسه بيتكتب';
     const cardBody =
-        cardPlace + ' · ' + cardSeen + ' من ' + cardSpots + ' مكان · ' + cardAsked + ' من ' + cardWits + ' شاهد';
+        cardPlace + ' · ' + ar(cardSeen) + ' من ' + ar(cardSpots) + ' مكان · ' + ar(cardAsked) + ' من ' + ar(cardWits) + ' شاهد';
     const cardClosed = Boolean(cardSave && cardSave.closed);
     const cardBegan = Boolean(cardSave && (cardSave.seen.length > 0 || cardSave.visits > 0));
 

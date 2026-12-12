@@ -1,3 +1,4 @@
+import { ar } from './num';
 import React from '../vendor/react';
 import { CASES } from '../cases';
 
@@ -11,7 +12,7 @@ export function TitleIntro({ doorCount }: Props) {
     return (
         <>
             <p className="ri-kicker">
-                قسم تحقيق · مدينة الجرف · {doorCount} مفتوحة من {CASES.length}
+                قسم تحقيق · مدينة الجرف · {ar(doorCount)} مفتوحة من {ar(CASES.length)}
             </p>
             <p className="ri-lead">
                 إنتي النقيب مريم عبد الحكيم. كل قضية غرفة: بتلفي فيها، بتلمسي اللي فيها، وبتسمعي اللي واقفين

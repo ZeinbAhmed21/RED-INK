@@ -1,3 +1,4 @@
+import { ar } from './num';
 import React from '../vendor/react';
 import { Link } from './router';
 import { play, startAmbient } from '../audio';
@@ -15,7 +16,7 @@ export function TitleContinue({ card }: Props) {
                 {card.fresh ? 'القضية اللي تبدئي بيها' : card.closed ? 'آخر قضية قفلتيها' : 'القضية اللي وقفتي فيها'}
             </p>
             <p className="ri-continue-title">
-                <span className="ri-continue-n">{card.n}</span>
+                <span className="ri-continue-n">{ar(card.n)}</span>
                 {card.title}
             </p>
             <p className="ri-continue-line">{card.body}</p>

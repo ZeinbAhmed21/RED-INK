@@ -90,7 +90,7 @@ function Locked({ n }: { n: number }) {
                     <p className="ri-lead">القضية دي لسه مقفولة.</p>
                     {prevTitle ? (
                         <p className="ri-body">
-                            بتتفتح لما تقفلي القضية اللي قبلها: {prevN} - {prevTitle}.
+                            بتتفتح لما تقفلي القضية اللي قبلها: {ar(prevN!)} - {prevTitle}.
                         </p>
                     ) : (
                         <p className="ri-body">بتتفتح لما تخلصي اللي قبلها.</p>
@@ -290,9 +290,9 @@ export function RoomScreen() {
                             بصيتي على {ar(spotsSeen(c, save.seen))} من {ar(SPOTS.length)}
                         </span>
                         <span>
-                            كلمتي {done} من {WITNESSES.length}
+                            كلمتي {ar(done)} من {ar(WITNESSES.length)}
                         </span>
-                        {save.visits > 1 ? <span>زيارة رقم {save.visits} في {c.placeName}</span> : null}
+                        {save.visits > 1 ? <span>زيارة رقم {ar(save.visits)} في {c.placeName}</span> : null}
                     </div>
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
@@ -345,7 +345,7 @@ export function People() {
                                     <span className="ri-person-name">{w.name}</span>
                                     <span className="ri-person-role">{w.role}</span>
                                     <span className="ri-person-count">
-                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${n} من ${w.questions.length}`}
+                                        {n >= w.questions.length ? 'خلاص، سألتي كفاية' : `سألتي ${ar(n)} من ${ar(w.questions.length)}`}
                                     </span>
                                 </Link>
                             );

@@ -1,3 +1,4 @@
+import { ar } from './num';
 import React from '../vendor/react';
 import { Group } from './kit';
 import type { Witness } from '../cases/types';
@@ -20,7 +21,7 @@ export function JournalWitnesses({ witnesses, asked }: Props) {
                             <div className="ri-ev-head ri-ev-static">
                                 <span className="ri-ev-name">{w.name}</span>
                                 <span className="ri-ev-mark">
-                                    {said.length ? `${said.length} من ${w.questions.length}` : ''}
+                                    {said.length ? `${ar(said.length)} من ${ar(w.questions.length)}` : ''}
                                 </span>
                             </div>
                             {said.length ? (
