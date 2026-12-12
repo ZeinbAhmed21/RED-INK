@@ -47,12 +47,6 @@ export function useReady() {
     };
 }
 
-export function placeFor(c: Case): string {
-    // a case that names its own way back uses its own words: "لل" plus a place name works for
-    // الشقة and turns الأوضة شعبان into a sentence nobody wrote
-    return c.returnLabel || 'لل' + c.placeName.replace(/^ال/, '');
-}
-
 export function inkFor(c: Case, closed: boolean, wrongs: number): string[] {
     const words = c.data.words.slice(0, Math.min(wrongs, c.data.words.length));
     return closed ? [c.data.victim].concat(words) : [''].concat(words);
@@ -298,7 +292,7 @@ export function RoomScreen() {
                         <span>
                             كلمتي {done} من {WITNESSES.length}
                         </span>
-                        {save.visits > 1 ? <span>زيارة رقم {save.visits} {placeFor(c)}</span> : null}
+                        {save.visits > 1 ? <span>زيارة رقم {save.visits} في {c.placeName}</span> : null}
                     </div>
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
@@ -408,7 +402,7 @@ export function Talk() {
                             ارجعي للناس
                         </Link>
                         <Link className="file-button" data-variant="ghost" to={cp('room')} onClick={() => play('click')}>
-                            {'ارجعي ' + placeFor(c)}
+                            {c.returnLabel}
                         </Link>
                     </div>
                 </Group>
@@ -592,7 +586,7 @@ export function Accuse() {
                     ) : null}
                     <div className="ri-actions">
                         <Link className="file-button" data-variant="secondary" to={cp('room')} onClick={() => play('click')}>
-                            {'ارجعي ' + placeFor(c)}
+                            {c.returnLabel}
                         </Link>
                     </div>
                 </Group>
