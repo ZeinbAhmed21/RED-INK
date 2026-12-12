@@ -7,6 +7,7 @@ import { RoomTopline } from './RoomTopline';
 import { RoomSheet } from './RoomSheet';
 import { useRoomEngine } from './useRoomEngine';
 import { useRoomSheet } from './useRoomSheet';
+import type { Spot } from '../cases/types';
 import { useRoomSync } from './useRoomSync';
 import { useKeyboardWalk } from './useKeyboardWalk';
 import { useScrollMemory } from './useScrollMemory';
@@ -22,6 +23,8 @@ type Props = {
     gap: boolean;
     sound: boolean;
     onSeen: (id: string) => void;
+    /** who she has heard out: a spot can say more once one of them has spoken */
+    asked: Record<string, string[]>;
     /** she has been in this room before: no first walk, no door coming up */
     entered: boolean;
     onEnter: () => void;
@@ -43,6 +46,16 @@ export function RoomView(props: Props) {
     const firstWalk = useRef(props.entered !== true);
 
     const sheet = useRoomSheet(allSpots, props.ink);
+    // How many times she has opened each spot this visit. A note can have a second reading:
+    // the case may tie it to a witness who has spoken, and case 6 ties it to a second look.
+    const looks = useRef<Record<string, number>>({});
+    const noteText = (sp: Spot): string => {
+        const after = sp.noteAfter;
+        if (!after) return sp.note;
+        const heard = sp.afterWitness ? (props.asked[sp.afterWitness] || []).length > 0 : false;
+        const again = (looks.current[sp.id] || 0) >= 2;
+        return heard || again ? after : sp.note;
+    };
     const scroll = useScrollMemory(wrapRef);
 
     const { engineRef, failed } = useRoomEngine({
@@ -62,6 +75,7 @@ export function RoomView(props: Props) {
                 play('keyWall');
             }
             engineRef.current?.setMove(0, 0);
+            looks.current[id] = (looks.current[id] || 0) + 1;
             sheet.open(id);
             // the mark is not a note like the others: it is written in front of her
             play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
@@ -117,6 +131,7 @@ export function RoomView(props: Props) {
                 {sheet.note ? (
                     <RoomSheet
                         spot={sheet.spot}
+                        noteText={sheet.spot ? noteText(sheet.spot) : ''}
                         inkIndex={sheet.inkIndex}
                         inkWord={sheet.inkWord}
                         noNote={sheet.noNote}

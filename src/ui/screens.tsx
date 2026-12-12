@@ -276,6 +276,7 @@ export function RoomScreen() {
                     gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
+                    asked={save.asked}
                     entered={save.entered === true}
                     onEnter={() => patch({ entered: true })}
                     onFps={showFps ? setFps : undefined}

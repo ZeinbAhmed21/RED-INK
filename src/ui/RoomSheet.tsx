@@ -4,6 +4,8 @@ import type { Spot } from '../cases/types';
 type Props = {
     /** the thing she tapped, when the case has something written about it */
     spot: Spot | null;
+    /** the note as it stands now: some notes have a second reading */
+    noteText: string;
     /** which of the case's red words this is, or -1 when it is not a mark */
     inkIndex: number;
     inkWord: string;
@@ -19,7 +21,7 @@ type Props = {
 
 /** The sheet that comes up when she taps something in the room: what it is, what it says. */
 export function RoomSheet(props: Props) {
-    const { spot, inkIndex, inkWord, noNote, wiped, inspecting, returnLabel, onWipe, onClose } = props;
+    const { spot, noteText, inkIndex, inkWord, noNote, wiped, inspecting, returnLabel, onWipe, onClose } = props;
     return (
         <div className="ri-sheet" role="dialog" aria-label="اللي شفتيه">
             {spot ? <div className="ri-sheet-head">{spot.label}</div> : null}
@@ -30,7 +32,7 @@ export function RoomSheet(props: Props) {
                     {noNote
                         ? 'مفيش حاجة مكتوبة عن ده لسه. بس إحساسك إن فيه حاجة هنا مش غلط.'
                         : spot
-                        ? spot.note
+                        ? noteText
                         : 'حبر أحمر على الحيطة، ولسه مش مقروء من هنا.'}
                 </p>
             ) : null}
