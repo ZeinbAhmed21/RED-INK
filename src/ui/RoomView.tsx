@@ -83,7 +83,6 @@ export function RoomView(props: Props) {
                 play('keyWall');
             }
             engineRef.current?.setMove(0, 0);
-            if (id.indexOf('ink-') !== 0) propsRef.current.onLook(id);
             sheet.open(id);
             // the mark is not a note like the others: it is written in front of her
             play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
@@ -104,6 +103,10 @@ export function RoomView(props: Props) {
     const closeNote = () => {
         const active = document.activeElement as HTMLElement | null;
         if (active && active.blur) active.blur();
+        // a look is finished when the note closes: counting it here is what makes the second
+        // reading a second reading, instead of arriving on the first one
+        const seenId = sheet.note;
+        if (seenId && seenId.indexOf('ink-') !== 0) propsRef.current.onLook(seenId);
         sheet.closeSheet();
         // closing a note from inside the glass leaves her standing at the glass
         if (!sheet.mirrorMode) engineRef.current?.leave();
