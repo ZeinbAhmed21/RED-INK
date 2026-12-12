@@ -24,21 +24,23 @@ export function useTitle() {
     const [canSave] = useState(() => storageAvailable());
     const doorCount = CASES.filter((c) => c.open && reachable(c.n, (m) => Boolean(cases[m] && cases[m].closed))).length;
 
-    // the case she was in last, read from how much of it she has done rather than from a date
-    let lastN = 1;
+    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
+    const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
+    // the case she was in last, read from how much of it she has done rather than from a date,
+    // and only among the cases still standing: a closed case scored highest before this, so
+    // the front page kept offering the one she had just finished instead of the next door
+    let lastN = 0;
     let lastScore = -1;
-    CASES.forEach((c) => {
+    CASES.filter((c) => c.open && !closed(c.n) && reachable(c.n, closed)).forEach((c) => {
         const cs = cases[c.n];
-        const score = cs ? cs.visits + cs.seen.length * 2 + (cs.closed ? 100 : 0) : -1;
+        const score = cs ? cs.visits + cs.seen.length * 2 : -1;
         if (score > lastScore) {
             lastScore = score;
             lastN = c.n;
         }
     });
-    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
-    const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
-    const canResume = lastScore > 0 && reachable(lastN, closed);
-    const cardN = canResume ? lastN : nextDoor ? nextDoor.n : lastN;
+    const canResume = lastN > 0 && lastScore > 0;
+    const cardN = canResume ? lastN : nextDoor ? nextDoor.n : 1;
     const cardMeta = CASES.filter((c) => c.n === cardN)[0];
     const cardSave = cases[cardN];
     const cardData = getCase(cardN);
