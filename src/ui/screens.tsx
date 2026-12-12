@@ -11,6 +11,7 @@ import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
 import { useJournal } from './useJournal';
+import { waitFor, waitInRoom } from './JournalConclusion';
 import { JournalTabs } from './JournalTabs';
 import { JournalEvidence } from './JournalEvidence';
 import { JournalWitnesses } from './JournalWitnesses';
@@ -440,6 +441,7 @@ export function Journal() {
                         asked={save.asked}
                         open={book.open}
                         onToggle={book.toggle}
+                        roomWord={c.roomWord}
                     />
                 ) : null}
 
@@ -478,23 +480,30 @@ export function Accuse() {
         WITNESSES.filter((w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] }, save)))
             .map((w) => w.name)
             .join(' و') || 'الناس';
+    // what is still missing, said the way the book says it: a wall she has not looked at is not
+    // a person she has not talked to
+    const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
+    const inRoom = waitInRoom(missing);
 
     if (save.closed) return <Closed />;
 
     // the flat does not close on a guess: the two things that place him have to be heard first
-    if (BEFORE_ACCUSE.filter((n) => !needMet(n, save)).length) {
+    if (missing.length) {
         return (
             <FileCard lang="ar" dir="rtl">
                 <div className="ri-ar">
                     <Bar back={cp('room')} title="الاستنتاج" />
                     <Group label="الخطوة الأولى" heading>
                         <p className="ri-question">لسه مش وقته.</p>
-                        <p className="ri-body">
-                            لسه محتاجة تسمعي {leftNames}. ارجعي، وكمّلي كلامك معاهم. وباب الاستنتاج في آخر دفتر القضية، وهيفتح لما تخلصي.
-                        </p>
+                        <p className="ri-body">{waitFor(missing, leftNames, c.roomWord)}</p>
                         <div className="ri-actions">
-                            <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
-                                ارجعي للناس
+                            <Link
+                                className="file-button"
+                                data-variant="secondary"
+                                to={inRoom ? cp('room') : cp('people')}
+                                onClick={() => play('click')}
+                            >
+                                {inRoom ? 'ارجعي ' + c.roomWord : 'ارجعي للناس'}
                             </Link>
                             <Link className="file-button" data-variant="secondary" to={cp('journal')} onClick={() => play('click')}>
                                 دفتر القضية
@@ -545,7 +554,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '') + '.'}</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '')}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (
