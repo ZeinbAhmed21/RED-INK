@@ -64,36 +64,36 @@ function createContactShadows(
     contacts: { pos: Vec3; w: number; d: number }[],
     useTex: (t: WebGLTexture | undefined) => void,
 ) {
-function draw(p: Mat4, v: Mat4, camPos: Vec3) {
-    if (!mesh) return;
-    gl.useProgram(flat);
-    gl.uniformMatrix4fv(F.proj, false, p);
-    gl.uniformMatrix4fv(F.view, false, v);
-    gl.uniform3fv(F.cam, camPos);
-    gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
-    gl.uniform3f(F.tint, 0, 0, 0);
-    gl.uniform1f(F.alpha, 0.55);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    useTex(shadowTex);
-    for (const c of contacts) {
-        // a unit plane laid flat, scaled to the footprint under each piece of furniture
-        const mm = new Float32Array(16);
-        mm[0] = c.w;
-        mm[5] = 1;
-        mm[10] = c.d;
-        mm[12] = c.pos[0];
-        mm[13] = 0.014;
-        mm[14] = c.pos[2];
-        mm[15] = 1;
-        gl.uniformMatrix4fv(F.model, false, mm);
-        gl.bindVertexArray(mesh.vao);
-        gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
+    function draw(p: Mat4, v: Mat4, camPos: Vec3) {
+        if (!mesh) return;
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
+        gl.uniform3f(F.tint, 0, 0, 0);
+        gl.uniform1f(F.alpha, 0.55);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        useTex(shadowTex);
+        for (const c of contacts) {
+            // a unit plane laid flat, scaled to the footprint under each piece of furniture
+            const mm = new Float32Array(16);
+            mm[0] = c.w;
+            mm[5] = 1;
+            mm[10] = c.d;
+            mm[12] = c.pos[0];
+            mm[13] = 0.014;
+            mm[14] = c.pos[2];
+            mm[15] = 1;
+            gl.uniformMatrix4fv(F.model, false, mm);
+            gl.bindVertexArray(mesh.vao);
+            gl.drawElements(gl.TRIANGLES, mesh.count, mesh.itype, 0);
+        }
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
     }
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-}
 
 
     return { draw };
@@ -126,7 +126,7 @@ function createMirrorTarget(gl: WebGL2RenderingContext) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     return { tex, fbo, depth, size };
-    }
+}
 
 const INK_ASPECT = 4; // the ink sheet is 512 by 128
 
@@ -136,58 +136,58 @@ function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<st
     const meshCache = new Map<string, Mesh>();
 
     function texture(text: string): WebGLTexture | null {
-    const key = 'ink:' + text;
-    const hit = cache.get(key);
-    if (hit) return hit;
-    const c = tex.inkText(text);
-    const t = gl.createTexture();
-    if (!t) return null;
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    cache.set(key, t);
-    return t;
+        const key = 'ink:' + text;
+        const hit = cache.get(key);
+        if (hit) return hit;
+        const c = tex.inkText(text);
+        const t = gl.createTexture();
+        if (!t) return null;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        cache.set(key, t);
+        return t;
 
     }
 
     function rebuild() {
-    quads = [];
-    
-    for (let i = 0; i < words.length && i < slots.length; i++) {
-        const text = words[i];
-        if (!text) continue;
-        const slot = slots[i];
-        // the ink is painted on a 4:1 sheet, so the quad has to be 4:1 too or the writing is
-        // stretched. Take the biggest 4:1 rectangle that fits the slot the room offered.
-        const qw = Math.min(slot.w, slot.h * INK_ASPECT);
-        const qh = qw / INK_ASPECT;
-        const key = qw.toFixed(3) + 'x' + qh.toFixed(3);
-        let mesh = meshCache.get(key);
-        if (!mesh) {
-            const m = upload(gl, planeGeom(qw, qh));
-            if (!m) continue;
-            meshCache.set(key, m);
-            mesh = m;
-        }
-        quads.push({
-            id: 'ink-' + i,
-            text,
-            mesh,
-            model: trs(slot.pos, slot.rotY),
-            center: slot.pos,
-            // the tap box follows the slot's own angle: a word on a side wall runs
-            // along z, so a box measured only in x would miss both its ends
-            half: [
+        quads = [];
+
+        for (let i = 0; i < words.length && i < slots.length; i++) {
+            const text = words[i];
+            if (!text) continue;
+            const slot = slots[i];
+            // the ink is painted on a 4:1 sheet, so the quad has to be 4:1 too or the writing is
+            // stretched. Take the biggest 4:1 rectangle that fits the slot the room offered.
+            const qw = Math.min(slot.w, slot.h * INK_ASPECT);
+            const qh = qw / INK_ASPECT;
+            const key = qw.toFixed(3) + 'x' + qh.toFixed(3);
+            let mesh = meshCache.get(key);
+            if (!mesh) {
+                const m = upload(gl, planeGeom(qw, qh));
+                if (!m) continue;
+                meshCache.set(key, m);
+                mesh = m;
+            }
+            quads.push({
+                id: 'ink-' + i,
+                text,
+                mesh,
+                model: trs(slot.pos, slot.rotY),
+                center: slot.pos,
+                // the tap box follows the slot's own angle: a word on a side wall runs
+                // along z, so a box measured only in x would miss both its ends
+                half: [
                 (qw / 2) * Math.abs(Math.cos(slot.rotY)) + 0.05 * Math.abs(Math.sin(slot.rotY)),
                 qh / 2,
                 (qw / 2) * Math.abs(Math.sin(slot.rotY)) + 0.05 * Math.abs(Math.cos(slot.rotY)),
             ],
-        });
-    }
+            });
+        }
     }
 
     return {
@@ -203,7 +203,7 @@ function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<st
             meshCache.clear();
         },
     };
-    }
+}
 
 /** Where she may walk. The room declares the floor and the furniture it cannot be walked
  *  through; this decides what is standable, how close she may come to a piece, and the way

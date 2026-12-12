@@ -30,5 +30,3 @@ export function useCasePaths(): (rest?: string) => string {
     const n = useCaseNumber();
     return (rest?: string) => casePath(n, rest);
 }
-
-/** The case list, with the number of each case in front of it. */
