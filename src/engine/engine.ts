@@ -99,6 +99,14 @@ function draw(p: Mat4, v: Mat4, camPos: Vec3) {
     return { draw };
 }
 
+/** Give a mesh's buffers back to the driver. Shared, because the ink words are their own
+ *  small owner now and the engine's own meshes still go the same way. */
+function killMesh(gl: WebGL2RenderingContext, mesh: Mesh | null) {
+    if (!mesh) return;
+    gl.deleteVertexArray(mesh.vao);
+    for (const b of mesh.bufs) gl.deleteBuffer(b);
+}
+
 function createMirrorTarget(gl: WebGL2RenderingContext) {
     const size = 256;
     const tex = gl.createTexture();
@@ -185,7 +193,7 @@ function createInk(gl: WebGL2RenderingContext, slots: DecalSlot[], cache: Map<st
             rebuild();
         },
         dispose() {
-            for (const m of meshCache.values()) killMesh(m);
+            for (const m of meshCache.values()) killMesh(gl, m);
             meshCache.clear();
         },
     };
@@ -1322,15 +1330,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             // the room screen is mounted again every time the player comes back to it, and
             // a browser only keeps a handful of live contexts. Everything this engine made
             // is given back here, and the context is dropped rather than left to the GC.
-            const killMesh = (mesh: Mesh | null) => {
-                if (!mesh) return;
-                gl.deleteVertexArray(mesh.vao);
-                for (const b of mesh.bufs) gl.deleteBuffer(b);
-            };
-            for (const m of staticMeshes) killMesh(m.mesh);
-            for (const m of propMeshes) killMesh(m.mesh);
-            killMesh(mirrorMesh);
-            killMesh(shadowMesh);
+            for (const m of staticMeshes) killMesh(gl, m.mesh);
+            for (const m of propMeshes) killMesh(gl, m.mesh);
+            killMesh(gl, mirrorMesh);
+            killMesh(gl, shadowMesh);
             ink.dispose();
             for (const t of texCache.values()) gl.deleteTexture(t);
             texCache.clear();
