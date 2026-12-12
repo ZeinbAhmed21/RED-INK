@@ -8,6 +8,14 @@ import { needMet, useGame } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
+import { useJournal } from './useJournal';
+import { JournalTabs } from './JournalTabs';
+import { JournalEvidence } from './JournalEvidence';
+import { JournalWitnesses } from './JournalWitnesses';
+import { JournalSuspects } from './JournalSuspects';
+import { JournalTimeline } from './JournalTimeline';
+import { JournalQuestions } from './JournalQuestions';
+import { JournalConclusion } from './JournalConclusion';
 
 const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
 const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
@@ -535,232 +543,50 @@ export function Talk() {
     );
 }
 
-type Tab = 'evidence' | 'witnesses' | 'suspects' | 'timeline' | 'questions';
-
-const TABS: { id: Tab; label: string }[] = [
-    { id: 'evidence', label: 'الأدلة' },
-    { id: 'witnesses', label: 'الشهود' },
-    { id: 'suspects', label: 'المشتبه فيهم' },
-    { id: 'timeline', label: 'الخط الزمني' },
-    { id: 'questions', label: 'أسئلة مفتوحة' },
-];
-
 export function Journal() {
     const { save } = useGame();
     const c = useCase();
     const cp = useCasePaths();
-    const { spots: SPOTS, witnesses: WITNESSES, beforeAccuse: BEFORE_ACCUSE } = c.data;
-    const { evidenceGroups: EVIDENCE_GROUPS, questions: QUESTIONS, suspects: SUSPECTS, timeline: TIMELINE } = c.journal;
-    const [tab, setTab] = useState<Tab>('evidence');
-    const [open, setOpen] = useState<string | null>(null);
-
-    const found = SPOTS.filter((s) => save.seen.indexOf(s.id) >= 0);
-    const missing = BEFORE_ACCUSE.filter((n) => !needMet(n, save));
-    const missingNames =
-        WITNESSES.filter(
-            (w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] as [string, string] }, save)),
-        )
-            .map((w) => w.name)
-            .join(' و') || 'الناس';
+    const book = useJournal(c, save);
 
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
                 <Bar back={cp('room')} title="دفتر القضية" />
-                <div className="ri-tabs" role="tablist">
-                    {TABS.map((t) => (
-                        <button
-                            key={t.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === t.id}
-                            className={tab === t.id ? 'ri-tab is-on' : 'ri-tab'}
-                            onClick={() => {
-                                setTab(t.id);
-                                setOpen(null);
-                                play('click');
-                            }}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+                <JournalTabs
+                    current={book.tab}
+                    onSelect={(tab) => {
+                        book.select(tab);
+                        play('click');
+                    }}
+                />
 
-                {tab === 'evidence' ? (
-                    <Group label={`${found.length} من ${SPOTS.length} حاجة`} heading="الأدلة">
-                        {EVIDENCE_GROUPS.map((g) => {
-                            const items = g.spots.filter((id) => save.seen.indexOf(id) >= 0);
-                            if (!items.length) return null;
-                            return (
-                                <div key={g.label} className="ri-group">
-                                    <div className="ri-group-label">{g.label}</div>
-                                    <div className="ri-list">
-                                        {items.map((id) => {
-                                            const spot = spotById(c, id);
-                                            if (!spot) return null;
-                                            const isOpen = open === id;
-                                            return (
-                                                <div key={id} className="ri-ev">
-                                                    <button
-                                                        type="button"
-                                                        className="ri-ev-head"
-                                                        aria-expanded={isOpen}
-                                                        onClick={() => {
-                                                            setOpen(isOpen ? null : id);
-                                                            play('click');
-                                                        }}
-                                                    >
-                                                        <span className="ri-ev-name">{spot.label}</span>
-                                                        <span className="ri-ev-mark">{isOpen ? '−' : '+'}</span>
-                                                    </button>
-                                                    {isOpen ? <p className="ri-body ri-ev-body">{spot.note}</p> : null}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        {!found.length ? <p className="ri-hint">لسه ما بصيتيش على حاجة. ارجعي للأوضة ودوسي على الحاجات.</p> : null}
-                    </Group>
+                {book.tab === 'evidence' ? (
+                    <JournalEvidence
+                        caseFile={c}
+                        groups={c.journal.evidenceGroups}
+                        seen={save.seen}
+                        open={book.open}
+                        onToggle={book.toggle}
+                    />
                 ) : null}
 
-                {tab === 'witnesses' ? (
-                    <Group label={`${WITNESSES.length} شاهد`} heading="الشهود">
-                        <div className="ri-list">
-                            {WITNESSES.map((w) => {
-                                const asked = save.asked[w.id] || [];
-                                return (
-                                    <div key={w.id} className="ri-ev">
-                                        <div className="ri-ev-head ri-ev-static">
-                                            <span className="ri-ev-name">{w.name}</span>
-                                            <span className="ri-ev-mark">
-                                                {asked.length ? `${asked.length} من ${w.questions.length}` : ''}
-                                            </span>
-                                        </div>
-                                        {asked.length ? (
-                                            <div className="ri-ev-body">
-                                                {asked.map((qid) => {
-                                                    const q = w.questions.filter((x) => x.id === qid)[0];
-                                                    if (!q) return null;
-                                                    return (
-                                                        <p key={qid} className="ri-body">
-                                                            <bdi>{q.answer}</bdi>
-                                                        </p>
-                                                    );
-                                                })}
-                                            </div>
-                                        ) : (
-                                            <p className="ri-hint ri-ev-body">لسه ما كلمتيهوش.</p>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </Group>
+                {book.tab === 'witnesses' ? (
+                    <JournalWitnesses witnesses={c.data.witnesses} asked={save.asked} />
                 ) : null}
 
-                {tab === 'suspects' ? (
-                    <Group label={`${SUSPECTS.length} أسماء`} heading="المشتبه فيهم">
-                        <div className="ri-list">
-                            {SUSPECTS.map((s) => {
-                                const notes = s.notes.filter((n) => needMet(n.needs, save));
-                                return (
-                                    <div key={s.id} className="ri-ev">
-                                        <div className="ri-ev-head ri-ev-static">
-                                            <span className="ri-ev-name">{s.name}</span>
-                                            <span className="ri-ev-mark">{notes.length}</span>
-                                        </div>
-                                        <p className="ri-hint ri-ev-body">{s.role}</p>
-                                        {notes.length ? (
-                                            <ul className="ri-notes">
-                                                {notes.map((n) => (
-                                                    <li key={n.text}>{n.text}</li>
-                                                ))}
-                                            </ul>
-                                        ) : null}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </Group>
-                ) : null}
+                {book.tab === 'suspects' ? <JournalSuspects suspects={c.journal.suspects} save={save} /> : null}
 
-                {tab === 'timeline' ? (
-                    <Group label="من اللي لقيته" heading="الخط الزمني">
-                        {TIMELINE.filter((t) => needMet(t.needs, save)).length ? (
-                            <div className="ri-time">
-                                {TIMELINE.filter((t) => needMet(t.needs, save)).map((t) => {
-                                    // the time a source gave, and beside it the time it really
-                                    // was, which only appears once the case's own proof is in
-                                    const proved =
-                                        t.fixed && (!t.fixedNeeds || t.fixedNeeds.every((n) => needMet(n, save)));
-                                    const fixed = proved && t.fixed !== t.at ? t.fixed : null;
-                                    return (
-                                        <div key={t.text} className={'ri-time-row' + (fixed ? ' two' : '')}>
-                                            <span className="ri-time-at">{t.at}</span>
-                                            {fixed ? <span className="ri-time-fix">{fixed}</span> : null}
-                                            <span className="ri-time-text">{t.text}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        ) : (
-                            <p className="ri-hint">الخط الزمني بيتكوّن من اللي بتلاقيه. لسه فاضي.</p>
-                        )}
-                        {TIMELINE.some((t) => t.fixed && needMet(t.needs, save)) &&
-                        !TIMELINE.filter((t) => t.fixed && t.fixedNeeds && t.fixedNeeds.every((n) => needMet(n, save)))
-                            .length ? (
-                            <p className="ri-hint">
-                                الوقت اللي في الأول هو اللي كل واحد قاله. الوقت اللي كان بجد لسه مش باين.
-                            </p>
-                        ) : null}
-                    </Group>
-                ) : null}
+                {book.tab === 'timeline' ? <JournalTimeline timeline={c.journal.timeline} save={save} /> : null}
 
-                {tab === 'questions' ? (
-                    <Group label="لسه من غير جواب" heading="أسئلة مفتوحة">
-                        <ul className="ri-notes">
-                            {QUESTIONS.filter((q) => needMet(q.needs, save)).map((q) => (
-                                <li key={q.text}>{q.text}</li>
-                            ))}
-                        </ul>
-                        {!QUESTIONS.filter((q) => needMet(q.needs, save)).length ? (
-                            <p className="ri-hint">لسه ما لقيتيش حاجة تفتح سؤال.</p>
-                        ) : null}
-                    </Group>
-                ) : null}
+                {book.tab === 'questions' ? <JournalQuestions questions={c.journal.questions} save={save} /> : null}
 
-                {/* the way into the accusation: always here, at the bottom of the book, and it
-                    says what is still missing rather than just refusing */}
-                <Group label="الاستنتاج" heading="الاستنتاج">
-                    {missing.length ? (
-                        <>
-                            <p className="ri-body">
-                                لسه الاستنتاج مقفول. محتاجة تسمعي {missingNames} لآخر سؤال.
-                            </p>
-                            <div className="ri-actions">
-                                <Link className="file-button" data-variant="secondary" to={cp('people')} onClick={() => play('click')}>
-                                    ارجعي للناس
-                                </Link>
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            <p className="ri-body">كل اللي محتاجه اتقال. اقعدي وحددي مين، وإيه اللي يثبته.</p>
-                            <div className="ri-actions">
-                                <Link
-                                    className="file-button"
-                                    data-variant="primary"
-                                    to={save.closed ? '/case/1/closed' : '/case/1/accuse'}
-                                    onClick={() => play('click')}
-                                >
-                                    {save.closed ? 'شوفي نهاية القضية' : 'افتحي الاستنتاج'}
-                                </Link>
-                            </div>
-                        </>
-                    )}
-                </Group>
+                <JournalConclusion
+                    missing={book.missing}
+                    missingNames={book.missingNames}
+                    closed={save.closed}
+                    peoplePath={cp('people')}
+                />
             </div>
         </FileCard>
     );
