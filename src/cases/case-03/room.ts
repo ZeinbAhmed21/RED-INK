@@ -231,7 +231,7 @@ export function buildRoom(): Room {
         // slot 0 is the mirror; the rest are the red ink, at the height of a short woman's hand
         decals: [
             { pos: [1.05, 1.65, partZ - 0.03], rotY: Math.PI, w: 1.34, h: 1.34 },
-            { pos: [-1.8, 0.62, partZ - 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-1.8, 0.62, partZ - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.6, 1.9], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -2.4], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [-0.3, 0.6, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
