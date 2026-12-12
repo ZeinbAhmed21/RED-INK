@@ -584,7 +584,10 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, settings, reset } = useGame();
+    const { save, settings, reset, cases } = useGame();
+    const closedOf = (m: number) => !!(cases[m] && cases[m].closed);
+    // the cases she may start again: the ones whose door is open to her
+    const restartable = CASES.filter((c) => c.open && reachable(c.n, closedOf));
     // asked once, of this browser: `ready` only says the save has been read, not that
     // the browser will keep one
     const [canSave] = useState(() => storageAvailable());
@@ -626,17 +629,20 @@ export function Settings() {
                             : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
                     <div className="ri-actions">
-                        <button
-                            type="button"
-                            className="file-button"
-                            data-variant="secondary"
-                            onClick={() => {
-                                reset();
-                                play('click');
-                            }}
-                        >
-                            ابدأي القضية من الأول
-                        </button>
+                        {restartable.map((c) => (
+                            <button
+                                key={c.n}
+                                type="button"
+                                className="file-button"
+                                data-variant="secondary"
+                                onClick={() => {
+                                    reset(c.n);
+                                    play('click');
+                                }}
+                            >
+                                ابدأي القضية {c.n} من الأول
+                            </button>
+                        ))}
                     </div>
                 </Group>
                 <Group label="الجهاز" heading>

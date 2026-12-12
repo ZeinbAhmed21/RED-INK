@@ -92,7 +92,9 @@ type Ctx = {
     patch: (p: Patch) => void;
     /** the settings, which belong to the browser rather than to a case */
     settings: (p: { sound?: boolean; text?: TextSize }) => void;
-    reset: () => void;
+    /** clear one case and only that one; the caller names it, so no screen can clear a case
+     *  it is not standing in */
+    reset: (caseN: number) => void;
     seenSpot: (id: string) => void;
     askedFor: (id: string) => string[];
 };
@@ -121,12 +123,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         setStored((prev) => ({ ...migrate(prev), ...p }));
     };
 
-    // starting a case again clears that case, not the other ones
-    const reset = () => {
+    // starting a case again clears that case, not the other ones. The case is named by the
+    // caller: the route's own number is 1 everywhere outside a case, so reading it here
+    // made the settings screen wipe case 1 from anywhere.
+    const reset = (caseN: number) => {
         setStored((prev) => {
             const s = migrate(prev);
             const cases = { ...s.cases };
-            delete cases[n];
+            delete cases[caseN];
             return { ...s, cases };
         });
     };
