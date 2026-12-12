@@ -41,6 +41,7 @@ what to look for when opening one.
 | 3, the studio | the mirror: one thing is only readable through it | the safelight in the darkroom | the card behind the counter |
 | 4, the flat above a street | sound: a shower heard in a building with no water | the bulb over the basin | the notice on the building door, the basin |
 | 5, the workshop | the confession: every claim in it is a line the journal holds against a spot | the yard light over the gate | the order book, the insurance paper |
+| 6, the washing room | the burial book: every line of the funeral is written in a hand, and one hand is not his | the bulb over the grave | the coat with the notebook sewn into its lining, the clothes he died in |
 
 A case's extra spots are tappable and have their own note, and they are not counted in the
 `SPOTS` total that the journal and the progress line use.

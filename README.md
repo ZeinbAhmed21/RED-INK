@@ -4,10 +4,11 @@ A first-person investigation game that runs in the browser. It is played on a ph
 works offline, and is meant to be wrapped as an Android app later. The player stands in
 a room, turns it with a thumb, walks with one thumb, and reads what the room says.
 
-Five cases are built and playable: a locked flat, a shop, a photography studio, a flat above
-a street, and a carpentry workshop where a man confessed to a killing the room says never
-happened that way. Each one has its own room, its own witnesses, its own deduction and its
-own ending. Cases six to eight are planned and not built yet.
+Six cases are built and playable: a locked flat, a shop, a photography studio, a flat above
+a street, a carpentry workshop where a man confessed to a killing the room says never
+happened that way, and a washing room at a cemetery mosque where the funeral was held twice
+in one day and the grave was already full. Each one has its own room, its own witnesses, its
+own deduction and its own ending. Cases seven and eight are planned and not built yet.
 
 ## Tree
 
@@ -30,6 +31,7 @@ own ending. Cases six to eight are planned and not built yet.
     src/cases/case-03/  (the same six files)
     src/cases/case-04/  (the same six files)
     src/cases/case-05/  (the same six files)
+    src/cases/case-06/  (the same six files)
     src/engine/engine.ts
     src/engine/gl.ts
     src/engine/math.ts
@@ -87,7 +89,7 @@ own ending. Cases six to eight are planned and not built yet.
   file by file, and how to add one. `types.ts` says what a case has to provide,
   `index.ts` is the registry and the order the cases open in, `whispers.ts` decides which of
   a case's whisper lines is due, and each case is a folder of its own.
-- `src/cases/case-01/` is the first case, and the other three have the same shape:
+- `src/cases/case-01/` is the first case, and the other four have the same shape:
   `room.ts` builds its room, `data.ts` holds its hotspots, witnesses, people, evidence
   and the red lines, `journal.ts` holds its timeline, questions, suspects and the notes
   the journal unlocks, `brief.tsx` is what she is told before she walks in, `ending.tsx`
@@ -119,7 +121,7 @@ own ending. Cases six to eight are planned and not built yet.
 
 `src/cases/README.md` is the full version of this; these are the steps.
 
-1. Make a folder `src/cases/case-05/` with `room.ts`, `data.ts`, `journal.ts`,
+1. Make a folder `src/cases/case-07/` with `room.ts`, `data.ts`, `journal.ts`,
    `brief.tsx`, `ending.tsx` and `index.ts`, the same shape as `case-01`.
 2. Add two lines to `src/cases/index.ts`: an import, and the case in `BUILT`.
 3. Set `open: true` for that case in `CASES`, and put its number in `CHAIN` where it
