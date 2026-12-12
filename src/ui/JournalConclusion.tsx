@@ -13,11 +13,15 @@ type Props = {
     closed: boolean;
     /** the way back to the people she still has to talk to */
     peoplePath: string;
+    /** the deduction of the case this book belongs to */
+    accusePath: string;
+    /** and its ending, once it is closed */
+    closedPath: string;
 };
 
 /** The way into the accusation: always here, at the bottom of the book, and it says what is
  *  still missing rather than just refusing. */
-export function JournalConclusion({ missing, missingNames, closed, peoplePath }: Props) {
+export function JournalConclusion({ missing, missingNames, closed, peoplePath, accusePath, closedPath }: Props) {
     return (
         <Group label="الاستنتاج" heading="الاستنتاج">
             {missing.length ? (
@@ -38,7 +42,7 @@ export function JournalConclusion({ missing, missingNames, closed, peoplePath }:
                         <Link
                             className="file-button"
                             data-variant="primary"
-                            to={closed ? '/case/1/closed' : '/case/1/accuse'}
+                            to={closed ? closedPath : accusePath}
                             onClick={() => play('click')}
                         >
                             {closed ? 'شوفي نهاية القضية' : 'افتحي الاستنتاج'}

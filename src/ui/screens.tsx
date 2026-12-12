@@ -437,6 +437,8 @@ export function Journal() {
                     missingNames={book.missingNames}
                     closed={save.closed}
                     peoplePath={cp('people')}
+                    accusePath={cp('accuse')}
+                    closedPath={cp('closed')}
                 />
             </div>
         </FileCard>
