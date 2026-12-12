@@ -38,12 +38,36 @@ own ending. Cases six to eight are planned and not built yet.
     src/main.tsx
     src/save/index.ts
     src/style.css
+    src/ui/JournalConclusion.tsx
+    src/ui/JournalEvidence.tsx
+    src/ui/JournalQuestions.tsx
+    src/ui/JournalSuspects.tsx
+    src/ui/JournalTabs.tsx
+    src/ui/JournalTimeline.tsx
+    src/ui/JournalWitnesses.tsx
+    src/ui/RoomSheet.tsx
+    src/ui/RoomStage.tsx
+    src/ui/RoomStick.tsx
+    src/ui/RoomTopline.tsx
     src/ui/RoomView.tsx
+    src/ui/TitleContinue.tsx
+    src/ui/TitleFooter.tsx
+    src/ui/TitleIntro.tsx
+    src/ui/TitleMasthead.tsx
+    src/ui/TitleProgress.tsx
     src/ui/case.tsx
     src/ui/kit.tsx
     src/ui/router.tsx
     src/ui/screens.tsx
     src/ui/state.tsx
+    src/ui/useJournal.ts
+    src/ui/useKeyboardWalk.ts
+    src/ui/useRoomEngine.ts
+    src/ui/useRoomSheet.ts
+    src/ui/useRoomSync.ts
+    src/ui/useScrollMemory.ts
+    src/ui/useStageHeight.ts
+    src/ui/useTitle.ts
     src/vendor/react-dom-client.ts
     src/vendor/react-dom.production.min.js
     src/vendor/react.production.min.js
@@ -70,9 +94,20 @@ own ending. Cases six to eight are planned and not built yet.
   is what she is told once the case is closed, and `index.ts` ties the case together.
 - `src/ui/` is the interface: `state.tsx` is the game state and the save, `screens.tsx`
   is the screens (title, briefing, room, people, talk, journal, accusation, ending,
-  settings), `RoomView.tsx` puts the 3D room on the screen and handles touch, `case.tsx`
-  reads which case the address names, `router.tsx` is the address bar, and `kit.tsx` is
-  the small shared pieces.
+  settings), `case.tsx` reads which case the address names, `router.tsx` is the address
+  bar, and `kit.tsx` is the small shared pieces. The three biggest screens are put
+  together from files of their own: the front page from `TitleMasthead.tsx`,
+  `TitleIntro.tsx`, `TitleContinue.tsx`, `TitleProgress.tsx` and `TitleFooter.tsx`; the
+  journal from `JournalTabs.tsx`, one file per page (`JournalEvidence.tsx`,
+  `JournalWitnesses.tsx`, `JournalSuspects.tsx`, `JournalTimeline.tsx`,
+  `JournalQuestions.tsx`) and `JournalConclusion.tsx`; and the room from `RoomView.tsx`
+  itself, `RoomStage.tsx` (the stage, and what it says when the browser cannot draw),
+  `RoomStick.tsx` (the stick she walks with), `RoomTopline.tsx` (the line over the room)
+  and `RoomSheet.tsx` (the sheet a tap brings up). What the front page and the journal
+  read from the save is in `useTitle.ts` and `useJournal.ts`, and the room's own parts
+  are in `useRoomEngine.ts` (builds the room and disposes it), `useRoomSheet.ts` (what the
+  room is showing), `useRoomSync.ts` (tells the room what changed), `useStageHeight.ts`,
+  `useScrollMemory.ts` and `useKeyboardWalk.ts`.
 - `src/audio/` is all of the sound. It is generated in the page: no sound files and no
   network.
 - `src/save/` is the save file. One JSON object, kept in local storage when the page is
