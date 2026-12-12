@@ -168,8 +168,8 @@ export function buildRoom(): Room {
             { part: { geom: wheel, tex: 'metal', tint: [0.3, 0.29, 0.28] }, at: [3.95, 0.34, 1.45] },
             { part: { geom: wheel, tex: 'metal', tint: [0.3, 0.29, 0.28] }, at: [3.95, 0.34, 2.85] },
             // the broken lens on the gravel
-            { part: { geom: glass, tex: 'metal', tint: [0.8, 0.82, 0.86], shine: 0.6 }, at: [2.95, 0.02, 2.3] },
-            { part: { geom: metal, tex: 'metal', tint: [0.9, 0.3, 0.24] }, at: [2.95, 0.005, 2.3] },
+            { part: { geom: glass, tex: 'metal', tint: [0.8, 0.82, 0.86], shine: 0.6 }, at: [1.84, 0.02, 2.28] },
+            { part: { geom: metal, tex: 'metal', tint: [0.9, 0.3, 0.24] }, at: [1.84, 0.005, 2.28] },
             // سيد on the floor of the store
             { part: { geom: bodyGeom, tex: 'plaster', tint: [0.24, 0.23, 0.22] }, at: [-0.05, 0.02, 2.05] },
             { part: { geom: headGeom, tex: 'plaster', tint: [0.6, 0.5, 0.43] }, at: [-0.05, 0.24, 1.48] },
@@ -191,9 +191,9 @@ export function buildRoom(): Room {
             { id: 'window', center: [0, 1.5, backZ + 0.02], half: [1.0, 0.5, 0.05], eye: [1.85, 1.5, 1.35], look: [0, 1.5, backZ + 0.02] },
             { id: 'body', center: [-0.05, 0.14, 2.05], half: [0.3, 0.16, 0.6], eye: [0.2, 1.35, 1.05], look: [-0.05, 0.1, 2.05] },
             { id: 'mirror', center: [0.9, 1.0, -0.56], half: [0.26, 0.32, 0.06], eye: [0.9, 1.45, 0.2], look: [0.9, 1.0, -0.56] },
-            { id: 'yard', center: [3.3, 1.2, 2.2], half: [0.7, 0.9, 0.6], eye: [2.75, 1.45, 2.0], look: [3.3, 1.2, 2.2] },
+            { id: 'yard', center: [3.92, 1.25, 2.21], half: [0.08, 0.75, 0.34], eye: [2.75, 1.45, 2.0], look: [3.3, 1.2, 2.2] },
             { id: 'truck', center: [3.3, 0.9, 2.15], half: [0.95, 0.5, 0.85], eye: [2.75, 1.45, 2.0], look: [3.3, 0.9, 2.15] },
-            { id: 'lens', center: [2.95, 0.04, 2.3], half: [0.16, 0.06, 0.14], eye: [2.75, 1.35, 1.75], look: [2.95, 0.04, 2.3] },
+            { id: 'lens', center: [1.84, 0.04, 2.28], half: [0.16, 0.06, 0.14], eye: [1.1, 1.42, 1.72], look: [1.84, 0.04, 2.28] },
             // the two that are not part of the twelve
             // the two papers lie on the same desk and their boxes used to sit inside each other,
             // so a tap could not tell them apart: one at the near corner, one at the far corner
