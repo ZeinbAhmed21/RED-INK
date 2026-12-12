@@ -799,3 +799,204 @@ body { background: var(--ds-page); }
 .ri-dialog-caption p { margin: 6px 0; line-height: 1.55; }
 .ri-dialog-questions { display: grid; gap: 5px; margin-top: 6px; }
 .ri-dialog-questions .ri-qbtn { min-height: 44px; }
+
+/* ---------- the three directions ---------- */
+/* The room is the screen: full bleed, no card, no rounded corner, no app shadow. */
+html[data-look] .ri-stage {
+    border-radius: 0;
+    margin: 0;
+    box-shadow: none;
+    background: #000;
+}
+html[data-look] .ri-canvas { border-radius: 0; }
+
+/* The grade sits over the room and never takes a tap. */
+html[data-look] .ri-stage::before,
+html[data-look] .ri-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+html[data-look] .ri-stage::before { z-index: 4; }
+
+/* A type scale, and the label the case is filed under. */
+html[data-look] .ri-topline { padding: 16px 18px 0; }
+html[data-look] .ri-topline::before {
+    content: 'RED INK';
+    display: block;
+    font: 600 9px/1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.44em;
+    color: var(--ri-red);
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--ri-hair);
+    margin-bottom: 11px;
+}
+html[data-look] .ri-whisper {
+    font-size: 15px;
+    line-height: 1.85;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+html[data-look] .ri-whisper-hint {
+    font-size: 12.5px;
+    color: var(--ds-ink-4);
+    letter-spacing: 0.02em;
+}
+
+/* The walk ring: a hairline over the floor, not a grey blob. */
+html[data-look] .ri-stick {
+    background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.14) 42%, rgba(0, 0, 0, 0.46) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- 1. dark and close ---- */
+html[data-look='1'] {
+    --ri-red: #8e2b1e;
+    --ri-hair: #332a22;
+    --ds-page: #0a0807;
+    --ds-raised: #171310;
+    --ds-ink: #f3e8d6;
+    --ds-ink-2: #bda893;
+    --ds-ink-4: #7a6a5b;
+    --ds-hairline: #2a231d;
+}
+html[data-look='1'] .ri-stage::after {
+    background: #8c8c8c;
+    mix-blend-mode: saturation;
+    opacity: 0.45;
+}
+html[data-look='1'] .ri-stage::before {
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+        radial-gradient(118% 88% at 52% 42%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0.46) 66%, rgba(0, 0, 0, 0.88) 100%),
+        linear-gradient(180deg, rgba(28, 14, 6, 0.22), rgba(0, 0, 0, 0) 38%);
+    background-size: 150px 150px, cover, cover;
+}
+
+/* ---- 2. cold and clinical ---- */
+html[data-look='2'] {
+    --ri-red: #a3251b;
+    --ri-hair: #2b333a;
+    --ds-page: #0c0e10;
+    --ds-raised: #141a1e;
+    --ds-ink: #eaf0f4;
+    --ds-ink-2: #adb9c2;
+    --ds-ink-4: #6e7a83;
+    --ds-hairline: #232b31;
+}
+html[data-look='2'] .ri-stage::after {
+    background: #7c7c7c;
+    mix-blend-mode: saturation;
+    opacity: 0.92;
+}
+html[data-look='2'] .ri-stage::before {
+    background-image:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.1)),
+        radial-gradient(130% 100% at 50% 45%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.3) 100%),
+        linear-gradient(180deg, rgba(126, 172, 200, 0.1), rgba(58, 88, 116, 0.05));
+}
+html[data-look='2'] .ri-topline::before {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    letter-spacing: 0.3em;
+    border-bottom-color: var(--ri-hair);
+}
+html[data-look='2'] .ri-whisper { letter-spacing: 0; font-weight: 500; }
+
+/* ---- 3. the street through the bars ---- */
+html[data-look='3'] {
+    --ri-red: #9c2a1e;
+    --ri-hair: #1e2a33;
+    --ds-page: #06080a;
+    --ds-raised: #0e1419;
+    --ds-ink: #e3edf2;
+    --ds-ink-2: #9db1bd;
+    --ds-ink-4: #5f7078;
+    --ds-hairline: #1b252c;
+}
+html[data-look='3'] .ri-stage::after {
+    background: #8c8c8c;
+    mix-blend-mode: saturation;
+    opacity: 0.5;
+}
+html[data-look='3'] .ri-stage::before {
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+        radial-gradient(104% 82% at 50% 46%, rgba(0, 0, 0, 0) 16%, rgba(0, 0, 0, 0.58) 60%, rgba(0, 0, 0, 0.92) 100%),
+        linear-gradient(180deg, rgba(8, 24, 38, 0.34), rgba(0, 0, 0, 0) 56%);
+    background-size: 150px 150px, cover, cover;
+}
+html[data-look='3'] .ri-whisper { font-weight: 300; letter-spacing: 0.02em; }
+
+/* ---------- the room screen is the whole screen ---------- */
+html[data-look] body:has(.ri-room) { background: #000; overflow: hidden; }
+html[data-look] body:has(.ri-room) .ri-room { position: fixed; inset: 0; z-index: 1; }
+html[data-look] body:has(.ri-room) .ri-stage { height: 100vh !important; border-radius: 0; margin: 0; }
+html[data-look] body:has(.ri-room) .ri-bar-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 7;
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+}
+html[data-look] body:has(.ri-room) .ri-bar-top > * { font-size: 12px; letter-spacing: 0.02em; }
+html[data-look] body:has(.ri-room) .ri-topline { padding-top: 88px; }
+html[data-look] body:has(.ri-room) .ri-bar {
+    position: absolute;
+    top: 100vh;
+    transform: translateY(-100%);
+    left: 0;
+    right: 0;
+    z-index: 7;
+    display: block;
+    margin: 0;
+    padding: 26px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 34%, rgba(0, 0, 0, 0.94) 100%);
+    backdrop-filter: none;
+}
+html[data-look] body:has(.ri-room) .ri-progress-hint {
+    flex-basis: 100%;
+    order: -1;
+    margin: 0 0 6px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--ds-ink-4);
+}
+html[data-look] body:has(.ri-room) .ri-actions { flex-wrap: wrap; }
+html[data-look] body:has(.ri-room) .ri-count {
+    display: flex;
+    gap: 14px;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--ds-ink-4);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+}
+html[data-look] body:has(.ri-room) .ri-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+html[data-look] body:has(.ri-room) .ri-actions .file-button {
+    flex: 1;
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    border-radius: 2px;
+    border: 1px solid var(--ri-hair);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.25));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html[data-look] body:has(.ri-room) .ri-actions .file-button[data-variant='primary'] {
+    border-color: rgba(142, 43, 30, 0.75);
+    color: #f3e8d6;
+}
