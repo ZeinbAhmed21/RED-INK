@@ -2,7 +2,7 @@ import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspect
 import type { Mat4, Vec3 } from './math';
 import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
 import type { Geom, Mesh } from './gl';
-import type { Part, Prop, Room, TexKey } from './room';
+import type { DecalSlot, Footprint, Obstacle, Part, Prop, Room, TexKey } from './room';
 import * as tex from './textures';
 
 export type EngineOpts = {
@@ -1045,18 +1045,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
-        let bestInk: { id: string; t: number } | null = null;
         for (const q of ink.quads()) {
             const t = hitBox(o, d, q.center, q.half);
-            if (t !== null && t > blockT) continue;
-            if (t !== null && (!bestInk || t < bestInk.t)) bestInk = { id: q.id, t };
-            if (tighter(t, q.half)) best = { id: q.id, t: t as number, v: q.half[0] * q.half[1] * q.half[2] };
-        }
-        // A word is painted flat on the wall, and the furniture standing in front of that wall
-        // has a bigger box that can win on size. A tap that lands on the writing is a tap on
-        // the writing: if a word was hit at about the same distance as the winner, it wins.
-        if (bestInk && best && best.id.indexOf('ink-') !== 0 && Math.abs(bestInk.t - best.t) < 0.5) {
-            return { id: bestInk.id, t: bestInk.t };
+            if (t === null || t > blockT) continue;
+            // A word is a sheet of paint on the wall: if the ray lands on it, she tapped it.
+            // Nothing else may win just for standing near it, and nothing in front of it may
+            // lose just for being bigger. Nearest wins, with a hair of tolerance for the
+            // wall the word is painted on.
+            if (!best || t <= best.t + 0.02) best = { id: q.id, t, v: q.half[0] * q.half[1] * q.half[2] };
         }
         return best ? { id: best.id, t: best.t } : null;
     }
