@@ -45,65 +45,130 @@ function blotches(ctx: CanvasRenderingContext2D, w: number, h: number, count: nu
 }
 
 export function plaster(): HTMLCanvasElement {
-    const w = 256;
-    const h = 256;
+    const w = 512;
+    const h = 512;
     const c = canvas(w, h);
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#5a5a5e';
+    ctx.fillStyle = '#6b6560';
     ctx.fillRect(0, 0, w, h);
-    // one very low contrast gradient, so the wall is not flat paper but never noisy
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, 'rgba(255,255,255,0.05)');
-    g.addColorStop(0.55, 'rgba(0,0,0,0.0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.07)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    // a few wide, almost invisible soft patches at a large scale
     const r = rng(21);
-    for (let i = 0; i < 7; i++) {
+    // a trowelled wall: many soft patches at three sizes, so the surface has body
+    for (let i = 0; i < 90; i++) {
         const x = r() * w;
         const y = r() * h;
-        const rad = 70 + r() * 60;
-        const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
-        grad.addColorStop(0, r() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
+        const rad = 26 + r() * 130;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, r() > 0.5 ? 'rgba(255,250,240,0.055)' : 'rgba(0,0,0,0.06)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(x, y, rad, 0, Math.PI * 2);
         ctx.fill();
     }
-    grain(ctx, w, h, 5, 3);
+    // a damp patch that dried out: soft at the edges, a little darker in the middle
+    for (let i = 0; i < 9; i++) {
+        const sx = w * 0.58 + (r() - 0.5) * 90;
+        const sy = h * 0.32 + (r() - 0.5) * 80;
+        const rad = 40 + r() * 90;
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad);
+        g.addColorStop(0, 'rgba(58,42,30,0.10)');
+        g.addColorStop(0.7, 'rgba(52,38,28,0.07)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // hairline cracks: a dark line with a lit lip beside it, so it reads as depth
+    for (let i = 0; i < 3; i++) {
+        let x = r() * w;
+        let y = r() * h;
+        let ang = r() * Math.PI * 2;
+        const pts: [number, number][] = [[x, y]];
+        for (let s2 = 0; s2 < 26; s2++) {
+            ang += (r() - 0.5) * 0.95;
+            x += Math.cos(ang) * (7 + r() * 11);
+            y += Math.sin(ang) * (7 + r() * 11);
+            pts.push([x, y]);
+        }
+        const line = (off: number, style: string, wd: number) => {
+            ctx.strokeStyle = style;
+            ctx.lineWidth = wd;
+            ctx.beginPath();
+            pts.forEach(([px, py], k) => (k ? ctx.lineTo(px + off, py + off) : ctx.moveTo(px + off, py + off)));
+            ctx.stroke();
+        };
+        line(1.1, 'rgba(255,252,244,0.07)', 1.3);
+        line(0, 'rgba(24,20,17,0.26)', 1.0);
+    }
+    // pinholes and grit in the plaster
+    for (let i = 0; i < 240; i++) {
+        ctx.fillStyle = `rgba(20,17,14,${0.04 + r() * 0.15})`;
+        ctx.fillRect(r() * w, r() * h, 1 + r() * 1.7, 1 + r() * 1.7);
+    }
+    grain(ctx, w, h, 6, 3);
     return c;
 }
 
 export function floorBoards(): HTMLCanvasElement {
-    const w = 256;
-    const h = 256;
+    const w = 512;
+    const h = 512;
     const c = canvas(w, h);
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#443a30';
+    ctx.fillStyle = '#3a3026';
     ctx.fillRect(0, 0, w, h);
     const r = rng(9);
-    const rows = 4;
+    const rows = 6;
+    const ph = h / rows;
     for (let i = 0; i < rows; i++) {
-        const y = (i * h) / rows;
-        const tone = 0.78 + r() * 0.35;
-        ctx.fillStyle = `rgb(${Math.round(58 * tone)},${Math.round(46 * tone)},${Math.round(35 * tone)})`;
-        ctx.fillRect(0, y + 1, w, h / rows - 2);
-        for (let g = 0; g < 22; g++) {
-            ctx.strokeStyle = `rgba(20,16,12,${0.08 + r() * 0.16})`;
-            ctx.lineWidth = 0.7 + r();
-            const gy = y + r() * (h / rows);
+        const y = i * ph;
+        const tone = 0.7 + r() * 0.55;
+        ctx.fillStyle = `rgb(${Math.round(74 * tone)},${Math.round(57 * tone)},${Math.round(41 * tone)})`;
+        ctx.fillRect(0, y + 1, w, ph - 2);
+        // the grain: long lines, some dark, some catching the light
+        for (let g = 0; g < 70; g++) {
+            const gy = y + 2 + r() * (ph - 4);
+            ctx.strokeStyle = `rgba(${r() > 0.62 ? '126,98,68' : '22,16,11'},${0.05 + r() * 0.19})`;
+            ctx.lineWidth = 0.6 + r() * 1.5;
             ctx.beginPath();
-            ctx.moveTo(0, gy);
-            ctx.bezierCurveTo(w * 0.3, gy + (r() - 0.5) * 5, w * 0.7, gy + (r() - 0.5) * 5, w, gy);
+            ctx.moveTo(-10, gy);
+            ctx.bezierCurveTo(w * 0.3, gy + (r() - 0.5) * 8, w * 0.7, gy + (r() - 0.5) * 8, w + 10, gy + (r() - 0.5) * 5);
             ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(8,7,6,0.55)';
-        ctx.fillRect(0, y, w, 1.6);
+        // a knot in some boards
+        if (r() > 0.45) {
+            const kx = r() * w;
+            const ky = y + ph * (0.3 + r() * 0.4);
+            for (let k = 5; k > 0; k--) {
+                ctx.strokeStyle = `rgba(26,18,12,${0.08 + k * 0.035})`;
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.ellipse(kx, ky, 4 + k * 4.5, 2 + k * 2.2, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        // the worn patch where feet go
+        const wx = r() * w;
+        const wg = ctx.createRadialGradient(wx, y + ph * 0.5, 4, wx, y + ph * 0.5, 95);
+        wg.addColorStop(0, 'rgba(154,126,94,0.10)');
+        wg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, y, w, ph);
+        // the gap between boards, dark with a lit lip
+        ctx.fillStyle = 'rgba(10,8,6,0.72)';
+        ctx.fillRect(0, y, w, 2.2);
+        ctx.fillStyle = 'rgba(162,132,98,0.12)';
+        ctx.fillRect(0, y + 2.2, w, 1.2);
+        // a nail at each end of the board
+        for (const nx of [w * 0.06, w * 0.94]) {
+            ctx.fillStyle = 'rgba(18,14,11,0.5)';
+            ctx.beginPath();
+            ctx.arc(nx, y + ph * 0.5, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
-    blotches(ctx, w, h, 26, 21, 'rgba(90,80,66,0.12)', 'rgba(0,0,0,0.25)');
-    grain(ctx, w, h, 12, 7);
+    blotches(ctx, w, h, 30, 21, 'rgba(120,96,70,0.05)', 'rgba(0,0,0,0.16)');
+    grain(ctx, w, h, 10, 7);
     return c;
 }
 
@@ -291,5 +356,67 @@ export function inkText(text: string): HTMLCanvasElement {
     // a short horizontal dash after the name
     ctx.fillRect(-w / 2 + 54, 12, 46, 4);
     ctx.restore();
+    return c;
+}
+
+/** A newspaper: columns of type small enough to read as print and not as text. */
+export function news(): HTMLCanvasElement {
+    const w = 256;
+    const h = 256;
+    const c = canvas(w, h);
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#cdc6b4';
+    ctx.fillRect(0, 0, w, h);
+    const r = rng(77);
+    ctx.fillStyle = 'rgba(28,26,24,0.85)';
+    ctx.fillRect(14, 12, 150, 7);
+    ctx.fillRect(14, 23, 96, 3);
+    ctx.fillRect(14, 30, w - 28, 1.4);
+    const cols = 3;
+    const cw = (w - 28 - (cols - 1) * 8) / cols;
+    for (let k = 0; k < cols; k++) {
+        const x = 14 + k * (cw + 8);
+        let y = 38;
+        while (y < h - 16) {
+            const lw = cw * (0.55 + r() * 0.45);
+            ctx.fillStyle = `rgba(30,28,26,${0.3 + r() * 0.22})`;
+            ctx.fillRect(x, y, lw, 1.6);
+            y += 4.2 + (r() > 0.88 ? 4 : 0);
+        }
+    }
+    const g = ctx.createLinearGradient(0, h * 0.5 - 8, 0, h * 0.5 + 8);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.22)');
+    g.addColorStop(1, 'rgba(255,250,235,0.10)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, h * 0.5 - 8, w, 16);
+    grain(ctx, w, h, 9, 5);
+    return c;
+}
+
+/** The shape a barred window throws: bright, with the bars cut out of it. */
+export function lightPatch(): HTMLCanvasElement {
+    const w = 128;
+    const h = 128;
+    const c = canvas(w, h);
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,242,216,0.95)');
+    g.addColorStop(1, 'rgba(255,236,204,0.6)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.86)';
+    for (let i = 0; i < 5; i++) {
+        const x = (i + 0.5) * (w / 5);
+        ctx.fillRect(x - 2.6, 0, 5.2, h);
+    }
+    ctx.fillRect(0, h * 0.42, w, 4);
+    ctx.globalCompositeOperation = 'destination-in';
+    const soft = ctx.createRadialGradient(w / 2, h / 2, w * 0.22, w / 2, h / 2, w * 0.74);
+    soft.addColorStop(0, 'rgba(0,0,0,1)');
+    soft.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = soft;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
     return c;
 }
