@@ -75,10 +75,19 @@ export function writeSave<T>(key: string, value: T): void {
     }
 }
 
+/** What the save is doing, for the one screen that tells her about it. */
+export type SaveHealth = {
+    /** the last write did not land: the game is running from this page alone */
+    failed: boolean;
+    /** another tab wrote the save, and this tab has taken what it wrote */
+    otherTab: boolean;
+};
+
 /** The save, loaded once on mount and written on every change. */
 export function useStoredSave<T extends object>(key: string, initial: T) {
     const [value, setValue] = useState<T>(initial);
     const [ready, setReady] = useState(false);
+    const [health, setHealth] = useState<SaveHealth>({ failed: false, otherTab: false });
     // the value as it stands, so two updates in the same tap build on each other
     // instead of the second one starting again from the state of the last render
     const latest = useRef<T>(initial);
@@ -117,5 +126,30 @@ export function useStoredSave<T extends object>(key: string, initial: T) {
         else waiting.current.push(change);
     };
 
-    return [value, set, ready] as const;
+    // Two tabs write the same key, and the browser keeps the last write. That rule is not
+    // something this game can undo, so it does not pretend to: when the other tab writes, this
+    // one takes what it wrote, and the settings say the game is open twice.
+    useEffect(() => {
+        const onStorage = (e: StorageEvent) => {
+            if (e.key !== key || !e.newValue) return;
+            let parsed: unknown;
+            try {
+                parsed = JSON.parse(e.newValue);
+            } catch (err) {
+                return;
+            }
+            if (!parsed || typeof parsed !== 'object') return;
+            const incoming = { ...initial, ...(parsed as T) } as T;
+            if (JSON.stringify(incoming) === JSON.stringify(latest.current)) return;
+            latest.current = incoming;
+            setValue(incoming);
+            setHealth((h) => (h.otherTab ? h : { ...h, otherTab: true }));
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+        // the key never changes at runtime
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+
+    return [value, set, ready, health] as const;
 }

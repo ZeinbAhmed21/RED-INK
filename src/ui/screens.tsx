@@ -631,7 +631,7 @@ export function Closed() {
 }
 
 export function Settings() {
-    const { save, settings, reset, cases, cleared } = useGame();
+    const { save, settings, reset, cases, cleared, saveHealth } = useGame();
     const closedOf = doneFn(cases, cleared);
     // the cases she may start again: the ones whose door is open to her
     const restartable = CASES.filter((c) => c.open && reachable(c.n, closedOf));
@@ -675,6 +675,12 @@ export function Settings() {
                             ? 'اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
                             : 'المتصفح ده مش بيسمح للعبة تحفظ على الجهاز. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول. الحفظ على الجهاز نفسه جاي في نسخة التليفون.'}
                     </p>
+                    {saveHealth.otherTab ? (
+                        <p className="ri-hint">
+                            اللعبة مفتوحة في تاب تاني في نفس المتصفح. المتصفح بيحفظ آخر حاجة اتكتبت، فالأحسن تقفلي التاب
+                            التاني وتكملي من هنا.
+                        </p>
+                    ) : null}
                     <div className="ri-actions">
                         {restartable.map((c) => (
                             <button

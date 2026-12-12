@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo } from '../vendor/react';
 import { useStoredSave } from '../save';
+import type { SaveHealth } from '../save';
 import { useCaseNumber } from './case';
 
 export type TextSize = 'sm' | 'md' | 'lg';
@@ -112,12 +113,14 @@ type Ctx = {
     cleared: number[];
     seenSpot: (id: string) => void;
     askedFor: (id: string) => string[];
+    /** whether the save is landing, and whether a second tab is writing it too */
+    saveHealth: SaveHealth;
 };
 
 const GameCtx = createContext<Ctx | null>(null);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-    const [stored, setStored, ready] = useStoredSave<Save>('redink.save.v1', EMPTY);
+    const [stored, setStored, ready, saveHealth] = useStoredSave<Save>('redink.save.v1', EMPTY);
     const n = useCaseNumber();
     const all = useMemo(() => migrate(stored), [stored]);
     const current = all.cases[n] || EMPTY_CASE;
@@ -169,8 +172,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
                 patch((prev) => (prev.seen.indexOf(id) >= 0 ? {} : { seen: prev.seen.concat([id]) }));
             },
             askedFor: (id: string) => save.asked[id] || [],
+            saveHealth,
         }),
-        [save, all, ready, n],
+        [save, all, ready, n, saveHealth],
     );
 
     return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;
