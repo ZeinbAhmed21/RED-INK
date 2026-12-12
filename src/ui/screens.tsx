@@ -633,8 +633,14 @@ export function Closed() {
 export function Settings() {
     const { save, settings, reset, cases, cleared, saveHealth } = useGame();
     const closedOf = doneFn(cases, cleared);
-    // the cases she may start again: the ones whose door is open to her
-    const restartable = CASES.filter((c) => c.open && reachable(c.n, closedOf));
+    // the cases she may start again: the ones whose door is open to her, and that have
+    // something in them to clear
+    const restartable = CASES.filter((c) => {
+        const cs = cases[c.n];
+        return c.open && reachable(c.n, closedOf) && Boolean(cs && (cs.visits > 0 || cs.seen.length > 0 || cs.closed));
+    });
+    // a restart wipes the case, so it asks first
+    const [askN, setAskN] = useState<number | null>(null);
     // asked once, of this browser: `ready` only says the save has been read, not that
     // the browser will keep one
     const [canSave] = useState(() => storageAvailable());
@@ -687,21 +693,44 @@ export function Settings() {
                             التاني وتكملي من هنا.
                         </p>
                     ) : null}
+                    {restartable.length > 0 ? <p className="ri-hint">البداية من الأول بتمسح اللي في القضية.</p> : null}
                     <div className="ri-actions">
-                        {restartable.map((c) => (
-                            <button
-                                key={c.n}
-                                type="button"
-                                className="file-button"
-                                data-variant="secondary"
-                                onClick={() => {
-                                    reset(c.n);
-                                    play('click');
-                                }}
-                            >
-                                ابدأي القضية {c.n} من الأول
-                            </button>
-                        ))}
+                        {restartable.map((c) =>
+                            askN === c.n ? (
+                                <span key={c.n}>
+                                    <button
+                                        type="button"
+                                        className="file-button"
+                                        data-variant="primary"
+                                        onClick={() => {
+                                            reset(c.n);
+                                            setAskN(null);
+                                            play('click');
+                                        }}
+                                    >
+                                        أيوه، ابدأي {c.n} من الأول
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="file-button"
+                                        data-variant="secondary"
+                                        onClick={() => setAskN(null)}
+                                    >
+                                        لا، سيبها
+                                    </button>
+                                </span>
+                            ) : (
+                                <button
+                                    key={c.n}
+                                    type="button"
+                                    className="file-button"
+                                    data-variant="secondary"
+                                    onClick={() => setAskN(c.n)}
+                                >
+                                    ابدأي القضية {c.n} من الأول
+                                </button>
+                            ),
+                        )}
                     </div>
                 </Group>
                 <Group label="الجهاز" heading>
