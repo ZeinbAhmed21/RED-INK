@@ -19,6 +19,7 @@ own deduction and its own ending. Cases seven and eight are planned and not buil
     src/audio/index.ts
     src/cases/README.md
     src/cases/index.ts
+    src/cases/inkCheck.ts
     src/cases/types.ts
     src/cases/whispers.ts
     src/cases/case-01/brief.tsx
@@ -89,7 +90,7 @@ own deduction and its own ending. Cases seven and eight are planned and not buil
   file by file, and how to add one. `types.ts` says what a case has to provide,
   `index.ts` is the registry and the order the cases open in, `whispers.ts` decides which of
   a case's whisper lines is due, and each case is a folder of its own.
-- `src/cases/case-01/` is the first case, and the other four have the same shape:
+- `src/cases/case-01/` is the first case, and the other five have the same shape:
   `room.ts` builds its room, `data.ts` holds its hotspots, witnesses, people, evidence
   and the red lines, `journal.ts` holds its timeline, questions, suspects and the notes
   the journal unlocks, `brief.tsx` is what she is told before she walks in, `ending.tsx`

@@ -20,7 +20,7 @@ The same six, in every case, each with one job.
 `index.ts` is the only file that touches the others, and it is the only file the registry
 imports. Nothing in a case imports another case.
 
-## The three shared files beside the folders
+## The four shared files beside the folders
 
 - `types.ts` is the contract: what a `Case`, a `Spot`, a `Witness`, a `Question` and a
   journal line have to look like. Read it before writing a case. It may not name any case.
@@ -28,6 +28,10 @@ imports. Nothing in a case imports another case.
   it is open), `CHAIN` (the order the doors open in) and `BUILT` (which cases exist).
 - `whispers.ts` is the one rule every case shares: how many pieces she has found decides
   which whisper line is due. The lines are the case's; the rule is not.
+- `inkCheck.ts` measures the red ink of every case: whether the room offers a slot for the
+  name and for each word, and whether each slot's face lands on the room or inside a wall.
+  It runs with `?ink=1` on the page, or in node, and it is the first thing to run after
+  changing a room's `decals`.
 
 ## What each case does differently
 
@@ -70,4 +74,4 @@ A case's extra spots are tappable and have their own note, and they are not coun
   appears, and two boxes that overlap are separated in space, never by who wins a tap.
 - **The journal is unlocked by the room, not by the clock.** A line waits on a spot she has
   looked at or an answer she has heard (`needs`), and a timeline entry that is only true
-  later carries the proof that corrects it (`fixed`, `fixedNeeds`).
+  later carries the proof that corrects it (`corrected`, `correctedNeeds`).
