@@ -258,5 +258,10 @@ export function buildRoom(): Room {
         lamp: { pos: [-0.3, 2.0, 0.4], dir: [0, -1, 0] },
         // a small warm light on the desk itself, so the man is lit from the front
         fill: { pos: [-0.5, 1.3, 0.95], color: [0.95, 0.66, 0.42], range: 2.8 },
+        // and one warmer light on the neighbour, from the front and a little above him, so his
+        // face has a lit side and a dark side instead of the flat blue of the room
+        key: { pos: [0.86, 1.9, 0.62], dir: [0.55, -0.45, -0.95], color: [2.7, 1.95, 1.15], range: 3.4, cone: 0.42 },
+        // the flat light of the room comes down, and the corners keep their dark
+        amb: 0.72,
     };
 }

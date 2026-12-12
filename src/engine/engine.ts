@@ -415,6 +415,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         winDir: gl.getUniformLocation(lit, 'uWinDir'),
         winColor: gl.getUniformLocation(lit, 'uWinColor'),
         amb: gl.getUniformLocation(lit, 'uAmb'),
+        keyPos: gl.getUniformLocation(lit, 'uKeyPos'),
+        keyColor: gl.getUniformLocation(lit, 'uKeyColor'),
+        keyRange: gl.getUniformLocation(lit, 'uKeyRange'),
+        keyDir: gl.getUniformLocation(lit, 'uKeyDir'),
+        keyCone: gl.getUniformLocation(lit, 'uKeyCone'),
         fog: gl.getUniformLocation(lit, 'uFog'),
         shine: gl.getUniformLocation(lit, 'uShine'),
         clip: gl.getUniformLocation(lit, 'uClip'),
@@ -608,7 +613,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform1f(L.spillRange, spill ? spill.range : 1);
         gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
         gl.uniform3f(L.winColor, 0.7 * winK, 0.82 * winK, 1.05 * winK);
-        gl.uniform3f(L.amb, 0.82 * ambK, 0.84 * ambK, 0.9 * ambK);
+        const key = room.key;
+        gl.uniform3fv(L.keyPos, key ? key.pos : [0, -50, 0]);
+        gl.uniform3fv(L.keyColor, key ? mulS(key.color, lampK) : [0, 0, 0]);
+        gl.uniform1f(L.keyRange, key ? key.range : 1);
+        gl.uniform3fv(L.keyDir, key ? norm(key.dir) : [0, -1, 0]);
+        gl.uniform1f(L.keyCone, key && key.cone !== undefined ? key.cone : 0);
+        const ambR = 0.82 * ambK * (room.amb ?? 1);
+        gl.uniform3f(L.amb, ambR, ambR * 1.02, ambR * 1.1);
         gl.uniform3f(L.fog, 0.07, 0.075, 0.085);
 
         const drawPart = (part: Part, mesh: Mesh | null, model: Mat4) => {

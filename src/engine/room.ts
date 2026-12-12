@@ -66,6 +66,10 @@ export type Room = {
     mirror: { geom: Geom; plane: Vec3; normal: Vec3; glass?: [number, number] };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
+    /** a warm light aimed at a person, for the room a witness stands in */
+    key?: { pos: Vec3; dir: Vec3; color: Vec3; range: number; cone?: number };
+    /** how much of the room's flat ambient to keep: 1 is the whole of it */
+    amb?: number;
     /** a second light that is dark until the place changes: the safelight in the darkroom */
     safelight?: { pos: Vec3; color: Vec3; range: number };
     /** the same light seen from the other side of the door: it sits in the opening and lies on
