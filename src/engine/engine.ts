@@ -634,6 +634,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
+        // the reflection pass turns back-face culling on and the main pass inherits it, so a
+        // word painted on a wall could vanish depending on which side of it she stood. A
+        // word is a flat sheet of paint: it is drawn from both sides.
+        const culled = gl.isEnabled(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);
         for (const q of inkQuads) {
             const t = ink.texture(q.text);
             gl.uniformMatrix4fv(F.model, false, q.model);
@@ -643,6 +648,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         }
         gl.depthMask(true);
         gl.disable(gl.BLEND);
+        if (culled) gl.enable(gl.CULL_FACE);
     }
 
 
