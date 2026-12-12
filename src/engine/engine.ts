@@ -6,6 +6,51 @@ import type { Geom, Mesh } from './gl';
 import type { DecalSlot, Footprint, Obstacle, Part, Prop, Room, TexKey } from './room';
 import * as tex from './textures';
 
+/**
+ * A character's picture is a set of patches with empty space between them, and a seam that runs
+ * along the edge of a patch samples whatever happens to be beside it: the empty space, or the
+ * cloth painted next door. Fill the empty space with the nearest patch's colour, a few texels
+ * deep, so a seam can only ever find more of its own cloth.
+ */
+function padIslands(img: HTMLImageElement, passes: number): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+    ctx.drawImage(img, 0, 0);
+    const w = canvas.width;
+    const h = canvas.height;
+    const data = ctx.getImageData(0, 0, w, h);
+    const p = data.data;
+    // what counts as painted: anything that is not the flat black the space between patches is
+    let painted = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) painted[i] = p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] > 6 ? 1 : 0;
+    for (let pass = 0; pass < passes; pass++) {
+        const next = painted.slice();
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                if (painted[i]) continue;
+                let r = 0, g = 0, b = 0, n = 0;
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                    const j = yy * w + xx;
+                    if (!painted[j]) continue;
+                    r += p[j * 4]; g += p[j * 4 + 1]; b += p[j * 4 + 2]; n++;
+                }
+                if (!n) continue;
+                p[i * 4] = r / n; p[i * 4 + 1] = g / n; p[i * 4 + 2] = b / n; p[i * 4 + 3] = 255;
+                next[i] = 1;
+            }
+        }
+        painted = next;
+    }
+    ctx.putImageData(data, 0, 0);
+    return canvas;
+}
+
 export type EngineOpts = {
     onPick: (id: string) => void;
     /** the hot that stands for the glass in this room: a word may not steal a tap from it */
@@ -476,9 +521,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             const t = gl.createTexture();
             if (!t) return;
             gl.bindTexture(gl.TEXTURE_2D, t);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-            gl.generateMipmap(gl.TEXTURE_2D);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, padIslands(img, 4));
+            // no mipmaps: a mip level is an average of the whole picture, and the cloth painted
+            // beside a seam would be averaged into it, drawing a bright line down the trousers
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
