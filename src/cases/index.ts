@@ -17,13 +17,13 @@ export const CASES: CaseMeta[] = [
     { n: 4, title: 'الدش اللي اشتغل في ساعة مفيش مياه', open: true },
     { n: 5, title: 'الاعتراف اللي كان كدب', open: true },
     { n: 6, title: 'الجنازة اللي اتعملت مرتين', open: true },
-    { n: 7, title: 'الكرسي الناقص', open: false },
-    { n: 8, title: 'الشاهدة العمياء', open: false },
+    { n: 7, title: 'الكرسي الناقص', open: true },
+    { n: 8, title: 'الشاهدة العمياء', open: true },
 ];
 
 /** The order the doors open in. A case is reachable only once every case before it is closed.
- *  Cases 7 and 8 are not in the chain yet: their place is still hers to decide. */
-export const CHAIN = [1, 2, 3, 4, 5, 6];
+ *  All eight are in it now: the last door is the one the whole story has been walking towards. */
+export const CHAIN = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** Whether a case can be walked into, given which cases are closed. */
 export function reachable(n: number, closed: (m: number) => boolean): boolean {

@@ -1170,7 +1170,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // wins and nothing is substituted. If it is not, the nearest middle inside the radius wins:
         // the hook is what she aimed at, and the roll in front of it is scenery.
         const radius = THUMB_PX();
-        const near = thumbPick(cx, cy, radius);
+        // A word on the wall is a small, exact target: once the ray has hit the writing, the
+        // thumb's reach must not hand the tap to the thing it is painted on.
+        const onWriting = Boolean(best && best.id.indexOf('ink-') === 0);
+        const near = onWriting ? null : thumbPick(cx, cy, radius);
         if (near && (!best || near.id !== best.id)) {
             const bestPx = best ? projPx(cx, cy, best.id) : Infinity;
             if (!best || bestPx > radius) best = { id: near.id, t: near.t };
