@@ -295,14 +295,6 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
     { id: 'paper', text: 'الورقة اللي فيها كلام الوداع، وحبرها لسه فيه ريحة', rebut: 'الورقة اتكتبت قريب، بس ده ميقولش مين كتبها.' },
 ];
 
-export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = [
-    { x: 0.45, y: 1.52, text: 'كرسي', rot: 0 },
-    { x: -1.2, y: 0.62, text: 'تحت', rot: 0 },
-    { x: 0.42, y: 0.6, text: 'فوق', rot: 0 },
-    { x: -1.6, y: 0.64, text: 'أثر', rot: 0 },
-    { x: 1.42, y: 0.6, text: 'تاني', rot: 0 },
-    { x: -0.55, y: 0.58, text: 'آخر', rot: 0 },
-];
 
 /** What has to be seen before an accusation may start: the chair that does not belong, the
  *  holes that say which chair does, and the two voices the neighbour heard. */

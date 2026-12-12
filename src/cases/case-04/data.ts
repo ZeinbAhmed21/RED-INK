@@ -318,19 +318,11 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
     },
 ];
 
-export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = [
-    { x: 336, y: 66, text: 'مفيش مية', rot: -4 },
-    { x: 688, y: 144, text: 'على تمانية وعشرة', rot: 3 },
-    { x: 1214, y: 208, text: 'الصوت كان هنا', rot: -2 },
-    { x: 1436, y: 118, text: 'سمعتيه', rot: -3 },
-    { x: 118, y: 210, text: 'البيت ساكت', rot: 2 },
-    { x: 906, y: 72, text: 'الدش مكانش بيدش', rot: -3 },
-];
+/** The words the red ink spells, one per mistake. */
+export const WORDS: string[] = ['مفيش مية', 'على تمانية وعشرة', 'الصوت كان هنا', 'سمعتيه', 'البيت ساكت', 'الدش مكانش بيدش'];
 
 export const VICTIM = 'سعاد حلمي';
 
-/** What the red ink spells, one word per mistake. */
-export const WORDS: string[] = RED_LINES.map((l) => l.text);
 
 /** What has to have been heard before an accusation may start: every question, from every
  *  witness. The ending rests on facts all three of them hold, so all three are in the book

@@ -379,12 +379,6 @@ export const EVIDENCE = [
     },
 ];
 
-export const RED_LINES = [
-    { x: 120, y: 420, text: 'مرتين', rot: -4 },
-    { x: 520, y: 300, text: 'اسم', rot: 3 },
-    { x: 860, y: 470, text: 'تحت', rot: -2 },
-    { x: 1180, y: 350, text: 'غريب', rot: 2 },
-];
 
 /** What she has to have heard before an accusation is allowed to start: the caretaker's account
  *  of the office's own pen, the sister's account of who is in the grave, and the book itself. */

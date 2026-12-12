@@ -311,20 +311,12 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
     },
 ];
 
-export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = [
-    { x: 352, y: 62, text: 'لسه', rot: -4 },
-    { x: 700, y: 148, text: 'مش كده', rot: 3 },
-    { x: 1268, y: 214, text: 'الوقت', rot: -2 },
-    { x: 1466, y: 120, text: 'بصي كويس', rot: -3 },
-    { x: 120, y: 214, text: 'مش هو', rot: 2 },
-    { x: 918, y: 76, text: 'الحبر مش بينشف', rot: -3 },
-];
+/** The words the red ink spells, one per mistake. */
+export const WORDS: string[] = ['لسه', 'مش كده', 'الوقت', 'بصي كويس', 'مش هو', 'الحبر مش بينشف'];
 
 /** The dead man's name. The shell prints it; it is this case's fact, not the engine's. */
 export const VICTIM = 'فتحي عبد العال';
 
-/** What the red ink spells, one word per mistake. */
-export const WORDS: string[] = RED_LINES.map((l) => l.text);
 
 /** What has to have been heard before an accusation may start: every question, from every
  *  witness. The ending rests on facts all three of them hold, so all three are in the book

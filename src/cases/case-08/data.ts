@@ -302,14 +302,6 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
     { id: 'latch', text: 'الترباس اللي اتفتح من جوه', rebut: 'الترباس بيقول إن حد كان جوه، مش مين.' },
 ];
 
-export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = [
-    { x: 0.45, y: 1.52, text: 'صوت', rot: 0 },
-    { x: -1.2, y: 0.62, text: 'خطوتين', rot: 0 },
-    { x: 0.42, y: 0.6, text: 'ورا', rot: 0 },
-    { x: -1.6, y: 0.64, text: 'سكت', rot: 0 },
-    { x: 1.42, y: 0.6, text: 'تاني', rot: 0 },
-    { x: -0.55, y: 0.58, text: 'آخر', rot: 0 },
-];
 
 /** What has to have been heard before an accusation may start: the two things only the flat
  *  can say, and the one thing only she can. */

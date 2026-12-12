@@ -67,7 +67,6 @@ export type CaseData = {
     witnesses: Witness[];
     people: { id: string; text: string; rebut: string; right?: boolean }[];
     evidence: { id: string; text: string; rebut: string; right?: boolean }[];
-    redLines: { x: number; y: number; text: string; rot: number }[];
     /** What a thing sounds like, for a case whose room is read by ear rather than by eye. A
      *  case that leaves this out is a case that is looked at, and its room says nothing when
      *  she listens. */
