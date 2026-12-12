@@ -53,6 +53,52 @@ function planeGeom(w: number, h: number): Geom {
  *  texture each word is painted into. It knows the slots a room offers and nothing else. */
 /** The glass's own little room: the texture the reflection is drawn into, the frame
  *  buffer it hangs off, and the depth it needs. The engine sizes it; no case does. */
+/** The soft dark under the furniture: one flat plane per contact patch the room declares,
+ *  drawn with the flat program. It knows the patches and the program, nothing else. */
+function createContactShadows(
+    gl: WebGL2RenderingContext,
+    flat: WebGLProgram,
+    F: Record<string, WebGLUniformLocation | null>,
+    mesh: Mesh | null,
+    shadowTex: WebGLTexture | undefined,
+    contacts: { pos: Vec3; w: number; d: number }[],
+    useTex: (t: WebGLTexture | undefined) => void,
+) {
+function draw(p: Mat4, v: Mat4, camPos: Vec3) {
+    if (!mesh) return;
+    gl.useProgram(flat);
+    gl.uniformMatrix4fv(F.proj, false, p);
+    gl.uniformMatrix4fv(F.view, false, v);
+    gl.uniform3fv(F.cam, camPos);
+    gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
+    gl.uniform3f(F.tint, 0, 0, 0);
+    gl.uniform1f(F.alpha, 0.55);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    useTex(shadowTex);
+    for (const c of contacts) {
+        // a unit plane laid flat, scaled to the footprint under each piece of furniture
+        const mm = new Float32Array(16);
+        mm[0] = c.w;
+        mm[5] = 1;
+        mm[10] = c.d;
+        mm[12] = c.pos[0];
+        mm[13] = 0.014;
+        mm[14] = c.pos[2];
+        mm[15] = 1;
+        gl.uniformMatrix4fv(F.model, false, mm);
+        gl.bindVertexArray(mesh.vao);
+        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+}
+
+
+    return { draw };
+}
+
 function createMirrorTarget(gl: WebGL2RenderingContext) {
     const size = 256;
     const tex = gl.createTexture();
@@ -462,6 +508,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // and the furniture, and the search over it lives in createNav above
     const RADIUS = 0.3;
     const nav = createNav(room.walk, RADIUS);
+    const contacts = createContactShadows(gl, flat, F, shadowMesh, texCache.get('shadow'), room.contacts, bindTex);
     const TURN_SPEED = 2.6;
 
     // ---- sizing ----
@@ -587,36 +634,6 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.disable(gl.BLEND);
     }
 
-    function drawContacts(p: Mat4, v: Mat4, camPos: Vec3) {
-        if (!shadowMesh) return;
-        gl.useProgram(flat);
-        gl.uniformMatrix4fv(F.proj, false, p);
-        gl.uniformMatrix4fv(F.view, false, v);
-        gl.uniform3fv(F.cam, camPos);
-        gl.uniform3fv(F.fog, [0.09, 0.095, 0.11]);
-        gl.uniform3f(F.tint, 0, 0, 0);
-        gl.uniform1f(F.alpha, 0.55);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
-        bindTex(texCache.get('shadow'));
-        for (const c of room.contacts) {
-            // a unit plane laid flat, scaled to the footprint under each piece of furniture
-            const mm = new Float32Array(16);
-            mm[0] = c.w;
-            mm[5] = 1;
-            mm[10] = c.d;
-            mm[12] = c.pos[0];
-            mm[13] = 0.014;
-            mm[14] = c.pos[2];
-            mm[15] = 1;
-            gl.uniformMatrix4fv(F.model, false, mm);
-            gl.bindVertexArray(shadowMesh.vao);
-            gl.drawElements(gl.TRIANGLES, shadowMesh.count, gl.UNSIGNED_SHORT, 0);
-        }
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-    }
 
     function drawMirror(p: Mat4, v: Mat4, camPos: Vec3, reflMat: Mat4) {
         if (!mirrorMesh) return;
@@ -698,7 +715,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         drawLitScene(projMain, view, camPos, NO_CLIP, false);
         drawMirror(projMain, view, camPos, reflMat);
-        drawContacts(projMain, view, camPos);
+        contacts.draw(projMain, view, camPos);
         drawInk(projMain, view, camPos);
         gl.bindVertexArray(null);
     }
