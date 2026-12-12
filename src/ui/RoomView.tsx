@@ -46,6 +46,9 @@ export function RoomView(props: Props) {
     const firstWalk = useRef(props.entered !== true);
 
     const sheet = useRoomSheet(allSpots, props.ink);
+    // the glass is the hot the case names, and 'mirror' only as the default: a room whose
+    // glass is called something else used to be a room where the glass did not open
+    const glassId = c.mirrorSpot || 'mirror';
     // How many times she has opened each spot this visit. A note can have a second reading:
     // the case may tie it to a witness who has spoken, and case 6 ties it to a second look.
     const looks = useRef<Record<string, number>>({});
@@ -69,7 +72,7 @@ export function RoomView(props: Props) {
         onPick: (id: string) => {
             scroll.remember();
             // the glass is a way of standing, not a note: the room turns round
-            if (id === 'mirror') {
+            if (id === glassId) {
                 engineRef.current?.setMirrorView(true);
                 sheet.atGlass();
                 play('keyWall');

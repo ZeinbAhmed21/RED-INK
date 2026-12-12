@@ -88,6 +88,8 @@ export type Case = {
     placeName: string;
     /** the room's own sound under the street: 'studio' is a sealed room with no window */
     tone?: string;
+    /** the hot that stands for the glass in this room, when the room does not call it 'mirror' */
+    mirrorSpot?: string;
     roomWord: string;
     enterLabel: string;
     returnLabel: string;
