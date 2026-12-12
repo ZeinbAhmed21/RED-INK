@@ -1,7 +1,7 @@
 import { modelTextures } from './modelTextures';
 import { add, clamp, cross, dot, forward, len, lookAt, mul, mulS, norm, perspective, reflectPoint, sub, trs } from './math';
 import type { Mat4, Vec3 } from './math';
-import { compile, emptyGeom, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
+import { compile, emptyGeom, FS_DEPTH, FS_FLAT, FS_LIT, FS_MIRROR, upload, VS_DEPTH, VS_FLAT, VS_LIT, VS_MIRROR, addQuad } from './gl';
 import type { Geom, Mesh } from './gl';
 import type { DecalSlot, Footprint, Obstacle, Part, Prop, Room, TexKey } from './room';
 import * as tex from './textures';
@@ -84,6 +84,17 @@ const FOV_MIRROR = 94 * (Math.PI / 180);
 
 /** A phone is taller than it is wide. On a tall screen the vertical field of view opens up so
  *  the room keeps its width, instead of the sides being cropped away by the shape of the glass. */
+/** A box of space seen from far away, for a light that does not stand anywhere in particular. */
+function ortho(half: number, near: number, far: number): Mat4 {
+    const m = new Float32Array(16);
+    m[0] = 1 / half;
+    m[5] = 1 / half;
+    m[10] = -2 / (far - near);
+    m[14] = -(far + near) / (far - near);
+    m[15] = 1;
+    return m;
+}
+
 const fovFor = (aspect: number) => {
     const across = 0.95; // radians of the room's width we want on the screen
     if (aspect >= 0.95) return FOV;
@@ -444,7 +455,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     const lit = compile(gl, VS_LIT, FS_LIT);
     const flat = compile(gl, VS_FLAT, FS_FLAT);
     const mirrorProg = compile(gl, VS_MIRROR, FS_MIRROR);
-    if (!lit || !flat || !mirrorProg) return null;
+    const depthProg = compile(gl, VS_DEPTH, FS_DEPTH);
+    if (!lit || !flat || !mirrorProg || !depthProg) return null;
 
     const L = {
         proj: gl.getUniformLocation(lit, 'uProj'),
@@ -477,6 +489,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         fog: gl.getUniformLocation(lit, 'uFog'),
         shine: gl.getUniformLocation(lit, 'uShine'),
         clip: gl.getUniformLocation(lit, 'uClip'),
+        shadowA: gl.getUniformLocation(lit, 'uShadowA'),
+        shadowB: gl.getUniformLocation(lit, 'uShadowB'),
+        lightA: gl.getUniformLocation(lit, 'uLightA'),
+        lightB: gl.getUniformLocation(lit, 'uLightB'),
+        shadowOn: gl.getUniformLocation(lit, 'uShadowOn'),
     };
     const F = {
         proj: gl.getUniformLocation(flat, 'uProj'),
@@ -553,6 +570,107 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     const staticMeshes = room.parts.map((p) => ({ part: p, mesh: upload(gl, p.geom) }));
     const propMeshes = room.props.map((p) => ({ prop: p, mesh: upload(gl, p.part.geom) }));
     const mirrorMesh = upload(gl, room.mirror.geom);
+
+    // ---- the room's own shadow ----
+    // One depth picture taken from the window and one from the light that stands on the person
+    // she is talking to. Both are drawn before the room, and the room asks them what is in the
+    // way. It costs nothing in the download: the pictures are made on the phone, every frame.
+    const SHADOW_SIZE = 1024;
+    const makeShadow = () => {
+        const tex = gl.createTexture();
+        const fbo = gl.createFramebuffer();
+        if (!tex || !fbo) return null;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        // a depth picture is read with the nearest texel: filtering it is not allowed unless it
+        // is being compared, and a picture that cannot be read would shadow the whole room
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.NONE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+        gl.drawBuffers([gl.NONE]);
+        gl.readBuffer(gl.NONE);
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) console.warn('shadow framebuffer incomplete', status);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { tex, fbo };
+    };
+    const shadowA = makeShadow();
+    const shadowB = makeShadow();
+
+    let bx0 = 1e9, by0 = 1e9, bz0 = 1e9, bx1 = -1e9, by1 = -1e9, bz1 = -1e9;
+    for (const part of room.parts) {
+        const g = part.geom;
+        for (let i = 0; i < g.pos.length; i += 3) {
+            bx0 = Math.min(bx0, g.pos[i]); bx1 = Math.max(bx1, g.pos[i]);
+            by0 = Math.min(by0, g.pos[i + 1]); by1 = Math.max(by1, g.pos[i + 1]);
+            bz0 = Math.min(bz0, g.pos[i + 2]); bz1 = Math.max(bz1, g.pos[i + 2]);
+        }
+    }
+    const mid: Vec3 = [(bx0 + bx1) / 2, (by0 + by1) / 2, (bz0 + bz1) / 2];
+    const reach = Math.max(bx1 - bx0, by1 - by0, bz1 - bz0) * 0.85 + 0.4;
+
+    const winDir = norm([-0.85, -0.55, 0.14]);
+    const winEye = sub(mid, mulS(winDir, reach * 3));
+    const lightA = mul(ortho(reach, 0.1, reach * 7), lookAt(winEye, mid, [0, 1, 0]));
+
+    const key = room.key;
+    const keyCone = key ? clamp(key.cone === undefined ? 0.4 : key.cone, 0.05, 0.94) : 0.4;
+    const keyDir = key ? norm(key.dir) : norm([0, -1, 0]);
+    const lightB = key
+        ? mul(
+              perspective(Math.min(2 * Math.acos(keyCone) + 0.12, 2.6), 1, 0.08, key.range + 0.6),
+              lookAt(key.pos, add(key.pos, keyDir), [0, 1, 0]),
+          )
+        : ortho(reach, 0.1, reach * 7);
+
+    const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    const D = {
+        proj: gl.getUniformLocation(depthProg, 'uProj'),
+        view: gl.getUniformLocation(depthProg, 'uView'),
+        model: gl.getUniformLocation(depthProg, 'uModel'),
+    };
+
+    /** Draw the room, and everyone in it, into the two depth pictures. */
+    function renderShadows() {
+        if (!shadowA || !shadowB) return;
+        gl.useProgram(depthProg);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.CULL_FACE);
+        // a face turned away from the lamp still stops the light, and the room only ever sees
+        // its lit side: drawing the far faces keeps a shadow from lifting off the floor
+        gl.cullFace(gl.FRONT);
+        for (const [target, vp] of [
+            [shadowA, lightA],
+            [shadowB, lightB],
+        ] as const) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+            gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.uniformMatrix4fv(D.view, false, IDENT);
+            gl.uniformMatrix4fv(D.proj, false, vp);
+            for (const s of staticMeshes) {
+                if (!s.mesh || s.part.noShadow) continue;
+                gl.uniformMatrix4fv(D.model, false, IDENT);
+                gl.bindVertexArray(s.mesh.vao);
+                gl.drawElements(gl.TRIANGLES, s.mesh.count, s.mesh.itype, 0);
+            }
+            for (const p of propMeshes) {
+                if (!p.mesh || p.prop.part.emissive) continue;
+                gl.uniformMatrix4fv(D.model, false, propModel(p.prop));
+                gl.bindVertexArray(p.mesh.vao);
+                gl.drawElements(gl.TRIANGLES, p.mesh.count, p.mesh.itype, 0);
+            }
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.cullFace(gl.BACK);
+    }
+
     const shadowMesh = upload(gl, planeGeom(1, 1));
 
     // ---- mirror target ----
@@ -685,7 +803,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniform3fv(L.spillPos, spill ? spill.pos : [0, -50, 0]);
         gl.uniform3fv(L.spillColor, spillOn && spill ? spill.color : [0, 0, 0]);
         gl.uniform1f(L.spillRange, spill ? spill.range : 1);
-        gl.uniform3fv(L.winDir, norm([-1, -0.12, 0.05]));
+        gl.uniform3fv(L.winDir, winDir);
         const winMul = (room.win ?? 1) * winK;
         gl.uniform3f(L.winColor, 0.7 * winMul, 0.82 * winMul, 1.05 * winMul);
         const key = room.key;
@@ -697,6 +815,19 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         const ambR = 0.82 * ambK * (room.amb ?? 1);
         gl.uniform3f(L.amb, ambR, ambR * 1.02, ambR * 1.1);
         gl.uniform3f(L.fog, 0.07, 0.075, 0.085);
+
+        gl.uniformMatrix4fv(L.lightA, false, lightA);
+        gl.uniformMatrix4fv(L.lightB, false, lightB);
+        gl.uniform1f(L.shadowOn, shadowA && shadowB ? 1 : 0);
+        if (shadowA && shadowB) {
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, shadowA.tex);
+            gl.uniform1i(L.shadowA, 2);
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, shadowB.tex);
+            gl.uniform1i(L.shadowB, 3);
+            gl.activeTexture(gl.TEXTURE0);
+        }
 
         const drawPart = (part: Part, mesh: Mesh | null, model: Mat4) => {
             if (!mesh) return;
@@ -822,6 +953,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // Every frame starts from the resting state, so one bad frame cannot stick.
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, canvas.width, canvas.height);
+        renderShadows();
 
         // reflection pass
         const mp = room.mirror.plane;
@@ -855,6 +987,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.clearColor(0.07, 0.075, 0.085, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         drawLitScene(projMain, view, camPos, NO_CLIP, false);
+        // the light that is drawn rather than computed, laid over the room once it is painted
+        drawLightPatches(projMain, view, camPos);
         drawMirror(projMain, view, camPos, reflMat);
         contacts.draw(projMain, view, camPos);
         drawInk(projMain, view, camPos);

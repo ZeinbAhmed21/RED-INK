@@ -25,6 +25,9 @@ export type Part = {
     /** light that is drawn rather than computed: it adds itself to the room instead of being
      *  lit by it, the way a window's shape lies across a floor */
     emissive?: boolean;
+    /** the surface the light comes through rather than something that stands in its way: the
+     *  street panel in a window opening is drawn, but it does not stop the window's own light */
+    noShadow?: boolean;
 };
 
 export type Hot = {

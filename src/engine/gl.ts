@@ -491,6 +491,13 @@ uniform vec3 uLampColor;
 uniform float uLampRange;
 uniform vec3 uWinDir;
 uniform vec3 uWinColor;
+// the room's own shadow: a depth picture of the place, taken from the window and from the
+// light that stands on the person she is talking to. Everything below reads it.
+uniform highp sampler2D uShadowA;
+uniform highp sampler2D uShadowB;
+uniform mat4 uLightA;
+uniform mat4 uLightB;
+uniform float uShadowOn;
 // the warm light a room puts on the person she is talking to
 uniform vec3 uKeyPos;
 uniform vec3 uKeyColor;
@@ -504,6 +511,24 @@ uniform float uShine;
 // mirror hangs on cannot stand between the reflected eye and the room
 uniform vec4 uClip;
 out vec4 frag;
+
+// How much of the light from one lamp reaches this point: nine taps of the depth picture,
+// each asking whether the depth in the picture is nearer than this point is to the lamp.
+float litBy(highp sampler2D map, mat4 vp, vec3 p, vec3 n) {
+  vec4 c = vp * vec4(p + n * 0.055, 1.0);
+  vec3 s = c.xyz / max(c.w, 0.0001) * 0.5 + 0.5;
+  if (s.x < 0.003 || s.x > 0.997 || s.y < 0.003 || s.y > 0.997 || s.z > 1.0) return 1.0;
+  float sum = 0.0;
+  float t = 1.0 / 1024.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      float d = texture(map, s.xy + vec2(float(x), float(y)) * t * 1.6).r;
+      sum += (s.z - 0.0035) <= d ? 1.0 : 0.0;
+    }
+  }
+  return sum / 9.0;
+}
+
 void main() {
   if (dot(vWorld, uClip.xyz) < uClip.w) discard;
   vec3 base = texture(uTex, vUv).rgb * uTint;
@@ -554,9 +579,12 @@ void main() {
   float katt = clamp(1.0 - kdd / uKeyRange, 0.0, 1.0);
   katt *= katt;
   float kcone = smoothstep(uKeyCone, 1.0, dot(-KL, normalize(uKeyDir)));
-  lit += uKeyColor * katt * kcone * max(dot(N, KL), 0.0);
+  float kshadow = uShadowOn > 0.5 ? litBy(uShadowB, uLightB, vWorld, N) : 1.0;
+  lit += uKeyColor * katt * kcone * max(dot(N, KL), 0.0) * kshadow;
 
-  float win = max(dot(N, normalize(uWinDir)), 0.0);
+  // the window light travels into the room, so what it lights is the face turned towards it
+  float win = max(dot(N, -normalize(uWinDir)), 0.0);
+  if (win > 0.0 && uShadowOn > 0.5) win *= litBy(uShadowA, uLightA, vWorld, N);
   lit += uWinColor * win;
 
   vec3 col = base * (amb + lit);
@@ -660,3 +688,17 @@ void main() {
   col = mix(uFog, col, fog);
   frag = vec4(col, 1.0);
 }`;
+
+export const VS_DEPTH = `#version 300 es
+layout(location=0) in vec3 aPos;
+uniform mat4 uProj;
+uniform mat4 uView;
+uniform mat4 uModel;
+void main() {
+  gl_Position = uProj * uView * uModel * vec4(aPos, 1.0);
+}`;
+
+export const FS_DEPTH = `#version 300 es
+precision highp float;
+void main() {}
+`;
