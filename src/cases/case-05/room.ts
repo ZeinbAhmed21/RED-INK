@@ -214,7 +214,7 @@ export function buildRoom(): Room {
             // to be written: one slot for the name and one for each word
             { pos: [-W + 0.07, 1.3, -0.6], rotY: Math.PI / 2, w: 0.9, h: 0.34 },
             { pos: [1.6, 1.3, -D + 0.07], rotY: 0, w: 0.9, h: 0.34 },
-            { pos: [-0.2, 1.55, -D + 0.07], rotY: 0, w: 0.9, h: 0.34 },
+            { pos: [-2.2, 1.55, -D + 0.07], rotY: 0, w: 0.9, h: 0.34 },
             { pos: [1.0, 1.3, backZ - 0.07], rotY: Math.PI, w: 0.9, h: 0.34 },
         ],
         mirror: { geom: mirrorGeom, plane: [0.9, 1.0, -0.58], normal: [0, 0, -1], glass: [1.1, 0.4] },

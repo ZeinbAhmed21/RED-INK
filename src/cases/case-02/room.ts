@@ -267,7 +267,7 @@ export function buildRoom(): Room {
         ],
         // slot 0 is the mirror; 1 to 6 are the short words, at the height of a short woman's hand
         decals: [
-            { pos: [W - 0.065, 1.58, 0.61], rotY: -Math.PI / 2, w: 0.5, h: 0.125 },
+            { pos: [W - 0.13, 1.58, 0.61], rotY: -Math.PI / 2, w: 0.5, h: 0.125 },
             { pos: [-1.5, 0.62, partZ - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.6, 1.7], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -2.2], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },

@@ -227,7 +227,7 @@ export function buildRoom(): Room {
             { pos: [-1.6, 0.64, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -0.3], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [1.42, 0.6, D - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
-            { pos: [-1.3, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-0.55, 0.58, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
         ],
         mirror: { geom: mirrorGeom, plane: [0.45, 1.52, D - 0.07], normal: [0, 0, -1] },
         // where the player may walk: the floor of this flat, minus the furniture in it

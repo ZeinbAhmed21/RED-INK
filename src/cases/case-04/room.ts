@@ -218,7 +218,7 @@ export function buildRoom(): Room {
         decals: [
             { pos: [-0.6, 1.55, D - 0.03], rotY: Math.PI, w: 0.86, h: 0.76 },
             { pos: [-W + 0.035, 0.62, -1.0], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
-            { pos: [-0.7, 0.6, -D + 0.035], rotY: 0, w: 0.56, h: 0.14 },
+            { pos: [-W + 0.035, 0.6, -2.0], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [W - 0.035, 0.62, -0.6], rotY: -Math.PI / 2, w: 0.56, h: 0.14 },
             { pos: [-1.5, 0.6, partZ - 0.035], rotY: Math.PI, w: 0.56, h: 0.14 },
             { pos: [-W + 0.035, 0.6, 2.2], rotY: Math.PI / 2, w: 0.56, h: 0.14 },
