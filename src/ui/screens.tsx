@@ -4,7 +4,8 @@ import { Link } from './router';
 import type { Case, Need } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
 import { CASES, firstUnsolved, getCase, reachable } from '../cases';
-import { doneFn, needMet, useGame } from './state';
+import { doneFn, needMet, spotsSeen, useGame } from './state';
+export { spotsSeen };
 import type { View } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
@@ -30,12 +31,6 @@ const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id
  *  first, and this asks it exactly that. The button and the gate can no longer disagree. */
 export function readyToAccuse(c: Case, save: View): boolean {
     return c.data.beforeAccuse.every((n: Need) => needMet(n, save));
-}
-
-/** How many of the room's own spots she has looked at. A case's extra spots belong to its
- *  own mechanic and are not part of the count, so this can never read 14 of 12. */
-export function spotsSeen(c: Case, seen: string[]): number {
-    return seen.filter((id) => c.data.spots.some((sp) => sp.id === id)).length;
 }
 
 export function useReady() {
@@ -145,7 +140,7 @@ export function Cases() {
                             const state = !began ? 'لسه ما بدأتيش' : cs && cs.closed ? 'اتقفلت' : 'شغالة';
                             const spots = meta ? meta.data.spots.length : 0;
                             const wit = meta ? meta.data.witnesses.length : 0;
-                            const seen = cs ? cs.seen.length : 0;
+                            const seen = cs && meta ? spotsSeen(meta, cs.seen) : 0;
                             const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= w.questions.length).length : 0;
                             const closedFn = doneFn(cases, cleared);
                             const inReach = c.open && reachable(c.n, closedFn);

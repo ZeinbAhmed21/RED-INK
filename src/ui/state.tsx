@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from '../vendor/react';
 import { useStoredSave } from '../save';
 import type { SaveHealth } from '../save';
 import { useCaseNumber } from './case';
+import type { Case } from '../cases/types';
 
 export type TextSize = 'sm' | 'md' | 'lg';
 
@@ -200,6 +201,13 @@ export function needMet(need: { spot?: string; said?: [string, string] }, save: 
  *  again clears its progress and must not take the later cases away with it. */
 export function doneFn(cases: Record<string, CaseSave>, cleared: number[]): (m: number) => boolean {
     return (m: number) => (cleared || []).indexOf(m) >= 0 || Boolean(cases[m] && cases[m].closed);
+}
+
+/** How many of the room's own spots she has looked at. A case's extra spots belong to its
+ *  own mechanic and are not part of the count, so this can never read 14 of 12. It is here
+ *  rather than on one screen because the front page and the cases list both count it. */
+export function spotsSeen(c: Case, seen: string[]): number {
+    return seen.filter((id) => c.data.spots.some((sp) => sp.id === id)).length;
 }
 
 export const scaleFor = (t: TextSize) => (t === 'sm' ? 0.92 : t === 'lg' ? 1.18 : 1);

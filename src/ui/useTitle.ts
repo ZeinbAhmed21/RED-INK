@@ -1,7 +1,7 @@
 import { useState } from '../vendor/react';
 import { CASES, getCase, reachable } from '../cases';
 import { storageAvailable } from '../save';
-import { doneFn, useGame } from './state';
+import { doneFn, spotsSeen, useGame } from './state';
 
 /** The case the front page offers to carry on with. */
 export type TitleCard = {
@@ -45,7 +45,7 @@ export function useTitle() {
     const cardMeta = CASES.filter((c) => c.n === cardN)[0];
     const cardSave = cases[cardN];
     const cardData = getCase(cardN);
-    const cardSeen = cardSave ? cardSave.seen.length : 0;
+    const cardSeen = cardSave && cardData ? spotsSeen(cardData, cardSave.seen) : 0;
     const cardSpots = cardData ? cardData.data.spots.length : 0;
     const cardAsked =
         cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= w.questions.length).length : 0;
