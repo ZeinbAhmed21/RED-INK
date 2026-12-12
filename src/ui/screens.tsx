@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { Callout, ChoiceRow, Closing, Facts, FileCard, Group, Header } from './kit';
+import { Callout, ChoiceRow, FileCard, Group } from './kit';
 import { Link } from './router';
 import type { Case } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
@@ -16,6 +16,12 @@ import { JournalSuspects } from './JournalSuspects';
 import { JournalTimeline } from './JournalTimeline';
 import { JournalQuestions } from './JournalQuestions';
 import { JournalConclusion } from './JournalConclusion';
+import { useTitle } from './useTitle';
+import { TitleMasthead } from './TitleMasthead';
+import { TitleIntro } from './TitleIntro';
+import { TitleContinue } from './TitleContinue';
+import { TitleProgress } from './TitleProgress';
+import { TitleFooter } from './TitleFooter';
 
 const spotById = (c: Case, id: string) => c.data.spots.filter((s) => s.id === id)[0];
 const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
@@ -94,169 +100,15 @@ function Locked({ n }: { n: number }) {
 }
 
 export function Title() {
-    const { save, cases } = useGame();
-    const [canSave] = useState(() => storageAvailable());
-    const doneCount = CASES.filter((c) => {
-        const cs = cases[c.n];
-        return Boolean(cs && cs.closed);
-    }).length;
-    const openCount = CASES.filter((c) => c.open).length;
-    const doorCount = CASES.filter((c) => c.open && reachable(c.n, (m) => Boolean(cases[m] && cases[m].closed))).length;
-    let lastN = 1;
-    let lastScore = -1;
-    CASES.forEach((c) => {
-        const cs = cases[c.n];
-        const score = cs ? cs.visits + cs.seen.length * 2 + (cs.closed ? 100 : 0) : -1;
-        if (score > lastScore) {
-            lastScore = score;
-            lastN = c.n;
-        }
-    });
-    const closed = (m: number) => Boolean(cases[m] && cases[m].closed);
-    const nextDoor = CASES.filter((c) => c.open && reachable(c.n, closed) && !closed(c.n))[0] || null;
-    const canResume = lastScore > 0 && reachable(lastN, closed);
-    const cardN = canResume ? lastN : nextDoor ? nextDoor.n : lastN;
-    const cardMeta = CASES.filter((c) => c.n === cardN)[0];
-    const cardSave = cases[cardN];
-    const cardData = getCase(cardN);
-    const cardSeen = cardSave ? cardSave.seen.length : 0;
-    const cardSpots = cardData ? cardData.data.spots.length : 0;
-    const cardAsked = cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= 3).length : 0;
-    const cardWits = cardData ? cardData.data.witnesses.length : 0;
-    const cardPlace = cardData ? cardData.placeName : 'ملف لسه بيتكتب';
-    const cardBody = cardPlace + ' · ' + cardSeen + ' من ' + cardSpots + ' مكان · ' + cardAsked + ' من ' + cardWits + ' شاهد';
-    const cardClosed = Boolean(cardSave && cardSave.closed);
-    const cardBegan = Boolean(cardSave && (cardSave.seen.length > 0 || cardSave.visits > 0));
-    const cardFresh = !cardClosed && !cardBegan;
-    const cardGo = cardClosed ? '/case/' + cardN + '/closed' : cardBegan ? '/case/' + cardN + '/room' : '/case/' + cardN;
-    const cardButton = cardClosed ? 'شوفي ملف القضية' : cardBegan ? 'كملي من حيث وقفتي' : 'ابدأي القضية';
-    const lastCase = CASES.filter((c) => c.n === lastN)[0];
-    const lastSave = cases[lastN];
-    const lastMeta = getCase(lastN);
-    const fresh = lastScore <= 0;
-    const closedLast = Boolean(lastSave && lastSave.closed);
-    const inRoom = Boolean(lastSave && (lastSave.seen.length > 0 || lastSave.visits > 0));
-    const go = closedLast ? '/case/' + lastN + '/closed' : inRoom ? '/case/' + lastN + '/room' : '/case/' + lastN;
-    const seenCount = lastSave ? lastSave.seen.length : 0;
-    const spotCount = lastMeta ? lastMeta.data.spots.length : 0;
-    const askedCount = lastMeta && lastSave ? lastMeta.data.witnesses.filter((w) => (lastSave.asked[w.id] || []).length >= 3).length : 0;
-    const witCount = lastMeta ? lastMeta.data.witnesses.length : 0;
+    const front = useTitle();
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-front">
-                <header className="ri-masthead">
-                    <span className="ri-mark" aria-hidden="true">
-                        <span className="ri-mark-frame">
-                            <span className="ri-mark-photo" />
-                        </span>
-                    </span>
-                    <span className="ri-masthead-text">
-                        <span className="ri-wordmark">RED INK</span>
-                        <span className="ri-wordmark-ar">الحبر الأحمر</span>
-                    </span>
-                </header>
-                <span className="ri-rule" aria-hidden="true" />
-                <p className="ri-kicker">
-                    قسم تحقيق · مدينة الجرف · {doorCount} مفتوحة من {CASES.length}
-                </p>
-                <p className="ri-lead">
-                    إنتي النقيب مريم عبد الحكيم. كل قضية غرفة: بتلفي فيها، بتلمسي اللي فيها، وبتسمعي اللي واقفين
-                    فيها. الغرفة بتحكي اللي حصل، بس عمرها ما بتحكيه بالطريقة اللي متوقعة.
-                </p>
-                <section className="ri-continue">
-                    <p className="ri-continue-label">
-                        {cardFresh
-                            ? 'القضية اللي تبدئي بيها'
-                            : cardClosed
-                              ? 'آخر قضية قفلتيها'
-                              : 'القضية اللي وقفتي فيها'}
-                    </p>
-                    <p className="ri-continue-title">
-                        <span className="ri-continue-n">{cardMeta.n}</span>
-                        {cardMeta.title}
-                    </p>
-                    <p className="ri-continue-line">{cardBody}</p>
-                    <Link
-                        className="ri-go"
-                        to={cardGo}
-                        onClick={() => {
-                            startAmbient();
-                            play('click');
-                        }}
-                    >
-                        {cardButton}
-                    </Link>
-                </section>
-                <section className="ri-progress">
-                    <p className="ri-group-label">التحقيق</p>
-                    <div className="ri-sheet-strip">
-                        {CASES.map((c) => {
-                            const cs = cases[c.n];
-                            const inReach = c.open && reachable(c.n, closed);
-                            const st = !c.open
-                                ? 'is-locked'
-                                : cs && cs.closed
-                                  ? 'is-done'
-                                  : !inReach
-                                    ? 'is-shut'
-                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
-                                      ? 'is-open'
-                                      : 'is-fresh';
-                            const label = !c.open
-                                ? 'بتتكتب'
-                                : cs && cs.closed
-                                  ? 'اتقفلت'
-                                  : !inReach
-                                    ? 'مقفولة'
-                                    : cs && (cs.seen.length > 0 || cs.visits > 0)
-                                      ? 'شغالة'
-                                      : 'جديدة';
-                            const inner = (
-                                        <span className="ri-frame-in">
-                                            <span className="ri-frame-n">{c.n}</span>
-                                            <span className="ri-frame-photo" />
-                                            <span className="ri-frame-st">{label}</span>
-                                        </span>
-                                    );
-                            return inReach ? (
-                                <Link
-                                    key={c.n}
-                                    className={'ri-frame ' + st}
-                                    to={
-                                        cs && cs.closed
-                                            ? '/case/' + c.n + '/closed'
-                                            : cs && cs.seen.length > 0
-                                              ? '/case/' + c.n + '/room'
-                                              : '/case/' + c.n
-                                    }
-                                    onClick={() => play('click')}
-                                >
-                                    {inner}
-                                </Link>
-                            ) : (
-                                <span key={c.n} className={'ri-frame ' + st} aria-disabled="true">
-                                    {inner}
-                                </span>
-                            );
-                        })}
-                    </div>
-                    <p className="ri-hint">
-                        {doneCount} قضايا اتقفلت · {openCount - doneCount} لسه مفتوحة · {CASES.length - openCount} بيتكتبوا
-                    </p>
-                </section>
-                <div className="ri-front-links">
-                    <Link to="/cases" onClick={() => play('click')}>
-                        كل القضايا
-                    </Link>
-                    <Link to="/settings" onClick={() => play('click')}>
-                        الإعدادات
-                    </Link>
-                </div>
-                <Closing>
-                    {canSave
-                        ? 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيتحفظ على الجهاز ده، ويرجع زي ما هو لو قفلتي الصفحة وفتحتيها تاني.'
-                        : 'اللعبة بتشتغل من غير نت، وبتفتح على طول. اللي بتعمليه بيفضل زي ما هو طول ما الصفحة دي مفتوحة، ولو عملتي تحديث بيرجع من الأول.'}
-                </Closing>
+                <TitleMasthead />
+                <TitleIntro doorCount={front.doorCount} />
+                <TitleContinue card={front.card} />
+                <TitleProgress />
+                <TitleFooter canSave={front.canSave} />
             </div>
         </FileCard>
     );
