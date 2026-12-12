@@ -73,7 +73,7 @@ export function CaseGate({ children }: { children?: React.ReactNode }) {
     const { cases, cleared } = useGame();
     const meta = CASES.filter((c) => c.n === n)[0];
     const closedFn = doneFn(cases, cleared);
-    if (!meta || !meta.open || !reachable(n, closedFn)) return <Locked n={n} />;
+    if (!meta || !meta.open || !getCase(n) || !reachable(n, closedFn)) return <Locked n={n} />;
     return children as React.ReactElement;
 }
 
