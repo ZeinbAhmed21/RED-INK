@@ -7,6 +7,8 @@ import * as tex from './textures';
 
 export type EngineOpts = {
     onPick: (id: string) => void;
+    /** the hot that stands for the glass in this room: a word may not steal a tap from it */
+    glassHot?: string;
     onFps?: (fps: number) => void;
     /** a tap that moves her nowhere and opens nothing still has to say something */
     onRefuse?: (reason: 'nothing' | 'noway') => void;
@@ -1045,14 +1047,18 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             if (t !== null && t > blockT) continue;
             if (tighter(t, h.half)) best = { id: h.id, t: t as number, v: h.half[0] * h.half[1] * h.half[2] };
         }
+        let inkHit: { id: string; t: number } | null = null;
         for (const q of ink.quads()) {
             const t = hitBox(o, d, q.center, q.half);
             if (t === null || t > blockT) continue;
-            // A word is a sheet of paint on the wall: if the ray lands on it, she tapped it.
-            // Nothing else may win just for standing near it, and nothing in front of it may
-            // lose just for being bigger. Nearest wins, with a hair of tolerance for the
-            // wall the word is painted on.
+            if (!inkHit || t < inkHit.t) inkHit = { id: q.id, t };
             if (!best || t <= best.t + 0.02) best = { id: q.id, t, v: q.half[0] * q.half[1] * q.half[2] };
+        }
+        // A word is painted on the face of something, so it sits a few centimetres behind that
+        // thing's own box: a tap that lands on the writing is a tap on the writing, unless the
+        // thing it is painted on is the glass, which is a way of standing rather than a note.
+        if (inkHit && best && best.id !== opts.glassHot && inkHit.t - best.t <= 0.12) {
+            return { id: inkHit.id, t: inkHit.t };
         }
         return best ? { id: best.id, t: best.t } : null;
     }

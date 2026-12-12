@@ -17,6 +17,8 @@ export type RoomEngineOptions = {
     onEnter: () => void;
     onPick: (id: string) => void;
     onFps?: (n: number) => void;
+    /** the hot that is the glass in this room: a tap on it turns her round, not over a page */
+    glassHot: string;
     /** a room is being built: whatever the last one was showing goes away */
     beginRoom: () => void;
 };
@@ -47,6 +49,7 @@ export function useRoomEngine(opts: RoomEngineOptions) {
         }
         const engine = createEngine(canvas, o.buildRoom(), {
             onPick: (id: string) => latest.current.onPick(id),
+            glassHot: latest.current.glassHot,
             onFps: (n: number) => latest.current.onFps?.(n),
             onRefuse: () => play('refuse'),
         });

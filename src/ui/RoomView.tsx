@@ -74,6 +74,7 @@ export function RoomView(props: Props) {
         entered: props.entered,
         onEnter: () => propsRef.current.onEnter(),
         beginRoom: sheet.beginRoom,
+        glassHot: glassId,
         onPick: (id: string) => {
             scroll.remember();
             // the glass is a way of standing, not a note: the room turns round
