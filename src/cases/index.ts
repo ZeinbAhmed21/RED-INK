@@ -6,6 +6,7 @@ import { caseThree } from './case-03';
 import { caseFour } from './case-04';
 import { caseFive } from './case-05';
 import { caseSix } from './case-06';
+import { caseEight } from './case-08';
 import type { Case, CaseMeta } from './types';
 
 export const CASES: CaseMeta[] = [
@@ -49,7 +50,7 @@ export function before(n: number): number | null {
     return i > 0 ? CHAIN[i - 1] : null;
 }
 
-const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo, 3: caseThree, 4: caseFour, 5: caseFive, 6: caseSix };
+const BUILT: Record<number, Case> = { 1: caseOne, 2: caseTwo, 3: caseThree, 4: caseFour, 5: caseFive, 6: caseSix, 8: caseEight };
 
 export function getCase(n: number): Case | null {
     return BUILT[n] || null;
