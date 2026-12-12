@@ -296,7 +296,7 @@ export const PEOPLE: { id: string; text: string; rebut: string; right?: boolean 
 
 export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolean }[] = [
     { id: 'chair', text: 'الكرسي اللي اتزحزح عن حفره في البلاط', rebut: 'الكرسي متزحزح، بس ده لوحده ميقولش مين زحزحه.', right: true },
-    { id: 'steps', text: 'المشية اللي أمينة بتعرفها من غير اسم', rebut: 'أمينة بتعرف المشية، بس مش هتقدر تقول اسم صاحبها في وشه.', right: true },
+    { id: 'steps', text: 'المشية اللي أمينة بتعرفها من غير اسم', rebut: 'أمينة بتعرف المشية، بس مش هتقدر تقول اسم صاحبها في وشه.' },
     { id: 'rug', text: 'السجادة اللي اتقلبت', rebut: 'السجادة اتقلبت، وده بيقول إن اللي دخل عارف الأوضة، مش مين هو.' },
     { id: 'keys', text: 'مفتاح الشقة اللي مش على اللوحة', rebut: 'المفتاح مش موجود، وده مش دليل على حد بعينه.' },
     { id: 'latch', text: 'الترباس اللي اتفتح من جوه', rebut: 'الترباس بيقول إن حد كان جوه، مش مين.' },
