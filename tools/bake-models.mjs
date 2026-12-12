@@ -183,10 +183,41 @@ function bake(file, clipName) {
     return {
         pos: Array.from(P).map((n) => Math.round(n * 1000) / 1000),
         nrm: Array.from(N).map((n) => Math.round(n * 100) / 100),
-        uv: uv ? Array.from(uv).map((n) => Math.round(n * 1000) / 1000) : [],
+        uv: uv ? insetUVs(uv, idx, bytes.readUInt32BE(16), bytes.readUInt32BE(20), 1.5) : [],
         idx: Array.from(idx),
         tex: texData,
     };
+}
+
+// A seam corner sits exactly on the edge of its own patch of the picture, and the patch
+// painted next to it is a different cloth. Move every corner a texel and a half towards the
+// middle of its own triangles, so a seam cannot pick up whatever was painted next door.
+// A small triangle keeps its detail: the move never passes a quarter of the way in.
+function insetUVs(uv, idx, W, H, texels) {
+    const n = uv.length / 2;
+    const su = new Float64Array(n), sv = new Float64Array(n), cnt = new Uint16Array(n);
+    for (let t = 0; t < idx.length; t += 3) {
+        const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+        const cu = (uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3;
+        const cv = (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3;
+        for (const v of [a, b, c]) { su[v] += cu; sv[v] += cv; cnt[v]++; }
+    }
+    const out = [];
+    for (let v = 0; v < n; v++) {
+        let u = uv[v * 2], w = uv[v * 2 + 1];
+        if (cnt[v]) {
+            const du = (su[v] / cnt[v] - u) * W, dv = (sv[v] / cnt[v] - w) * H; // texels
+            const d = Math.hypot(du, dv);
+            if (d > 1e-6) {
+                const step = Math.min(texels, d * 0.25);
+                u += (du / d) * step / W;
+                w += (dv / d) * step / H;
+            }
+        }
+        // a thousandth of the picture height is half a texel: too coarse to keep a seam still
+        out.push(Math.round(u * 10000) / 10000, Math.round(w * 10000) / 10000);
+    }
+    return out;
 }
 
 main();
