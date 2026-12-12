@@ -9,7 +9,10 @@ export function TitleProgress() {
     const { cases, cleared } = useGame();
     // the same rule the doors use: closed now, or closed at least once
     const closed = doneFn(cases, cleared);
-    const doneCount = CASES.filter((c) => closed(c.n)).length;
+    // but a frame is about the save in front of her, not about the doors: a case she started
+    // again is open again, and says so in the same breath as it is drawn
+    const isClosed = (n: number) => Boolean(cases[n] && cases[n].closed);
+    const doneCount = CASES.filter((c) => isClosed(c.n)).length;
     const openCount = CASES.filter((c) => c.open).length;
     return (
         <section className="ri-progress">
@@ -20,7 +23,7 @@ export function TitleProgress() {
                     const inReach = c.open && reachable(c.n, closed);
                     const st = !c.open
                         ? 'is-locked'
-                        : closed(c.n)
+                        : isClosed(c.n)
                           ? 'is-done'
                           : !inReach
                             ? 'is-shut'
