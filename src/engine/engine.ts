@@ -569,7 +569,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
             // turned about its own axis, so it keeps looking at her wherever she stands
             return trs(at, Math.atan2(eyePos[0] - at[0], eyePos[2] - at[2]));
         }
-        return trs(at, 0);
+        return trs(at, prop.yaw ?? 0);
     }
 
     // ---- drawing ----

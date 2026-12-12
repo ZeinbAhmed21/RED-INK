@@ -1,4 +1,5 @@
 import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
+import { ezzatModel } from './witnessModel';
 import type { Room } from '../../engine/room';
 
 const woodTile = 0.55;
@@ -179,6 +180,7 @@ export function buildRoom(): Room {
             { geom: night, tex: 'night', tint: [1, 1, 1] },
         ],
         props: [
+            ...ezzatModel([1.42, 0, -0.35], Math.PI + 0.25),
             // the man at the desk: shifts a little lower once the player has seen him properly
             {
                 part: { geom: bodyGeom, tex: 'plaster', tint: [0.19, 0.18, 0.17] },
@@ -203,6 +205,7 @@ export function buildRoom(): Room {
             },
         ],
         hots: [
+            { id: 'witness:ezzat', center: [1.42, 1.10, -0.35], half: [0.28, 0.61, 0.15], eye: [1.0, 1.57, -1.28], look: [1.42, 1.53, -0.35] },
             { id: 'door', center: [-1.47, 1.1, -D + 0.05], half: [0.5, 1.05, 0.08], eye: [-1.47, 1.42, -1.25], look: [-1.47, 1.12, -D + 0.05] },
             { id: 'lock', center: [-1.1, 1.08, -D + 0.08], half: [0.1, 0.12, 0.08], eye: [-1.12, 1.18, -1.62], look: [-1.1, 1.08, -D + 0.08] },
             { id: 'coat', center: [-0.62, 1.38, -D + 0.16], half: [0.24, 0.48, 0.18], eye: [-0.62, 1.44, -1.32], look: [-0.62, 1.34, -D + 0.16] },
@@ -233,6 +236,7 @@ export function buildRoom(): Room {
         walk: {
             bounds: { x0: -1.6, z0: -1.8, x1: 1.6, z1: 1.8 },
             obstacles: [
+                { x0: 1.23, x1: 1.61, z0: -0.49, z1: -0.20, clear: 0.08 }, // witness
                 // the desk keeps her a stride back, not against it: the drawer face and the
                 // desk edge have to stay inside the frame when she walks up and taps
                 { x0: -1.08, z0: -0.85, x1: 0.48, z1: 1.02 }, // desk

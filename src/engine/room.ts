@@ -29,6 +29,8 @@ export type DecalSlot = { pos: Vec3; rotY: number; w: number; h: number };
 export type Prop = {
     part: Part;
     at: Vec3;
+    /** Fixed facing in world space, for figures that do not turn with the camera. */
+    yaw?: number;
     from?: number;
     to?: Vec3;
     /** not drawn at all until the story reaches this step: a lamp that is off is not a lamp */
