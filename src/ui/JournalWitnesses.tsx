@@ -11,7 +11,7 @@ type Props = {
 /** Everyone she has met in the case, and what each of them has answered so far. */
 export function JournalWitnesses({ witnesses, asked }: Props) {
     return (
-        <Group label={`${witnesses.length} شاهد`} heading="الشهود">
+        <Group label={`${ar(witnesses.length)} شاهد`} heading="الشهود">
             <div className="ri-list">
                 {witnesses.map((w) => {
                     const said = asked[w.id] || [];

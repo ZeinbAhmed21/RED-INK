@@ -12,6 +12,7 @@ import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
 import { useJournal } from './useJournal';
 import { waitFor, waitInRoom } from './JournalConclusion';
+import { ar } from './num';
 import { JournalTabs } from './JournalTabs';
 import { JournalEvidence } from './JournalEvidence';
 import { JournalWitnesses } from './JournalWitnesses';
@@ -47,7 +48,9 @@ export function useReady() {
 }
 
 export function placeFor(c: Case): string {
-    return 'لل' + c.placeName.replace(/^ال/, '');
+    // a case that names its own way back uses its own words: "لل" plus a place name works for
+    // الشقة and turns الأوضة شعبان into a sentence nobody wrote
+    return c.returnLabel || 'لل' + c.placeName.replace(/^ال/, '');
 }
 
 export function inkFor(c: Case, closed: boolean, wrongs: number): string[] {
@@ -158,7 +161,7 @@ export function Cases() {
                                       : 'ri-case';
                             return (
                                 <div key={c.n} className={rowClass}>
-                                    <span className="ri-case-n">{c.n}</span>
+                                    <span className="ri-case-n">{ar(c.n)}</span>
                                     <span className="ri-case-body">
                                         <span className="ri-case-title">{c.title}</span>
                                         <span className="ri-case-state">
@@ -166,7 +169,7 @@ export function Cases() {
                                         </span>
                                         {inReach && meta ? (
                                             <span className="ri-case-meta">
-                                                {seen} من {spots} مكان · {asked} من {wit} شاهد
+                                                {ar(seen)} من {ar(spots)} مكان · {ar(asked)} من {ar(wit)} شاهد
                                             </span>
                                         ) : null}
                                         {c.open && !inReach && prevTitle ? <span className="ri-case-meta">{prevTitle}</span> : null}
@@ -290,7 +293,7 @@ export function RoomScreen() {
                 <div className="ri-bar">
                     <div className="ri-count">
                         <span>
-                            بصيتي على {spotsSeen(c, save.seen)} من {SPOTS.length}
+                            بصيتي على {ar(spotsSeen(c, save.seen))} من {ar(SPOTS.length)}
                         </span>
                         <span>
                             كلمتي {done} من {WITNESSES.length}
@@ -712,7 +715,7 @@ export function Settings() {
                                             play('click');
                                         }}
                                     >
-                                        أيوه، ابدأي {c.n} من الأول
+                                        أيوه، ابدأي {ar(c.n)} من الأول
                                     </button>
                                     <button
                                         type="button"
@@ -731,7 +734,7 @@ export function Settings() {
                                     data-variant="secondary"
                                     onClick={() => setAskN(c.n)}
                                 >
-                                    ابدأي القضية {c.n} من الأول
+                                    ابدأي القضية {ar(c.n)} من الأول
                                 </button>
                             ),
                         )}
