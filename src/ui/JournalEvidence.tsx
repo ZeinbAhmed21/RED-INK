@@ -28,7 +28,7 @@ function secondReading(
 ): string | null {
     if (!spot.noteAfter) return null;
     const heard = spot.afterWitness ? (asked[spot.afterWitness] || []).length > 0 : false;
-    const again = (looks[spot.id] || 0) >= 2;
+    const again = (looks[spot.id] || 0) >= 1;
     return heard || again ? spot.noteAfter : null;
 }
 

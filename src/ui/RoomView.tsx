@@ -60,7 +60,8 @@ export function RoomView(props: Props) {
         const after = sp.noteAfter;
         if (!after) return null;
         const heard = sp.afterWitness ? (props.asked[sp.afterWitness] || []).length > 0 : false;
-        const again = (props.looks[sp.id] || 0) >= 2;
+        // the count is raised when she opens a spot, so one is already a second look
+        const again = (props.looks[sp.id] || 0) >= 1;
         return heard || again ? after : null;
     };
     const scroll = useScrollMemory(wrapRef);
