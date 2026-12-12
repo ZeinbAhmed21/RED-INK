@@ -20,7 +20,7 @@ export function JournalSuspects({ suspects, save }: Props) {
                         <div key={s.id} className="ri-ev">
                             <div className="ri-ev-head ri-ev-static">
                                 <span className="ri-ev-name">{s.name}</span>
-                                <span className="ri-ev-mark">{notes.length}</span>
+                                {notes.length ? <span className="ri-ev-mark">{notes.length}</span> : null}
                             </div>
                             <p className="ri-hint ri-ev-body">{s.role}</p>
                             {notes.length ? (
