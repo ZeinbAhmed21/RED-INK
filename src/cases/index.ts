@@ -23,7 +23,7 @@ export const CASES: CaseMeta[] = [
 
 /** The order the doors open in. A case is reachable only once every case before it is closed.
  *  All eight are in it now: the last door is the one the whole story has been walking towards. */
-export const CHAIN = [1, 2, 3, 4, 5, 6, 7, 8];
+export const CHAIN = [1, 2, 3, 4, 5, 6, 8, 7];
 
 /** Whether a case can be walked into, given which cases are closed. */
 export function reachable(n: number, closed: (m: number) => boolean): boolean {
