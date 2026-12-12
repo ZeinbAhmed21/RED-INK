@@ -314,3 +314,23 @@ export const RED_LINES: { x: number; y: number; text: string; rot: number }[] = 
 /** What has to have been heard before an accusation may start: the two things only the flat
  *  can say, and the one thing only she can. */
 export const BEFORE_ACCUSE: Need[] = [{ said: ['amina', 'steps'] }, { said: ['abbas', 'chair'] }, { spot: 'chair' }];
+
+/** What each thing in the flat sounds like, and what that sound says. This is the case's own
+ *  way of being read: a sighted player sees the flat badly, and a listening player hears what
+ *  happened in it. The sounds are written in her vocabulary, the way she would say them. */
+export const SOUNDS: Record<string, string> = {
+    door: 'قفل بيتلف مرتين، وبعدين صوت الباب وهو بيتفتح: صوت خشب بيتحرك في خشب، طويل، وبعده سكتة.',
+    latch: 'ترباس حديد بيتفتح مرة واحدة، صوت قصير وجاف، وبعده صوت الحديدة وهي بترجع في مكانها.',
+    chair: 'زحزحة خشب على بلاط، مرة واحدة، طويلة، وبعدها سكتة. صوت راجل واقف مكانه ومش بيتحرك.',
+    rug: 'صوت قماش بيتقلب، خفيف، وصوت إيد بتفرشه على الأرض بسرعة.',
+    tap: 'نقطة، نقطة، نقطة. نقطة كل تانية، بنفس المسافة، من غير ما تقف.',
+    radio: 'صوت كلام واطي من الراديو، مش بيمسك كلمة، وبيقطع كل شوية.',
+    bed: 'صوت قماش بيتفرش، مرة واحدة، وبعده صوت مخدة بترجع في مكانها.',
+    balcony: 'صوت سلك بيدي بتتسند عليه، وصوت حاجة بتتحرك في التراب، وبعده صوت حد بيتنفس قريب من الودن.',
+    courtyard: 'صوت باب بيتقفل تحت، صوت سقاطة حديد، وصوت خطاوي على بلاط الحوش.',
+    keys: 'مفاتيح بتتخبط في بعضها، مش متحركة، صوت معدوم المية، مش صوت مفتاح بيتلف.',
+    notebook: 'صوت ورق بيتقلب، وبعده صوت قلم بيكتب على ورق ببطء، وقلم بيقف في نص السطر.',
+    body: 'مفيش صوت. السكتة دي نفسها صوت: الأوضة اللي فيها راجل ميت بتبقى أسكت من الأوضة الفاضية.',
+    herdoor: 'صوت تنفس هادي من ورا الباب، وصوت ساعة منبه قديمة بتدق.',
+    lamp: 'همسة كهربا، وصوت لمبة قديمة بتطن من وقت للتاني.',
+};
