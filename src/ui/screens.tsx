@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
 import { Callout, ChoiceRow, FileCard, Group } from './kit';
 import { Link } from './router';
-import type { Case } from '../cases/types';
+import type { Case, Need } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
 import { CASES, firstUnsolved, getCase, reachable } from '../cases';
 import { needMet, useGame } from './state';
+import type { View } from './state';
 import { RoomView } from './RoomView';
 import { play, startAmbient } from '../audio';
 import { storageAvailable } from '../save';
@@ -25,13 +26,25 @@ import { TitleFooter } from './TitleFooter';
 
 const witnessById = (c: Case, id: string) => c.data.witnesses.filter((w) => w.id === id)[0];
 
+/** Whether the accusation may open, asked in one place: the case says what has to be heard
+ *  first, and this asks it exactly that. The button and the gate can no longer disagree. */
+export function readyToAccuse(c: Case, save: View): boolean {
+    return c.data.beforeAccuse.every((n: Need) => needMet(n, save));
+}
+
+/** How many of the room's own spots she has looked at. A case's extra spots belong to its
+ *  own mechanic and are not part of the count, so this can never read 14 of 12. */
+export function spotsSeen(c: Case, seen: string[]): number {
+    return seen.filter((id) => c.data.spots.some((sp) => sp.id === id)).length;
+}
+
 export function useReady() {
     const c = useCase();
     const { save } = useGame();
     const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= 3).length;
     return {
         done,
-        ready: save.seen.length >= c.data.spots.length && done >= c.data.witnesses.length,
+        ready: readyToAccuse(c, save),
     };
 }
 
@@ -259,7 +272,7 @@ export function RoomScreen() {
                     stage={c.stageOf(save)}
                     ink={inkFor(c, save.closed, save.wrongs)}
                     visits={save.visits}
-                    found={save.seen.length}
+                    found={spotsSeen(c, save.seen)}
                     gap={save.gap}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
@@ -270,7 +283,7 @@ export function RoomScreen() {
                 <div className="ri-bar">
                     <div className="ri-count">
                         <span>
-                            بصيتي على {save.seen.length} من {SPOTS.length}
+                            بصيتي على {spotsSeen(c, save.seen)} من {SPOTS.length}
                         </span>
                         <span>
                             كلمتي {done} من {WITNESSES.length}
@@ -288,7 +301,7 @@ export function RoomScreen() {
                             <Link className="file-button" data-variant="primary" to={cp('accuse')} onClick={() => play('click')}>
                                 خلاص، هقعد أفكر
                             </Link>
-                        ) : save.seen.length < SPOTS.length ? (
+                        ) : spotsSeen(c, save.seen) < SPOTS.length ? (
                             <span className="ri-progress-hint">لسه فيه حاجات في {c.roomWord} ما بصيتيش عليها.</span>
                         ) : (
                             <span className="ri-progress-hint">{c.roomWord} خلص. اللي فاضل الشهود، ودفتر القضية.</span>
@@ -570,6 +583,25 @@ export function Closed() {
     const { save } = useGame();
     const c = useCase();
     const cp = useCasePaths();
+    // the last page belongs to a case that is actually closed. The address is only a name
+    // in the tab's bar: typing it into a case still open used to print the whole answer.
+    if (!save.closed) {
+        return (
+            <FileCard lang="ar" dir="rtl">
+                <div className="ri-ar">
+                    <Bar back={cp('')} title="القضية لسه مفتوحة" />
+                    <Group label="لسه" heading="القضية دي لسه مفتوحة">
+                        <p className="ri-body">آخر صفحة في القضية بتتفتح لما القضية تتقفل.</p>
+                        <div className="ri-actions">
+                            <Link className="file-button" data-variant="secondary" to={cp('')} onClick={() => play('click')}>
+                                ارجعي للقضية
+                            </Link>
+                        </div>
+                    </Group>
+                </div>
+            </FileCard>
+        );
+    }
     return (
         <FileCard lang="ar" dir="rtl">
             <div className="ri-ar">
