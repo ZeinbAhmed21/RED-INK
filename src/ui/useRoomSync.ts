@@ -1,0 +1,31 @@
+import { useEffect } from '../vendor/react';
+import { setMuted } from '../audio';
+import type { EngineHandle } from '../engine/engine';
+
+/** What the room is told after it is built: how far the case has moved, what is written on
+ *  the wall, whether the sound is on, and whether the place has changed. */
+export type RoomSync = { stage: number; ink: string[]; sound: boolean; gap: boolean };
+
+export function useRoomSync(engineRef: { current: EngineHandle | null }, room: RoomSync) {
+    const { stage, ink, sound, gap } = room;
+
+    useEffect(() => {
+        engineRef.current?.setStage(stage);
+    }, [stage]);
+
+    useEffect(() => {
+        engineRef.current?.setInk(ink);
+    }, [ink]);
+
+    useEffect(() => {
+        setMuted(!sound);
+    }, [sound]);
+
+    // The change is drawn, never said: the light is lower and the glass has stopped
+    // showing the man at the desk. Nothing here writes a word on the screen.
+    useEffect(() => {
+        engineRef.current?.setMirrorGap(gap);
+        engineRef.current?.setDim(gap);
+        engineRef.current?.setWatching(gap);
+    }, [gap]);
+}
