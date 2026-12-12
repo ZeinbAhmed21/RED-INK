@@ -753,3 +753,38 @@ body { background: var(--ds-page); }
     cursor: pointer;
 }
 .ri-glass-back:active { background: rgba(255, 255, 255, 0.14); }
+
+/* The listening switch, and what a thing sounds like when she has it on. */
+.ri-listen {
+    position: absolute;
+    inset-inline-end: 14px;
+    top: 64px;
+    z-index: 3;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(214, 196, 170, 0.35);
+    background: rgba(20, 16, 14, 0.72);
+    color: #e6dccb;
+    font: inherit;
+    font-size: 13px;
+}
+.ri-listen[data-on='1'] {
+    border-color: rgba(190, 60, 45, 0.75);
+    color: #f0d9cf;
+}
+.ri-sound {
+    margin: 0 0 10px;
+    padding: 9px 11px;
+    border-inline-start: 2px solid rgba(190, 60, 45, 0.6);
+    background: rgba(255, 255, 255, 0.03);
+    color: #d9cdb8;
+    font-size: 14px;
+    line-height: 1.7;
+}
+.ri-sound-label {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: rgba(217, 205, 184, 0.6);
+}
