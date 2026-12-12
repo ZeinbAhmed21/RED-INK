@@ -41,7 +41,9 @@ export function spotsSeen(c: Case, seen: string[]): number {
 export function useReady() {
     const c = useCase();
     const { save } = useGame();
-    const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= 3).length;
+    // a witness is heard out when every one of her own questions has an answer: the number
+    // is the witness's, and it is five or six, never a fixed three
+    const done = c.data.witnesses.filter((w) => (save.asked[w.id] || []).length >= w.questions.length).length;
     return {
         done,
         ready: readyToAccuse(c, save),
@@ -144,7 +146,7 @@ export function Cases() {
                             const spots = meta ? meta.data.spots.length : 0;
                             const wit = meta ? meta.data.witnesses.length : 0;
                             const seen = cs ? cs.seen.length : 0;
-                            const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= 3).length : 0;
+                            const asked = meta && cs ? meta.data.witnesses.filter((w) => (cs.asked[w.id] || []).length >= w.questions.length).length : 0;
                             const closedFn = (m: number) => Boolean(cases[m] && cases[m].closed);
                             const inReach = c.open && reachable(c.n, closedFn);
                             const prevN = firstUnsolved(c.n, closedFn);

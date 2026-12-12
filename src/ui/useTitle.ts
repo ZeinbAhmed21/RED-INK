@@ -47,7 +47,7 @@ export function useTitle() {
     const cardSeen = cardSave ? cardSave.seen.length : 0;
     const cardSpots = cardData ? cardData.data.spots.length : 0;
     const cardAsked =
-        cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= 3).length : 0;
+        cardData && cardSave ? cardData.data.witnesses.filter((w) => (cardSave.asked[w.id] || []).length >= w.questions.length).length : 0;
     const cardWits = cardData ? cardData.data.witnesses.length : 0;
     const cardPlace = cardData ? cardData.placeName : 'ملف لسه بيتكتب';
     const cardBody =
