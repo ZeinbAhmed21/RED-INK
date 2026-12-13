@@ -1,5 +1,5 @@
 import { addBox, addCylinder, addQuad, addSphere, emptyGeom } from '../../engine/gl';
-import { ezzatModel } from './witnessModel';
+import { castModel, ezzatModel } from './witnessModel';
 import type { Room } from '../../engine/room';
 import type { Vec3 } from '../../engine/math';
 import { LOOK } from '../../ui/look';
@@ -265,6 +265,10 @@ export function buildRoom(): Room {
         ],
         props: [
             ...ezzatModel([1.42, 0, -0.35], Math.PI + 0.25),
+            // the doorman's wife, just inside the door, and the boy from the shop by the window:
+            // the three people this case turns on, standing in the room it happened in
+            ...castModel('omsaber', [-1.55, 0, -1.55], Math.PI - 0.55),
+            ...castModel('karim', [1.52, 0, -1.05], Math.PI - 0.35),
             { part: { geom: newsGeom, tex: 'news', tint: [1.05, 1.02, 0.95] }, at: [0, 0, 0] },
             // the window's light where it lands: the street through five bars, laid on the floor
             // at the angle the light comes in at
@@ -354,8 +358,10 @@ export function buildRoom(): Room {
             { pos: [W - 0.24, 0, 1.14], w: 1.0, d: 1.5 },
             { pos: [0.36, 0, D - 0.24], w: 1.4, d: 0.7 },
             { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
-            // and the one the neighbour himself casts, standing in the doorway
+            // and the ones the three of them cast, standing where they stand
             { pos: [1.42, 0, -0.35], w: 0.8, d: 1.1 },
+            { pos: [-1.55, 0, -1.55], w: 0.8, d: 1.0 },
+            { pos: [1.52, 0, -1.05], w: 0.8, d: 1.0 },
         ],
         // the light is the direction: one warm source, or one flat clinical light, or the
         // street through the bars and almost nothing else
