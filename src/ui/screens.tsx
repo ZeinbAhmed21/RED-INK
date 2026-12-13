@@ -479,6 +479,8 @@ export function Accuse() {
     const cp = useCasePaths();
     const { witnesses: WITNESSES, beforeAccuse: BEFORE_ACCUSE, people: PEOPLE, evidence: EVIDENCE } = c.data;
     const [rebut, setRebut] = useState<string | null>(null);
+    // the name she picked, written back on the file's form as soon as she picks it
+    const accused = PEOPLE.filter((p) => p.right)[0]?.text || '';
     const leftNames =
         WITNESSES.filter((w) => w.questions.some((q) => !needMet({ said: [w.id, q.id] }, save)))
             .map((w) => w.name)
@@ -558,7 +560,7 @@ export function Accuse() {
                         </div>
                     ) : (
                         <div>
-                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + (PEOPLE.filter((p) => p.right)[0]?.text || '')}</p>
+                            <p className="ri-hint">{'الاسم اللي اخترتيه: ' + accused}</p>
                             <p className="ri-question">إيه الحاجة الواحدة اللي تثبت إنه هو؟</p>
                             <div className="ri-options">
                                 {EVIDENCE.map((e) => (
@@ -569,7 +571,9 @@ export function Accuse() {
                                         disabled={save.triedEv.indexOf(e.id) >= 0}
                                         onClick={() => {
                                             if (e.right) {
-                                                patch({ closed: true });
+                                                // the file keeps the charge she gave it, so the
+                                                // closed page can carry her accusation written in
+                                                patch({ closed: true, charge: e.text });
                                                 // the case file is shut and stamped before the room
                                                 // says anything about it
                                                 play('stamp');
@@ -597,7 +601,7 @@ export function Accuse() {
                         </Link>
                     </div>
                 </Group>
-                <FileFoot label={c.caseLabel} n={c.id} form />
+                <FileFoot label={c.caseLabel} n={c.id} form suspect={save.step === 2 ? accused : ''} />
             </div>
         </FileCard>
     );
@@ -607,6 +611,7 @@ export function Closed() {
     const { save } = useGame();
     const c = useCase();
     const cp = useCasePaths();
+    const accused = c.data.people.filter((p) => p.right)[0]?.text || '';
     // the last page belongs to a case that is actually closed. The address is only a name
     // in the tab's bar: typing it into a case still open used to print the whole answer.
     if (!save.closed) {
@@ -634,6 +639,7 @@ export function Closed() {
                     اتقفلت
                 </div>
                 <c.ending closed={save.closed} />
+                <FileFoot label={c.caseLabel} n={c.id} victim={c.data.victim} form suspect={accused} charge={save.charge || ''} />
             </div>
         </FileCard>
     );

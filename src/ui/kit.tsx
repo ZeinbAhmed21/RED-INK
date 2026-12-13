@@ -20,11 +20,16 @@ export function FileFoot({
     n,
     victim,
     form,
+    suspect,
+    charge,
 }: {
     label: string;
     n: number;
     victim?: string;
     form?: boolean;
+    /** her own answers, written back on the file: the name she picked and the charge she chose */
+    suspect?: string;
+    charge?: string;
 }) {
     const num = String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
     return (
@@ -33,11 +38,11 @@ export function FileFoot({
                 <div className="ri-form">
                     <div className="ri-form-row">
                         <span className="ri-form-label">المتهم</span>
-                        <span className="ri-form-rule" />
+                        <span className="ri-form-rule">{suspect ? <span className="ri-form-value">{suspect}</span> : null}</span>
                     </div>
                     <div className="ri-form-row">
                         <span className="ri-form-label">التهمة</span>
-                        <span className="ri-form-rule" />
+                        <span className="ri-form-rule">{charge ? <span className="ri-form-value">{charge}</span> : null}</span>
                     </div>
                 </div>
             ) : null}

@@ -401,7 +401,8 @@ body { background: var(--ds-page); }
     padding-bottom: 6px;
 }
 .ri-form-label { font-size: calc(12px * var(--ri-scale)); color: #a9a49e; letter-spacing: 0.04em; }
-.ri-form-rule { flex: 1 1 auto; height: calc(18px * var(--ri-scale)); }
+.ri-form-rule { flex: 1 1 auto; height: calc(18px * var(--ri-scale)); display: flex; align-items: flex-end; }
+.ri-form-value { font-size: calc(15px * var(--ri-scale)); color: #e8e3dc; }
 .ri-stamp {
     align-self: flex-end;
     transform: rotate(-3deg);
