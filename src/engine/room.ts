@@ -58,6 +58,8 @@ export type Prop = {
     hideInMirror?: boolean;
     /** turns on its own axis to keep facing the player, once the room starts watching back */
     faceCamera?: boolean;
+    /** breathing, and shifting its weight, but only while she is not looking straight at it */
+    alive?: boolean;
 };
 
 /** A rectangle on the floor, in the room's own metres. */
