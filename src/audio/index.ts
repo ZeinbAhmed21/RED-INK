@@ -71,6 +71,9 @@ function distantCar() {
 }
 
 let toneKind = '';
+/** the flat's voice once the case has changed: darker, lower, and it stays that way */
+let roomMoodDark = false;
+let flatMood: ((dark: boolean) => void) | null = null;
 let toneStop: (() => void) | null = null;
 let streetGain: GainNode | null = null;
 let streetLp: BiquadFilterNode | null = null;
@@ -88,6 +91,9 @@ const STREET: Record<string, [number, number]> = {
 
 function roomFlat(c: AudioContext, out: GainNode): (() => void)[] {
     const stops: (() => void)[] = [];
+    // the same bed, with one hand on it: when the case has changed the mains drop and the
+    // air closes down, and it stays there for as long as she is in the room
+    const mood: { lp?: BiquadFilterNode; g?: GainNode; ag?: GainNode; air?: BiquadFilterNode } = {};
     // a flat that is lived in: the mains through the wall, and a fridge that breathes
     const hum = c.createOscillator();
     hum.type = 'sawtooth';
@@ -134,7 +140,26 @@ function roomFlat(c: AudioContext, out: GainNode): (() => void)[] {
     ag.connect(out);
     air.start();
     stops.push(() => air.stop());
+    flatMood = (dark: boolean) => {
+        const t = c.currentTime;
+        mood.lp?.frequency.setTargetAtTime(dark ? 120 : 190, t, 0.25);
+        mood.g?.gain.setTargetAtTime(dark ? 0.011 : 0.016, t, 0.25);
+        mood.air?.frequency.setTargetAtTime(dark ? 230 : 320, t, 0.25);
+        mood.ag?.gain.setTargetAtTime(dark ? 0.006 : 0.012, t, 0.25);
+    };
+    mood.lp = lp;
+    mood.g = g;
+    mood.ag = ag;
+    mood.air = bp;
+    flatMood(roomMoodDark);
     return stops;
+}
+
+/** The room's voice, told what state the case is in. Called whenever the flat changes, and
+ *  again on every walk in, so a room she has already changed is wrong before she looks. */
+export function setRoomMood(dark: boolean) {
+    roomMoodDark = dark;
+    flatMood?.(dark);
 }
 
 function roomShop(c: AudioContext, out: GainNode): (() => void)[] {

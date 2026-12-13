@@ -1,5 +1,5 @@
 import { useEffect } from '../vendor/react';
-import { setMuted } from '../audio';
+import { setMuted, setRoomMood } from '../audio';
 import type { EngineHandle } from '../engine/engine';
 
 /** What the room is told after it is built: how far the case has moved, what is written on
@@ -33,5 +33,6 @@ export function useRoomSync(engineRef: { current: EngineHandle | null }, room: R
         engineRef.current?.setMirrorGap(gap);
         engineRef.current?.setDim(gap);
         engineRef.current?.setWatching(gap);
+        setRoomMood(gap);
     }, [gap]);
 }
