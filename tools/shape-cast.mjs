@@ -37,7 +37,7 @@ const SPEC = {
 const POSE = {
     dito: { tilt: 0.085, arm: 0.12 },
     marta: { tilt: 0.035, arm: 0.78 },
-    rafa: { tilt: 0.05, hip: 1 },
+    rafa: { weight: 1, yaw: -0.26 },
 };
 
 function pose(p, spec) {
@@ -57,6 +57,31 @@ function pose(p, spec) {
             const x = p[i * 3], y = p[i * 3 + 1];
             p[i * 3] = x * ca - y * sa;
             p[i * 3 + 1] = x * sa + y * ca;
+        }
+    }
+    if (spec.weight) {
+        // the weight goes onto one leg: the body settles over it, the other leg carries nothing
+        const w = spec.weight, ankle = top * 0.06, hip = top * 0.52;
+        for (let i = 0; i < n; i++) {
+            const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+            if (y > ankle) {
+                const k = Math.min(1, (y - ankle) / (hip - ankle));
+                p[i * 3] = x - 0.05 * w * k;
+            }
+            if (x > 0.02 && y < hip * 0.95) {
+                const k = 1 - y / (hip * 0.95);
+                p[i * 3 + 2] = z + 0.045 * w * k;
+                p[i * 3] = p[i * 3] + 0.012 * w * k;
+            }
+            if (y > top * 0.76 && y < top * 0.90 && x > 0) p[i * 3 + 1] = y - 0.014 * w;
+        }
+    }
+    if (spec.yaw) {
+        const a = spec.yaw, ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < n; i++) {
+            const x = p[i * 3], z = p[i * 3 + 2];
+            p[i * 3] = x * ca - z * sa;
+            p[i * 3 + 2] = x * sa + z * ca;
         }
     }
     if (spec.arm) {

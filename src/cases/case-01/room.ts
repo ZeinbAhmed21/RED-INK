@@ -386,7 +386,7 @@ export function buildRoom(): Room {
             ],
         },
         // the player comes in at the door and faces into the room
-        spawn: { at: [-1.18, -1.88], yaw: Math.PI - 0.52, pitch: -0.12 },
+        spawn: { at: [0.3, -2.2], yaw: Math.PI, pitch: -0.16 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },
