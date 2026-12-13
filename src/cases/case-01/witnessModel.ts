@@ -25,11 +25,13 @@ function partFor(id: string): Prop['part'] {
 }
 
 /** Anyone in this case's cast, standing where they are told to stand. */
-export function castModel(id: string, at: Vec3, yaw: number): Prop[] {
-    return [{ part: partFor(id), at, yaw }];
+export function castModel(id: string, at: Vec3, yaw: number, watch = true): Prop[] {
+    // once the flat has changed, whoever can move turns to keep her in view
+    return [{ part: partFor(id), at, yaw, faceCamera: watch }];
 }
 
 /** The neighbour, in the doorway of his own flat. */
 export function ezzatModel(at: Vec3, yaw: number): Prop[] {
-    return castModel('ezzat', at, yaw);
+    // he is leaning in his own doorframe and stays leaning in it, whatever the flat does
+    return castModel('ezzat', at, yaw, false);
 }
