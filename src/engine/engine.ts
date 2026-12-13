@@ -67,6 +67,8 @@ export type EngineHandle = {
     setMirrorGap: (on: boolean) => void;
     setDim: (on: boolean) => void;
     setWatching: (on: boolean) => void;
+    /** the light dips once, and comes back: the room noticed what she noticed */
+    pulseLight: () => void;
     /** look back into the room from the glass, as the glass would show it */
     setMirrorView: (on: boolean) => void;
     inspect: (id: string) => void;
@@ -694,6 +696,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     let dimmed = false;
     // A room that has started watching back: the props marked faceCamera turn to follow her.
     let watching = false;
+    // one dip of the lamp, from 1 back down to 0
+    let lampPulse = 0;
     let moveX = 0;
     let moveY = 0;
     let walkTo: Vec3 | null = null;
@@ -780,7 +784,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         gl.uniformMatrix4fv(L.view, false, v);
         gl.uniform3fv(L.cam, camPos);
         gl.uniform4fv(L.clip, clip);
-        const lampK = dimmed ? 0.4 : 1;
+        const lampK = (dimmed ? 0.4 : 1) * (1 - 0.55 * lampPulse);
         const ambK = dimmed ? 0.42 : 1;
         const fillK = dimmed ? 0.5 : 1;
         const winK = dimmed ? 0.6 : 1;
@@ -1022,7 +1026,11 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         if (dead) return;
         const dt = last ? Math.min((now - last) / 1000, 0.06) : 0.016;
         last = now;
-        const paint = moving();
+        if (lampPulse > 0) {
+            lampPulse = Math.max(0, lampPulse - dt * 1.8);
+            dirty = true;
+        }
+        const paint = moving() || lampPulse > 0;
         if (paint) {
             dirty = false;
             acc += dt;
@@ -1563,6 +1571,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         setDim(on: boolean) {
             if (dimmed === on) return;
             dimmed = on;
+            dirty = true;
+        },
+        pulseLight() {
+            lampPulse = 1;
             dirty = true;
         },
         setWatching(on: boolean) {

@@ -269,6 +269,7 @@ export function RoomScreen() {
                     visits={save.visits}
                     found={spotsSeen(c, save.seen)}
                     gap={save.gap}
+                    flicker={needMet({ said: ['ezzat', 'night'] }, save) && needMet({ spot: 'phone' }, save)}
                     sound={save.sound}
                     onSeen={(id: string) => seenSpot(id)}
                     onAsk={(witnessId, questionId) => patch((prev) => {

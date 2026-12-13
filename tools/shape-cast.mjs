@@ -37,7 +37,7 @@ const SPEC = {
 const POSE = {
     dito: { tilt: 0.085, arm: 0.12 },
     marta: { tilt: 0.035, arm: 0.78 },
-    rafa: { weight: 1, yaw: -0.26 },
+    rafa: { weight: 1.5, yaw: -0.26, headTurn: 0.34 },
     cardim: { slump: 1 },
 };
 
@@ -88,6 +88,17 @@ function pose(p, spec) {
                 p[i * 3 + 1] = hip + dy * ca - z * sa;
                 p[i * 3 + 2] = dy * sa + z * ca;
             }
+        }
+    }
+    if (spec.headTurn) {
+        // the head alone, turned about the neck: he heard her come in and looked up
+        const neck = top * 0.80;
+        const a = spec.headTurn, ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < n; i++) {
+            if (p[i * 3 + 1] < neck) continue;
+            const x = p[i * 3], z = p[i * 3 + 2];
+            p[i * 3] = x * ca - z * sa;
+            p[i * 3 + 2] = x * sa + z * ca;
         }
     }
     if (spec.yaw) {

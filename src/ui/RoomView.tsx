@@ -23,6 +23,8 @@ type Props = {
     visits: number;
     found: number;
     gap: boolean;
+    /** she has just put the call and the claim side by side, and the light answers it */
+    flicker: boolean;
     sound: boolean;
     onSeen: (id: string) => void;
     onAsk: (witnessId: string, questionId: string) => void;
@@ -101,7 +103,7 @@ export function RoomView(props: Props) {
         onFps: (n: number) => propsRef.current.onFps?.(n),
     });
     const stageH = useStageHeight(wrapRef);
-    useRoomSync(engineRef, { stage: props.stage, ink: props.ink, sound: props.sound, gap: props.gap });
+    useRoomSync(engineRef, { stage: props.stage, ink: props.ink, sound: props.sound, gap: props.gap, flicker: props.flicker });
     useKeyboardWalk(engineRef);
 
     const leaveMirror = () => {
