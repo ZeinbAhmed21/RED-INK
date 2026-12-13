@@ -30,7 +30,50 @@ const SPEC = {
     zelia:   { h: 0.925, sh: 0.90, headW: 0.97, jaw: 0.95, hollow: 0.65, sag: 0.9, squint: 0.8, lip: 0.85, brow: 0.6, stoop: 0.85, headH: 1.02, noseW: 1.06, noseL: 0.25, mouthW: 0.92, eyeGap: 0.96, forehead: 0.3 },
 };
 
-function shape(v, s) {
+
+// What each of them was doing when she walked in. The pack bakes one frame of a clip, and its
+// clips are gestures and strides, none of them a lean or a hand on a frame, so the poses are
+// built into the mesh: a body tilted off its own feet, an arm brought up to a doorframe.
+const POSE = {
+    dito: { tilt: 0.085, arm: 0.12 },
+    marta: { tilt: 0.035, arm: 0.78 },
+    rafa: { tilt: 0.05, hip: 1 },
+};
+
+function pose(p, spec) {
+    if (!spec) return;
+    const n = p.length / 3;
+    const ys = p.filter((_, i) => i % 3 === 1);
+    const top = Math.max(...ys);
+    if (spec.hip) {
+        for (let i = 0; i < n; i++) {
+            const y = p[i * 3 + 1];
+            if (y < top * 0.56) p[i * 3] += 0.022 * spec.hip * (1 - y / (top * 0.56));
+        }
+    }
+    if (spec.tilt) {
+        const a = spec.tilt, ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < n; i++) {
+            const x = p[i * 3], y = p[i * 3 + 1];
+            p[i * 3] = x * ca - y * sa;
+            p[i * 3 + 1] = x * sa + y * ca;
+        }
+    }
+    if (spec.arm) {
+        const shX = 0.15, shY = top * 0.795;
+        const a = spec.arm * 1.25, ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < n; i++) {
+            const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+            if (x > shX && y < shY && y > top * 0.5) {
+                const dy = y - shY, dz = z;
+                p[i * 3 + 1] = shY + dy * ca - dz * sa;
+                p[i * 3 + 2] = dy * sa + dz * ca;
+            }
+        }
+    }
+}
+
+function shape(id, v, s) {
     const p = Float64Array.from(v.pos);
     const n = p.length / 3;
     const yTop = Math.max(...p.filter((_, i) => i % 3 === 1));
@@ -121,13 +164,26 @@ function shape(v, s) {
         const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1;
         nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
     }
+    pose(p, POSE[id]);
+    nrm.fill(0);
+    for (let t = 0; t < idx.length; t += 3) {
+        const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3;
+        const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+        const vx = p[d] - p[a], vy = p[d + 1] - p[a + 1], vz = p[d + 2] - p[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        for (const o of [a, b, d]) { nrm[o] += nx; nrm[o + 1] += ny; nrm[o + 2] += nz; }
+    }
+    for (let i = 0; i < nrm.length; i += 3) {
+        const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1;
+        nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
+    }
     return { pos: Array.from(p), nrm: Array.from(nrm), uv: v.uv, idx: v.idx, tex: v.tex };
 }
 
 const out = {};
 for (const [id, v] of Object.entries(src)) {
     const s = SPEC[id] || {};
-    const shaped = shape(v, s);
+    const shaped = shape(id, v, s);
     const ys = shaped.pos.filter((_, i) => i % 3 === 1);
     out[id] = shaped;
     console.log(id.padEnd(9), 'height', (Math.max(...ys)).toFixed(3));
