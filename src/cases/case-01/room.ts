@@ -43,7 +43,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
     // dark and close: one warm source, and everything else falls off into the room
     return {
         lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
-        fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 3.4 },
+        fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 4.6 },
         key: {
             pos: [0.86, 1.9, 0.62] as Vec3,
             dir: [0.55, -0.45, -0.95] as Vec3,
@@ -51,7 +51,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
             range: 3.2,
             cone: 0.4,
         },
-        amb: 0.26,
+        amb: 0.36,
         win: 0.7,
     };
 }
@@ -301,7 +301,7 @@ export function buildRoom(): Room {
             ...ezzatModel([1.42, 0, -0.35], Math.PI + 0.25),
             // the doorman's wife, just inside the door, and the boy from the shop by the window:
             // the three people this case turns on, standing in the room it happened in
-            ...castModel('omsaber', [-1.55, 0, -1.55], Math.PI - 0.55),
+            ...castModel('omsaber', [1.02, 0, 1.86], Math.PI + 0.42),
             ...castModel('karim', [1.34, 0, -1.42], Math.PI - 0.18),
             { part: { geom: newsGeom, tex: 'news', tint: [1.05, 1.02, 0.95] }, at: [0, 0, 0] },
             // the window's light where it lands: the street through five bars, laid on the floor
@@ -321,7 +321,7 @@ export function buildRoom(): Room {
                 : []),
             // the man at the desk: shifts a little lower once the player has seen him properly
             {
-                part: { geom: bodyGeom, tex: 'plaster', tint: [0.19, 0.18, 0.17] },
+                part: { geom: bodyGeom, tex: 'plaster', tint: [0.3, 0.28, 0.26] },
                 at: [-0.32, 0, -0.06],
                 from: 2,
                 to: [-0.32, -0.0024, -0.06],
@@ -386,7 +386,7 @@ export function buildRoom(): Room {
             ],
         },
         // the player comes in at the door and faces into the room
-        spawn: { at: [0.15, -1.72], yaw: Math.PI, pitch: -0.22 },
+        spawn: { at: [-1.18, -1.88], yaw: Math.PI - 0.52, pitch: -0.12 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },
@@ -395,7 +395,7 @@ export function buildRoom(): Room {
             { pos: [-1.2, 0, D - 0.12], w: 1.2, d: 0.5 },
             // and the ones the three of them cast, standing where they stand
             { pos: [1.42, 0, -0.35], w: 0.8, d: 1.1 },
-            { pos: [-1.55, 0, -1.55], w: 0.8, d: 1.0 },
+            { pos: [1.02, 0, 1.86], w: 0.8, d: 1.0 },
             { pos: [1.34, 0, -1.42], w: 0.8, d: 1.0 },
         ],
         // the light is the direction: one warm source, or one flat clinical light, or the
