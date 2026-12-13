@@ -29,9 +29,6 @@ export function FileFoot({
     const num = String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
     return (
         <div className="ri-foot">
-            {/* a case file is ruled paper: the lines run down to the foot, so a page with little
-                written on it still looks like a page waiting to be written on */}
-            <div className="ri-ruled" aria-hidden="true" />
             {form ? (
                 <div className="ri-form">
                     <div className="ri-form-row">
@@ -44,6 +41,10 @@ export function FileFoot({
                     </div>
                 </div>
             ) : null}
+            {/* a case file is ruled paper: the form follows the page's own text, and the lines
+                run on underneath it down to the stamp, so the space a short page leaves reads as
+                paper waiting to be written on rather than as a gap */}
+            <div className="ri-ruled" aria-hidden="true" />
             <div className="ri-stamp">
                 <span className="ri-stamp-top">{label}</span>
                 <span className="ri-stamp-num">{'ملف ' + num}</span>
