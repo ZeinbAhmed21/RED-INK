@@ -319,21 +319,8 @@ export function buildRoom(): Room {
                       },
                   ]
                 : []),
-            // the man at the desk: shifts a little lower once the player has seen him properly
-            {
-                part: { geom: bodyGeom, tex: 'plaster', tint: [0.42, 0.39, 0.35] },
-                at: [-0.32, 0, -0.06],
-                from: 2,
-                to: [-0.32, -0.0024, -0.06],
-                hideInMirror: true,
-            },
-            // the head, in skin
-            {
-                part: { geom: headGeom, tex: 'plaster', tint: [0.62, 0.5, 0.42] },
-                at: [-0.32, 0, -0.06],
-                hideInMirror: true,
-                faceCamera: true,
-            },
+            // the man at the desk: he is in the chair, and his weight has gone forward onto it
+            ...castModel('fathy', [-0.32, 0, -0.06], 0),
             // the drawer, pulled out later in the case
             {
                 part: { geom: drawerGeom, tex: 'wood', tint: [1, 1, 1] },

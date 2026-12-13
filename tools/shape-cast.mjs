@@ -38,6 +38,7 @@ const POSE = {
     dito: { tilt: 0.085, arm: 0.12 },
     marta: { tilt: 0.035, arm: 0.78 },
     rafa: { weight: 1, yaw: -0.26 },
+    cardim: { slump: 1 },
 };
 
 function pose(p, spec) {
@@ -74,6 +75,19 @@ function pose(p, spec) {
                 p[i * 3] = p[i * 3] + 0.012 * w * k;
             }
             if (y > top * 0.76 && y < top * 0.90 && x > 0) p[i * 3 + 1] = y - 0.014 * w;
+        }
+    }
+    if (spec.slump) {
+        // the weight has gone forward: everything above the hips folds over the desk
+        const hip = top * 0.34;
+        const a = spec.slump * 0.62, ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < n; i++) {
+            const y = p[i * 3 + 1], z = p[i * 3 + 2];
+            if (y > hip) {
+                const dy = y - hip;
+                p[i * 3 + 1] = hip + dy * ca - z * sa;
+                p[i * 3 + 2] = dy * sa + z * ca;
+            }
         }
     }
     if (spec.yaw) {
