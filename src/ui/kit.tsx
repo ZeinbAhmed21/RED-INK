@@ -13,6 +13,46 @@ export function FileCard({ lang, dir, children }: { lang?: string; dir?: string;
     );
 }
 
+/** What a case file carries at the bottom of its page: the ruled form where the accusation is
+ *  written, and the stamp in the corner that says which file this is. */
+export function FileFoot({
+    label,
+    n,
+    victim,
+    form,
+}: {
+    label: string;
+    n: number;
+    victim?: string;
+    form?: boolean;
+}) {
+    const num = String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    return (
+        <div className="ri-foot">
+            {/* a case file is ruled paper: the lines run down to the foot, so a page with little
+                written on it still looks like a page waiting to be written on */}
+            <div className="ri-ruled" aria-hidden="true" />
+            {form ? (
+                <div className="ri-form">
+                    <div className="ri-form-row">
+                        <span className="ri-form-label">المتهم</span>
+                        <span className="ri-form-rule" />
+                    </div>
+                    <div className="ri-form-row">
+                        <span className="ri-form-label">التهمة</span>
+                        <span className="ri-form-rule" />
+                    </div>
+                </div>
+            ) : null}
+            <div className="ri-stamp">
+                <span className="ri-stamp-top">{label}</span>
+                <span className="ri-stamp-num">{'ملف ' + num}</span>
+                {victim ? <span className="ri-stamp-bot">{victim}</span> : null}
+            </div>
+        </div>
+    );
+}
+
 export function Header({ title, fact, intro }: { title: string; fact?: string; intro?: string }) {
     return (
         <header className="ri-file-head">

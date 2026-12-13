@@ -363,14 +363,61 @@ body { background: var(--ds-page); }
     max-width: 640px;
     margin: 0 auto;
     /* a short page used to stop halfway down the phone and leave the rest black. The sheet now
-       reaches the bottom of the screen and carries a faint grain and a hairline down each side,
-       so a page with little on it still reads as a page rather than as a gap. */
+       reaches the bottom of the screen, carries a faint grain and a ruled red margin down the
+       side the writing does not reach, and holds its own foot at the bottom edge. */
     min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 46%),
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px);
+        linear-gradient(
+            90deg,
+            transparent calc(100% - 23px),
+            rgba(163, 35, 27, 0.26) calc(100% - 23px),
+            rgba(163, 35, 27, 0.26) calc(100% - 22px),
+            transparent calc(100% - 22px)
+        ),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 46%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
     border-inline: 1px solid rgba(255, 255, 255, 0.055);
 }
+.ri-file > .ri-ar { display: flex; flex-direction: column; flex: 1 1 auto; }
+/* the foot of the file: the ruled form where the accusation is written, and the stamp */
+.ri-foot { flex: 1 1 auto; padding-top: 24px; display: flex; flex-direction: column; gap: 18px; }
+.ri-ruled {
+    flex: 1 1 auto;
+    min-height: calc(96px * var(--ri-scale));
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.07) 0 1px,
+        transparent 1px calc(26px * var(--ri-scale))
+    );
+}
+.ri-form { display: flex; flex-direction: column; gap: 16px; }
+.ri-form-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.26);
+    padding-bottom: 6px;
+}
+.ri-form-label { font-size: calc(12px * var(--ri-scale)); color: #a9a49e; letter-spacing: 0.04em; }
+.ri-form-rule { flex: 1 1 auto; height: calc(18px * var(--ri-scale)); }
+.ri-stamp {
+    align-self: flex-end;
+    transform: rotate(-3deg);
+    border: 2px solid rgba(163, 35, 27, 0.55);
+    box-shadow: inset 0 0 0 2px rgba(163, 35, 27, 0.16);
+    border-radius: 3px;
+    padding: 7px 14px 8px;
+    color: rgba(198, 62, 50, 0.92);
+    text-align: center;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    opacity: 0.92;
+}
+.ri-stamp-top { display: block; font-size: calc(10px * var(--ri-scale)); opacity: 0.8; }
+.ri-stamp-num { display: block; font-size: calc(16px * var(--ri-scale)); font-weight: 600; }
+.ri-stamp-bot { display: block; font-size: calc(11px * var(--ri-scale)); opacity: 0.78; }
 .ri-file-head { margin: 0 0 22px; }
 .ri-file-title { font-size: calc(30px * var(--ri-scale)); margin: 0 0 4px; letter-spacing: 0.08em; color: var(--ds-ink); }
 .ri-file-fact { margin: 0 0 12px; font-size: calc(13px * var(--ri-scale)); color: var(--ds-teal); letter-spacing: 0.04em; }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from '../vendor/react';
-import { Callout, ChoiceRow, FileCard, Group } from './kit';
+import { Callout, ChoiceRow, FileCard, FileFoot, Group } from './kit';
 import { Link } from './router';
 import type { Case, Need } from '../cases/types';
 import { casePath, useCase, useCaseNumber, useCasePaths } from './case';
@@ -467,6 +467,7 @@ export function Journal() {
                     roomPath={cp('room')}
                     roomWord={c.roomWord}
                 />
+                <FileFoot label={c.caseLabel} n={c.id} victim={c.data.victim} />
             </div>
         </FileCard>
     );
@@ -512,6 +513,7 @@ export function Accuse() {
                             </Link>
                         </div>
                     </Group>
+                    <FileFoot label={c.caseLabel} n={c.id} form />
                 </div>
             </FileCard>
         );
@@ -595,6 +597,7 @@ export function Accuse() {
                         </Link>
                     </div>
                 </Group>
+                <FileFoot label={c.caseLabel} n={c.id} form />
             </div>
         </FileCard>
     );
