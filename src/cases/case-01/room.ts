@@ -43,7 +43,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
     // dark and close: one warm source, and everything else falls off into the room
     return {
         lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
-        fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 2.4 },
+        fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 3.4 },
         key: {
             pos: [0.86, 1.9, 0.62] as Vec3,
             dir: [0.55, -0.45, -0.95] as Vec3,
@@ -51,7 +51,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
             range: 3.2,
             cone: 0.4,
         },
-        amb: 0.16,
+        amb: 0.26,
         win: 0.7,
     };
 }
@@ -207,6 +207,40 @@ export function buildRoom(): Room {
     // and the window itself, seen from inside a dark room: a barred panel of street light
     addBox(glowGeom, [-0.01, -0.55, -0.5], [0.01, 0.55, 0.5], 1);
 
+
+    // ---- what else a flat keeps: the things that make a room lived in ----
+    // curtains on a rod, drawn half across the glass
+    addBox(brass, [W - 0.19, 2.18, winZ0 - 0.34], [W - 0.14, 2.21, winZ1 + 0.34], 0.2);
+    addBox(fabric, [W - 0.2, 0.92, winZ0 - 0.3], [W - 0.11, 2.18, winZ0 - 0.02], 0.55);
+    addBox(fabric, [W - 0.2, 0.92, winZ1 + 0.02], [W - 0.11, 2.18, winZ1 + 0.3], 0.55);
+    // the mat in the middle of the floor, worn thin where feet cross it
+    addBox(fabric, [-1.15, 0.002, -0.78], [0.45, 0.012, 0.34], 0.85);
+    // paint worn off the doorframe where hands go, and off the edge of the door
+    addBox(paper, [doorX1, 0.94, -D + 0.02], [doorX1 + 0.014, 1.36, -D + 0.065], 0.4);
+    addBox(paper, [doorX0 + 0.01, 0.88, -D + 0.06], [doorX0 + 0.03, 1.3, -D + 0.07], 0.4);
+    addBox(paper, [doorX1 - 0.2, 1.02, -D + 0.056], [doorX1 - 0.02, 1.14, -D + 0.06], 0.3);
+    // a clock on the wall by the door, stopped at the hour the flat went quiet
+    addBox(paper, [0.92, 1.84, -D + 0.012], [1.2, 2.12, -D + 0.028], 0.3);
+    addBox(brass, [0.9, 1.82, -D + 0.008], [1.22, 1.86, -D + 0.032], 0.1);
+    addBox(brass, [0.9, 2.1, -D + 0.008], [1.22, 2.14, -D + 0.032], 0.1);
+    addBox(brass, [0.9, 1.82, -D + 0.008], [0.94, 2.14, -D + 0.032], 0.1);
+    addBox(brass, [1.18, 1.82, -D + 0.008], [1.22, 2.14, -D + 0.032], 0.1);
+    addBox(brass, [1.055, 1.9, -D + 0.03], [1.07, 2.0, -D + 0.036], 0.1);
+    addBox(brass, [1.02, 1.97, -D + 0.03], [1.07, 1.995, -D + 0.036], 0.1);
+    // the papers he was going through, on the desk and one dropped on the floor
+    addBox(paper, [-0.72, 0.8, 0.28], [-0.36, 0.816, 0.62], 0.4);
+    addBox(paper, [-0.66, 0.816, 0.32], [-0.3, 0.83, 0.58], 0.35);
+    addBox(paper, [0.08, 0.002, -1.16], [0.44, 0.013, -0.9], 0.45);
+    // a kettle and a glass on the dresser
+    addCylinder(metal, 0.52, D - 0.22, 0.86, 1.06, 0.085, 12, 0.2);
+    addBox(metal, [0.6, 0.92, D - 0.26], [0.7, 0.96, D - 0.22], 0.15);
+    addCylinder(metal, 0.24, D - 0.2, 0.86, 0.96, 0.032, 10, 0.15);
+    // the stool she pulls up to the dresser
+    addBox(wood, [-1.55, 0.42, 1.35], [-1.15, 0.47, 1.75], 0.4);
+    for (const [lx, lz] of [[-1.53, 1.37], [-1.19, 1.37], [-1.53, 1.71], [-1.19, 1.71]] as number[][]) {
+        addBox(wood, [lx, 0, lz], [lx + 0.05, 0.44, lz + 0.05], 0.3);
+    }
+
     // ---- the body, in its own local space: origin on the floor under the chair ----
     const bodyGeom = emptyGeom();
     // a man who died sitting at his desk: hips on the chair, chest folded forward over the
@@ -268,7 +302,7 @@ export function buildRoom(): Room {
             // the doorman's wife, just inside the door, and the boy from the shop by the window:
             // the three people this case turns on, standing in the room it happened in
             ...castModel('omsaber', [-1.55, 0, -1.55], Math.PI - 0.55),
-            ...castModel('karim', [1.52, 0, -1.05], Math.PI - 0.35),
+            ...castModel('karim', [1.34, 0, -1.42], Math.PI - 0.18),
             { part: { geom: newsGeom, tex: 'news', tint: [1.05, 1.02, 0.95] }, at: [0, 0, 0] },
             // the window's light where it lands: the street through five bars, laid on the floor
             // at the angle the light comes in at
@@ -348,6 +382,7 @@ export function buildRoom(): Room {
                 { x0: 1.7, z0: 0.44, x1: 2.2, z1: 1.84 }, // wardrobe
                 { x0: -0.26, z0: 1.96, x1: 0.98, z1: 2.4 }, // dresser
                 { x0: -1.78, z0: 2.18, x1: -0.62, z1: 2.4 }, // shelf
+                { x0: -1.58, z0: 1.32, x1: -1.12, z1: 1.78 }, // stool
             ],
         },
         // the player comes in at the door and faces into the room
@@ -361,7 +396,7 @@ export function buildRoom(): Room {
             // and the ones the three of them cast, standing where they stand
             { pos: [1.42, 0, -0.35], w: 0.8, d: 1.1 },
             { pos: [-1.55, 0, -1.55], w: 0.8, d: 1.0 },
-            { pos: [1.52, 0, -1.05], w: 0.8, d: 1.0 },
+            { pos: [1.34, 0, -1.42], w: 0.8, d: 1.0 },
         ],
         // the light is the direction: one warm source, or one flat clinical light, or the
         // street through the bars and almost nothing else
