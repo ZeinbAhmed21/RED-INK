@@ -42,7 +42,7 @@ function lightFor(look: LookId): Pick<Room, 'lamp' | 'fill' | 'key' | 'amb' | 'w
     }
     // dark and close: one warm source, and everything else falls off into the room
     return {
-        lamp: { pos: [-0.3, 2.0, 0.4] as Vec3, dir: [0, -1, 0] as Vec3 },
+        lamp: { pos: [-0.34, 1.74, 0.02] as Vec3, dir: [0, -1, 0] as Vec3 },
         fill: { pos: [-0.5, 1.3, 0.95] as Vec3, color: [1.1, 0.72, 0.42] as Vec3, range: 4.6 },
         key: {
             pos: [0.86, 1.9, 0.62] as Vec3,
@@ -321,7 +321,7 @@ export function buildRoom(): Room {
                 : []),
             // the man at the desk: shifts a little lower once the player has seen him properly
             {
-                part: { geom: bodyGeom, tex: 'plaster', tint: [0.3, 0.28, 0.26] },
+                part: { geom: bodyGeom, tex: 'plaster', tint: [0.42, 0.39, 0.35] },
                 at: [-0.32, 0, -0.06],
                 from: 2,
                 to: [-0.32, -0.0024, -0.06],
@@ -386,7 +386,7 @@ export function buildRoom(): Room {
             ],
         },
         // the player comes in at the door and faces into the room
-        spawn: { at: [0.3, -2.2], yaw: Math.PI, pitch: -0.16 },
+        spawn: { at: [-1.18, -1.88], yaw: Math.PI - 0.52, pitch: -0.12 },
         contacts: [
             { pos: [-0.3, 0, 0.6], w: 1.9, d: 1.1 },
             { pos: [-0.32, 0, -0.06], w: 0.9, d: 0.9 },
