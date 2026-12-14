@@ -866,7 +866,8 @@ html[data-look] .ri-conversation {
 .ri-dialog-caption { padding-inline-start: 10px; border-inline-start: 2px solid #615851; }
 .ri-dialog-caption[data-playing='1'] { border-inline-start-color: #ed756a; }
 .ri-dialog-caption p { margin: 6px 0; line-height: 1.55; }
-.ri-dialog-questions { display: grid; gap: 5px; margin-top: 6px; }
+/* room under the last question so it does not sit flush against the bottom edge of a phone */
+.ri-dialog-questions { display: grid; gap: 5px; margin-top: 6px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .ri-dialog-questions .ri-qbtn { min-height: 44px; }
 
 /* ---------- the three directions ---------- */
