@@ -5,3 +5,7 @@ node_modules/
 .DS_Store
 *.log
 preview/
+
+# signing material never belongs in the repo
+*.jks
+*.keystore
