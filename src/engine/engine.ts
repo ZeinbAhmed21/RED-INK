@@ -1008,7 +1008,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // The mark keeps its size on the screen rather than in the room: half a metre away and
         // two metres away it reads the same, which is what makes it a sign and not a sticker
         // that grows into the furniture when she stands next to it.
-        const size = clamp(bestD * 0.13, 0.07, 0.32) * (1 + 0.06 * pulse);
+        const size = clamp(bestD * 0.15, 0.08, 0.36) * (1 + 0.06 * pulse);
         gl.uniformMatrix4fv(F.model, false, trs(at, Math.atan2(dir[0], dir[2]), size));
         gl.uniform3fv(F.tint, [1, 1, 1]);
         gl.uniform1f(F.alpha, 0.55 + 0.45 * pulse);
