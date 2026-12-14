@@ -99,7 +99,17 @@ export function RoomConversation({ witness, asked, clips, sound, onAsk, onClose 
                 <button className="ri-dialog-small" type="button" onClick={onClose}>خلاص</button>
             </header>
             <div className="ri-dialog-caption" data-playing={playing ? '1' : '0'} aria-live="polite">
-                <p>{shown === null ? line.text : words.current.slice(0, shown).join(' ')}</p>
+                <p>
+                    {shown === null
+                        ? line.text
+                        : words.current.map((w, i) =>
+                              i < shown ? (
+                                  <span key={i}>{w + ' '}</span>
+                              ) : (
+                                  <span key={i} style={{ visibility: 'hidden' }}>{w + ' '}</span>
+                              ),
+                          )}
+                </p>
             </div>
             {sound && clips[line.id] ? (
                 <button className="ri-dialog-small" type="button" onClick={() => speak(line.id, line.text)}>
