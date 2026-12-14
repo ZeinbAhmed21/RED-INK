@@ -851,6 +851,15 @@ body { background: var(--ds-page); }
 
 /* Keep the figure visible above the conversation on a phone. */
 .ri-conversation { max-height: 54%; padding-block: 10px; }
+/* while a person is talking, the room's own bar and its hint step out of the way: they were
+   showing through the sheet and landing on top of the questions */
+html[data-look] body:has(.ri-conversation) .ri-bar,
+html[data-look] body:has(.ri-conversation) .ri-progress-hint {
+    display: none !important;
+}
+html[data-look] .ri-conversation {
+    background: #16130f;
+}
 .ri-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .ri-dialog-header h2 { margin: 0; font-size: calc(16px * var(--ri-scale)); }
 .ri-dialog-small { min-height: 44px; padding: 4px 12px; border: 1px solid #655b51; border-radius: 8px; color: inherit; background: #221e1b; font: inherit; }
