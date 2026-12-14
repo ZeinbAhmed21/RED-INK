@@ -305,7 +305,7 @@ export const EVIDENCE: { id: string; text: string; rebut: string; right?: boolea
     },
     {
         id: 'time',
-        text: 'إنه قال الوقت بالدقيقة، ١١:٤٠، وهو بيقول إنه كان نايم.',
+        text: 'إنه سمع القفل الساعة ١١:٤٠ بالدقيقة، والقفل ده مش بيتسمع من أوضة جنبه — الترباس هو اللي بيوصل من ورا الحيطة.',
         rebut: '',
         right: true,
     },
