@@ -13,6 +13,52 @@ export function FileCard({ lang, dir, children }: { lang?: string; dir?: string;
     );
 }
 
+/** What a case file carries at the bottom of its page: the ruled form where the accusation is
+ *  written, and the stamp in the corner that says which file this is. */
+export function FileFoot({
+    label,
+    n,
+    victim,
+    form,
+    suspect,
+    charge,
+}: {
+    label: string;
+    n: number;
+    victim?: string;
+    form?: boolean;
+    /** her own answers, written back on the file: the name she picked and the charge she chose */
+    suspect?: string;
+    charge?: string;
+}) {
+    const num = String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    return (
+        <div className="ri-foot">
+            {form ? (
+                <div className="ri-form">
+                    <div className="ri-form-row">
+                        <span className="ri-form-label">المتهم</span>
+                        <span className="ri-form-rule">{suspect ? <span className="ri-form-value">{suspect}</span> : null}</span>
+                    </div>
+                    <div className="ri-form-row">
+                        <span className="ri-form-label">التهمة</span>
+                        <span className="ri-form-rule">{charge ? <span className="ri-form-value">{charge}</span> : null}</span>
+                    </div>
+                </div>
+            ) : null}
+            {/* a case file is ruled paper: the form follows the page's own text, and the lines
+                run on underneath it down to the stamp, so the space a short page leaves reads as
+                paper waiting to be written on rather than as a gap */}
+            <div className="ri-ruled" aria-hidden="true" />
+            <div className="ri-stamp">
+                <span className="ri-stamp-top">{label}</span>
+                <span className="ri-stamp-num">{'ملف ' + num}</span>
+                {victim ? <span className="ri-stamp-bot">{victim}</span> : null}
+            </div>
+        </div>
+    );
+}
+
 export function Header({ title, fact, intro }: { title: string; fact?: string; intro?: string }) {
     return (
         <header className="ri-file-head">

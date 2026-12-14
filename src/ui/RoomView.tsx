@@ -5,6 +5,8 @@ import { RoomStage } from './RoomStage';
 import { RoomStick } from './RoomStick';
 import { RoomTopline } from './RoomTopline';
 import { RoomSheet } from './RoomSheet';
+import { RoomConversation } from './RoomConversation';
+import { ezzatClips } from '../cases/case-01/witnessAudio';
 import { useRoomEngine } from './useRoomEngine';
 import { useRoomSheet } from './useRoomSheet';
 import type { Spot } from '../cases/types';
@@ -21,8 +23,11 @@ type Props = {
     visits: number;
     found: number;
     gap: boolean;
+    /** she has just put the call and the claim side by side, and the light answers it */
+    flicker: boolean;
     sound: boolean;
     onSeen: (id: string) => void;
+    onAsk: (witnessId: string, questionId: string) => void;
     /** who she has heard out: a spot can say more once one of them has spoken */
     asked: Record<string, string[]>;
     /** how many times she has opened each spot, kept in the save so the book can read it too */
@@ -50,6 +55,8 @@ export function RoomView(props: Props) {
     const firstWalk = useRef(props.entered !== true);
 
     const sheet = useRoomSheet(allSpots, props.ink);
+    const witness = props.caseId === 1 && sheet.note === 'witness:ezzat'
+        ? c.data.witnesses.find(w => w.id === 'ezzat') : undefined;
     // the glass is the hot the case names, and 'mirror' only as the default: a room whose
     // glass is called something else used to be a room where the glass did not open
     const glassId = c.mirrorSpot || 'mirror';
@@ -91,12 +98,12 @@ export function RoomView(props: Props) {
             sheet.open(id);
             // the mark is not a note like the others: it is written in front of her
             play(id.indexOf('ink-') === 0 ? 'ink' : 'note');
-            if (id.indexOf('ink-') !== 0) propsRef.current.onSeen(id);
+            if (!id.startsWith('ink-') && !id.startsWith('witness:')) propsRef.current.onSeen(id);
         },
         onFps: (n: number) => propsRef.current.onFps?.(n),
     });
     const stageH = useStageHeight(wrapRef);
-    useRoomSync(engineRef, { stage: props.stage, ink: props.ink, sound: props.sound, gap: props.gap });
+    useRoomSync(engineRef, { stage: props.stage, ink: props.ink, sound: props.sound, gap: props.gap, flicker: props.flicker });
     useKeyboardWalk(engineRef);
 
     const leaveMirror = () => {
@@ -111,7 +118,7 @@ export function RoomView(props: Props) {
         // a look is finished when the note closes: counting it here is what makes the second
         // reading a second reading, instead of arriving on the first one
         const seenId = sheet.note;
-        if (seenId && seenId.indexOf('ink-') !== 0) propsRef.current.onLook(seenId);
+        if (seenId && !seenId.startsWith('ink-') && !seenId.startsWith('witness:')) propsRef.current.onLook(seenId);
         sheet.closeSheet();
         // closing a note from inside the glass leaves her standing at the glass
         if (!sheet.mirrorMode) engineRef.current?.leave();
@@ -159,7 +166,16 @@ export function RoomView(props: Props) {
                     onLeaveGlass={leaveMirror}
                 />
 
-                {sheet.note ? (
+                {witness ? (
+                    <RoomConversation
+                        witness={witness}
+                        asked={props.asked[witness.id] || []}
+                        clips={ezzatClips}
+                        sound={props.sound}
+                        onAsk={(id) => props.onAsk(witness.id, id)}
+                        onClose={closeNote}
+                    />
+                ) : sheet.note ? (
                     <RoomSheet
                         spot={sheet.spot}
                         noteText={sheet.spot ? sheet.spot.note : ''}

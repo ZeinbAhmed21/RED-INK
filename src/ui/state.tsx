@@ -17,6 +17,9 @@ export type CaseSave = {
     triedEv: string[];
     step: number;
     closed: boolean;
+    /** the charge she picked when the case closed, in her words, kept so the closed file carries
+     *  the accusation she wrote on it */
+    charge?: string | null;
     witness: string | null;
     /** the room has already changed once; it does not change again */
     gap: boolean;

@@ -1,7 +1,20 @@
 import type { Geom } from './gl';
 import type { Vec3 } from './math';
 
-export type TexKey = 'plaster' | 'floor' | 'wood' | 'brass' | 'fabric' | 'metal' | 'paper' | 'night' | 'grime' | 'shadow' | 'ink';
+export type TexKey =
+    | 'plaster'
+    | 'floor'
+    | 'wood'
+    | 'brass'
+    | 'fabric'
+    | 'metal'
+    | 'paper'
+    | 'night'
+    | 'grime'
+    | 'shadow'
+    | 'ink'
+    | 'news'
+    | 'light';
 
 export type Part = {
     geom: Geom;
@@ -9,6 +22,12 @@ export type Part = {
     tint: Vec3;
     shine?: number;
     model?: Float32Array;
+    /** light that is drawn rather than computed: it adds itself to the room instead of being
+     *  lit by it, the way a window's shape lies across a floor */
+    emissive?: boolean;
+    /** the surface the light comes through rather than something that stands in its way: the
+     *  street panel in a window opening is drawn, but it does not stop the window's own light */
+    noShadow?: boolean;
 };
 
 export type Hot = {
@@ -29,6 +48,8 @@ export type DecalSlot = { pos: Vec3; rotY: number; w: number; h: number };
 export type Prop = {
     part: Part;
     at: Vec3;
+    /** Fixed facing in world space, for figures that do not turn with the camera. */
+    yaw?: number;
     from?: number;
     to?: Vec3;
     /** not drawn at all until the story reaches this step: a lamp that is off is not a lamp */
@@ -37,6 +58,8 @@ export type Prop = {
     hideInMirror?: boolean;
     /** turns on its own axis to keep facing the player, once the room starts watching back */
     faceCamera?: boolean;
+    /** breathing, and shifting its weight, but only while she is not looking straight at it */
+    alive?: boolean;
 };
 
 /** A rectangle on the floor, in the room's own metres. */
@@ -64,6 +87,12 @@ export type Room = {
     mirror: { geom: Geom; plane: Vec3; normal: Vec3; glass?: [number, number] };
     contacts: { pos: Vec3; w: number; d: number }[];
     lamp: { pos: Vec3; dir: Vec3 };
+    /** a warm light aimed at a person, for the room a witness stands in */
+    key?: { pos: Vec3; dir: Vec3; color: Vec3; range: number; cone?: number };
+    /** how much of the room's flat ambient to keep: 1 is the whole of it */
+    amb?: number;
+    /** how much of the window's light to keep: 1 is the whole of it */
+    win?: number;
     /** a second light that is dark until the place changes: the safelight in the darkroom */
     safelight?: { pos: Vec3; color: Vec3; range: number };
     /** the same light seen from the other side of the door: it sits in the opening and lies on
