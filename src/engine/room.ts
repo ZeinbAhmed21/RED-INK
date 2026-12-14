@@ -14,7 +14,8 @@ export type TexKey =
     | 'shadow'
     | 'ink'
     | 'news'
-    | 'light';
+    | 'light'
+    | 'reach';
 
 export type Part = {
     geom: Geom;

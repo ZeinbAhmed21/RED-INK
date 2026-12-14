@@ -564,6 +564,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     makeTex('night', tex.night());
     makeTex('grime', tex.glassGrime());
     makeTex('shadow', tex.contactShadow());
+    makeTex('reach', tex.reachRing());
 
     // ---- ink ----
     const ink = createInk(gl, room.decals, texCache);
@@ -572,6 +573,8 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     const staticMeshes = room.parts.map((p) => ({ part: p, mesh: upload(gl, p.geom) }));
     const propMeshes = room.props.map((p) => ({ prop: p, mesh: upload(gl, p.part.geom) }));
     const mirrorMesh = upload(gl, room.mirror.geom);
+    // one square, turned to her and sized where it is drawn: the reach mark
+    const reachMesh = upload(gl, planeGeom(1, 1));
 
     // ---- the room's own shadow ----
     // One depth picture taken from the window and one from the light that stands on the person
@@ -726,6 +729,10 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // where she may walk, and the way round to what she tapped: the room declares the floor
     // and the furniture, and the search over it lives in createNav above
     const RADIUS = 0.3;
+    // How near a thing has to be for a tap to open it instead of walking to it. It is one
+    // number because two things read it: the tap, and the mark that says a thing is in reach.
+    // A mark that said "now" where the tap still walked away would be worse than no mark.
+    const REACH = 2.0;
     const nav = createNav(room.walk, RADIUS);
     // the floor she may walk on, kept here too: a floor tap has to know whether the ray met
     // the floor inside the room or out past a wall
@@ -738,6 +745,9 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // set whenever something has moved: a drag, a walk, an inspect blend, a resize, new
     // ink. The loop paints on the frame after one of those and then goes quiet.
     let dirty = true;
+    // whether a reach mark is on the screen this frame: a mark that pulses is a moving
+    // picture, so the loop must not go quiet while one is up
+    let cueOn = false;
     let cssW = 360;
     let cssH = 480;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -926,6 +936,93 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
 
+    /** Nothing behind a wall is in reach: the same test the thumb makes, so the mark can only
+     *  ever land on something she could actually have touched. */
+    function inReach(id: string): boolean {
+        const h = room.hots.find((x) => x.id === id);
+        if (!h) return false;
+        const to = sub(h.center, eyePos);
+        const d = len(to);
+        if (d < 0.05 || d >= REACH) return false;
+        if (room.blockers) {
+            const dir = mulS(to, 1 / d);
+            for (const b of room.blockers) {
+                const bt = hitBox(eyePos, dir, b.center, b.half);
+                if (bt !== null && bt < d - 0.15) return false;
+            }
+        }
+        return true;
+    }
+
+    /** The reach mark. A tap opens what is within two metres and walks to anything further, so
+     *  the mark goes on the nearest thing a tap would open right now - drawn in the room, on the
+     *  thing itself, not on the glass, so it cannot be read as a button or as part of the picture.
+     *  It is put a few centimetres in front of what it marks and turns to face her, and it breathes
+     *  slowly: a still ring can be mistaken for something painted there, a moving one cannot. */
+    function drawReachCue(p: Mat4, v: Mat4, camPos: Vec3) {
+        cueOn = false;
+        if (!reachMesh || inspectTarget || mirrorView) return;
+        const f = forward(yaw, pitch);
+        // the way the picture is framed: it holds about 54 degrees across whatever the screen's
+        // shape, and rather more up and down, so a thing is in the picture when it lies inside
+        // that cone. Angles rather than pixels, so this is the same test on a phone and a desk.
+        const r = norm(cross([0, 1, 0], f));
+        const u = norm(cross(r, f));
+        let best: { center: Vec3; half: Vec3 } | null = null;
+        let bestD = Infinity;
+        for (const h of room.hots) {
+            if (h.onlyMirror) continue;
+            const to = sub(h.center, eyePos);
+            const d = len(to);
+            if (d < 0.05 || d >= REACH || d >= bestD) continue;
+            // Only what she can see is marked. A mark on something behind her, or off the edge
+            // of the picture, says "touch me" where she cannot look, and she would walk about
+            // with a mark she never finds. Inside the frame is part of being in reach.
+            const ahead = dot(to, f);
+            if (ahead <= 0) continue;
+            const across = Math.atan2(Math.abs(dot(to, r)), ahead);
+            const updown = Math.atan2(Math.abs(dot(to, u)), ahead);
+            if (across > 0.46 || updown > 0.80) continue;
+            if (!inReach(h.id)) continue;
+            best = { center: h.center, half: h.half };
+            bestD = d;
+        }
+        if (!best) return;
+        cueOn = true;
+        const dir = norm(sub(eyePos, best.center));
+        // The mark goes on the face of the thing that faces her, not on its middle: the middle
+        // of a door is inside the door, and a ring drawn there is buried in the wood and never
+        // seen. Where her line of sight meets the thing's own box is that face, for a door and
+        // for a wardrobe alike, without a size guessed for each one.
+        const toObj = norm(sub(best.center, eyePos));
+        const face = hitBox(eyePos, toObj, best.center, best.half);
+        const at = face !== null ? add(eyePos, mulS(toObj, Math.max(0.06, face - 0.03))) : best.center;
+        const pulse = 0.5 + 0.5 * Math.sin(clock * 2.0);
+        gl.useProgram(flat);
+        gl.uniformMatrix4fv(F.proj, false, p);
+        gl.uniformMatrix4fv(F.view, false, v);
+        gl.uniform3fv(F.cam, camPos);
+        gl.uniform3fv(F.fog, [0, 0, 0]);
+        // The mark keeps its size on the screen rather than in the room: half a metre away and
+        // two metres away it reads the same, which is what makes it a sign and not a sticker
+        // that grows into the furniture when she stands next to it.
+        const size = clamp(bestD * 0.085, 0.05, 0.24) * (1 + 0.06 * pulse);
+        gl.uniformMatrix4fv(F.model, false, trs(at, Math.atan2(dir[0], dir[2]), size));
+        gl.uniform3fv(F.tint, [1, 1, 1]);
+        gl.uniform1f(F.alpha, 0.55 + 0.45 * pulse);
+        bindTex(texCache.get('reach'));
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        const culled = gl.isEnabled(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);
+        gl.bindVertexArray(reachMesh.vao);
+        gl.drawElements(gl.TRIANGLES, reachMesh.count, reachMesh.itype, 0);
+        if (culled) gl.enable(gl.CULL_FACE);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+    }
+
     function drawMirror(p: Mat4, v: Mat4, camPos: Vec3, reflMat: Mat4) {
         if (!mirrorMesh) return;
         gl.useProgram(mirrorProg);
@@ -1011,6 +1108,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         drawMirror(projMain, view, camPos, reflMat);
         contacts.draw(projMain, view, camPos);
         drawInk(projMain, view, camPos);
+        drawReachCue(projMain, view, camPos);
         gl.bindVertexArray(null);
     }
 
@@ -1031,6 +1129,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     // of these is live, and stops painting once the room settles.
     function moving(): boolean {
         if (dirty) return true;
+        if (cueOn) return true;
         if (blendTo || blendFrom) return true;
         if (walkTo || pendingPick) return true;
         if (Math.abs(moveX) > 0.02 || Math.abs(moveY) > 0.02) return true;
@@ -1470,7 +1569,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
                 return;
             }
             const dist = len(sub(target, eyePos));
-            if (dist < 2.0) {
+            if (dist < REACH) {
                 openInspect(best.id);
             } else {
                 const dir = norm([target[0] - eyePos[0], 0, target[2] - eyePos[2]]);

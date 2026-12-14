@@ -27,6 +27,29 @@ the opposite; that was a wrong reading of a photograph, not a property of the en
 Still worth doing once per new kind of object: put a plain shape where it must appear and look at
 it before adding detail, so a placement mistake is found while the shape is still obvious.
 
+## The light does not reach what she holds
+
+The flat is lit from the window and the lamp on the desk. Both pools sit low and to one side:
+the light lands on the floor, the desk top and the wall behind it. A thing held out in front of
+her at chest height, about a metre from the eye, is outside both. It is lit by the ambient term
+alone, which in this room is dark, so it renders as a silhouette against a room that is lit.
+
+How that was checked: a hand was built from the same primitives as the furniture (forearm, wrist,
+back of the hand, four fingers, a thumb), walked to the drawer with the harness so the eye stood
+where hers stands, pitched down the way she would look, and placed where a reaching hand would be
+at that distance. In the frame the hand was a flat dark mass with no edge readable against the
+room, while the desk beside it was lit. Moving it closer to the lamp made it legible and took it
+out of the picture. The shape was not the problem; the light was.
+
+Two ways out, and they are an art decision, not an engine one:
+
+- give the held thing its own small light that travels with it, and accept that it is lit by
+  something the room does not have;
+- place held things where the room's own light already falls, and design the moment around that.
+
+A reach mark does not have this problem, because it is drawn rather than lit: it adds its own
+colour and is not waiting for a light to find it.
+
 ## Checking it
 
 A flag that hides or changes something must be proved in the same run that uses it: change
