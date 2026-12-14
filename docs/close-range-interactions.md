@@ -18,9 +18,14 @@ Two consequences:
 
 ## Adding a shape to a room
 
-The room's drawer, desk and fittings are drawn; a box added to the same list was not drawn in a
-test frame. Treat the render path as the first thing to establish before building a held object:
-put a plain shape where it must appear and photograph it before adding detail to it.
+A shape added to the room's own prop list is drawn like any other. How that was checked: a plain
+box was built with the same calls as the desk drawer and added to the prop list, the page was
+opened with a flag that only shows it, and the box appeared in the frame at the spot it was put -
+in front of the door, at chest height, at 420 pixels wide. An earlier version of this note said
+the opposite; that was a wrong reading of a photograph, not a property of the engine.
+
+Still worth doing once per new kind of object: put a plain shape where it must appear and look at
+it before adding detail, so a placement mistake is found while the shape is still obvious.
 
 ## Checking it
 
