@@ -57,7 +57,7 @@ export const SUSPECTS: Suspect[] = [
     {
         id: 'omsaber',
         name: 'أم صابر',
-        role: 'مرات البواب — الدور الأرضي',
+        role: 'مرات عم صابر — الدور الأرضي',
         notes: [
             { text: 'من شباكها بتشوف السلم كله ونور الشقق.', needs: { said: ['omsaber', 'view'] } },
             { text: 'سمعت خطوات نازلة الساعة ١٢ إلا ربع، ووقفت وطلعت تاني.', needs: { said: ['omsaber', 'steps'] } },
