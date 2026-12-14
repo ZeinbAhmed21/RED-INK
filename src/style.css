@@ -851,10 +851,11 @@ body { background: var(--ds-page); }
 
 /* Keep the figure visible above the conversation on a phone. */
 .ri-conversation { max-height: 54%; padding-block: 10px; }
-/* while a person is talking, the room's own bar and its hint step out of the way: they were
-   showing through the sheet and landing on top of the questions */
-html[data-look] body:has(.ri-conversation) .ri-bar,
-html[data-look] body:has(.ri-conversation) .ri-progress-hint {
+/* while any sheet is open over the room - a person talking or a thing she is looking at - the
+   room's own bar and its hint step out of the way: they were showing through the sheet and
+   landing on top of what the sheet was saying */
+html[data-look] body:has(.ri-sheet) .ri-bar,
+html[data-look] body:has(.ri-sheet) .ri-progress-hint {
     display: none !important;
 }
 html[data-look] .ri-conversation {
