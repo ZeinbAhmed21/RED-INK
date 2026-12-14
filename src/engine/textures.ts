@@ -422,3 +422,36 @@ export function lightPatch(): HTMLCanvasElement {
     ctx.globalCompositeOperation = 'source-over';
     return c;
 }
+
+/** The reach mark: a ring of the ink's red with a dark edge under it, so it sits on a pale
+ *  desk and on a black corner alike. It means one thing in this game - this is close enough
+ *  to touch - and it is the only red that is not writing. */
+export function reachRing(): HTMLCanvasElement {
+    const s = 128;
+    const c = canvas(s, s);
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, s, s);
+    const cx = s / 2;
+    const cy = s / 2;
+    const r = s * 0.33;
+    // the shadow the ring casts on whatever it lies on: without it the red is lost on the
+    // warm wood of the desk, which is the surface most things in reach are made of
+    ctx.strokeStyle = 'rgba(24,10,8,0.62)';
+    ctx.lineWidth = s * 0.13;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    // a soft bloom, so the mark is seen before it is read
+    const bloom = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.5);
+    bloom.addColorStop(0, 'rgba(226,44,36,0)');
+    bloom.addColorStop(0.45, 'rgba(226,44,36,0.26)');
+    bloom.addColorStop(1, 'rgba(226,44,36,0)');
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(238,58,46,0.96)';
+    ctx.lineWidth = s * 0.072;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    return c;
+}
