@@ -936,22 +936,14 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
     }
 
 
-    /** Nothing behind a wall is in reach: the same test the thumb makes, so the mark can only
-     *  ever land on something she could actually have touched. */
+    /** In reach is the same two metres the tap uses, and nothing else. It deliberately does not
+     *  ask the blockers whether something stands in the way: a drawer sits on the desk, so the
+     *  desk is always between her and it, and the tap opens it all the same. */
     function inReach(id: string): boolean {
         const h = room.hots.find((x) => x.id === id);
         if (!h) return false;
-        const to = sub(h.center, eyePos);
-        const d = len(to);
-        if (d < 0.05 || d >= REACH) return false;
-        if (room.blockers) {
-            const dir = mulS(to, 1 / d);
-            for (const b of room.blockers) {
-                const bt = hitBox(eyePos, dir, b.center, b.half);
-                if (bt !== null && bt < d - 0.15) return false;
-            }
-        }
-        return true;
+        const d = len(sub(h.center, eyePos));
+        return d >= 0.05 && d < REACH;
     }
 
     /** The reach mark. A tap opens what is within two metres and walks to anything further, so
@@ -970,22 +962,32 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         const u = norm(cross(r, f));
         let best: { center: Vec3; half: Vec3 } | null = null;
         let bestD = Infinity;
+        // How far off the middle of the picture a thing sits, as a share of half the picture:
+        // 0 is dead centre, 1 is the edge. Both halves were measured on a frame with the mark
+        // put at a known angle and read off the picture, not derived and hoped for.
+        const HALF_ACROSS = 0.51;
+        const HALF_UP = 0.85;
+        let bestOff = Infinity;
         for (const h of room.hots) {
             if (h.onlyMirror) continue;
             const to = sub(h.center, eyePos);
             const d = len(to);
-            if (d < 0.05 || d >= REACH || d >= bestD) continue;
-            // Only what she can see is marked. A mark on something behind her, or off the edge
-            // of the picture, says "touch me" where she cannot look, and she would walk about
-            // with a mark she never finds. Inside the frame is part of being in reach.
+            if (d < 0.05 || d >= REACH) continue;
             const ahead = dot(to, f);
             if (ahead <= 0) continue;
-            const across = Math.atan2(Math.abs(dot(to, r)), ahead);
-            const updown = Math.atan2(Math.abs(dot(to, u)), ahead);
-            if (across > 0.46 || updown > 0.80) continue;
+            const fx = Math.atan2(Math.abs(dot(to, r)), ahead) / HALF_ACROSS;
+            const fy = Math.atan2(Math.abs(dot(to, u)), ahead) / HALF_UP;
+            // What she is looking at, not what is nearest in metres: standing beside a wardrobe
+            // and looking across the room, the wardrobe is close but is not what she means.
+            // And a thing whose mark would sit at the edge is not a candidate at all: half a
+            // mark on the frame is a broken mark, so the next one along gets it instead.
+            if (fx > 0.66 || fy > 0.74) continue;
+            const off = Math.hypot(fx, fy);
+            if (off >= bestOff) continue;
             if (!inReach(h.id)) continue;
             best = { center: h.center, half: h.half };
             bestD = d;
+            bestOff = off;
         }
         if (!best) return;
         cueOn = true;
@@ -1006,7 +1008,7 @@ export function createEngine(canvas: HTMLCanvasElement, room: Room, opts: Engine
         // The mark keeps its size on the screen rather than in the room: half a metre away and
         // two metres away it reads the same, which is what makes it a sign and not a sticker
         // that grows into the furniture when she stands next to it.
-        const size = clamp(bestD * 0.085, 0.05, 0.24) * (1 + 0.06 * pulse);
+        const size = clamp(bestD * 0.13, 0.07, 0.32) * (1 + 0.06 * pulse);
         gl.uniformMatrix4fv(F.model, false, trs(at, Math.atan2(dir[0], dir[2]), size));
         gl.uniform3fv(F.tint, [1, 1, 1]);
         gl.uniform1f(F.alpha, 0.55 + 0.45 * pulse);
